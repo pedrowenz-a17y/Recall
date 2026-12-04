@@ -8,7 +8,7 @@ O Recall AI tem um fluxo utilizável de criação, importação, edição, consu
 
 | Recurso | Estado | Evidência ou limitação |
 | --- | --- | --- |
-| Cofre local, migrações, bloqueio manual e demonstração | Implementado e testado | Senha incorreta recusada, reabertura por novo processo, banco sem texto de teste legível, isolamento da demonstração. |
+| Cofre local, migrações, bloqueio manual e demonstração | Implementado e testado | Senha incorreta recusada, reabertura por novo processo, banco sem texto de teste legível, isolamento da demonstração. Um cofre criado com a versão anterior do SQLCipher abriu e migrou com seus dados. |
 | Histórico, pesquisa, organização e edição | Implementado e testado | Busca com FTS, revisão preservada, proteção contra edição em outra conversa, anotações e reabertura verificadas. |
 | TXT, Markdown, SRT, WebVTT e JSON | Implementado e testado | Importação em texto e testes de parsing e horários. Exportação de transcrição em TXT e JSON. |
 | Linha do tempo, mapas e Skills | Implementado parcialmente | Linha do tempo vinculada aos trechos, mapa editável persistente, consulta de fontes e importação declarativa de Skills. Geração de mapa por modelo real e exportações gráficas ainda precisam de validação ou implementação. |
@@ -31,7 +31,8 @@ O Recall AI tem um fluxo utilizável de criação, importação, edição, consu
 | `npm run build` | Interface compilada para `apps/desktop/dist`. |
 | `npm run extension:build` | Extensão MV3 compilada para `apps/browser-extension/dist`. |
 | `cargo build --locked -p recall-desktop --features tauri/custom-protocol` | Binário de desenvolvimento Linux x86_64 criado em `target/debug/recall-desktop`. |
-| `npm audit --audit-level=moderate` | Nenhum aviso retornado no npm. Auditoria da árvore Rust pendente. |
+| `npm audit --audit-level=moderate` | Nenhum aviso retornado no npm. |
+| `cargo audit` | Nenhuma vulnerabilidade relatada após atualizar `libsqlite3-sys` para 0.40.0. Permanece um aviso de manutenção sobre `chrono`, presente transitivamente no lockfile. |
 
 Ambiente da execução: Debian 13 x86_64, Rust 1.100.1, Node 24.22.3 e Chromium 156. Nenhuma credencial ou conversa real foi usada.
 

@@ -60,10 +60,10 @@ fn verify(path: &Path, password: &str) -> Result<()> {
     let integrity = db
         .pragma_query_value(None, "integrity_check", |row| row.get::<_, String>(0))
         .map_err(|_| Error::user("Senha do backup incorreta ou arquivo corrompido."))?;
-    let version = db.pragma_query_value(None, "user_version", |row| row.get::<_, usize>(0))?;
+    let version = db.pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))?;
     let reference = store::initialize(Connection::open_in_memory()?, &store::id())?;
     let expected_version =
-        reference.pragma_query_value(None, "user_version", |row| row.get::<_, usize>(0))?;
+        reference.pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))?;
     if integrity != "ok" || version != expected_version || schema(&db)? != schema(&reference)? {
         return Err(Error::user(
             "Backup não corresponde à versão atual do Recall.",

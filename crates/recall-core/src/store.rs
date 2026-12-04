@@ -58,7 +58,8 @@ pub fn initialize(mut db: Connection, password: &str) -> Result<Connection> {
         Error::user("Não foi possível abrir o cofre. Verifique a senha e a integridade do arquivo.")
     })?;
     db.execute_batch("PRAGMA foreign_keys=ON; PRAGMA temp_store=MEMORY; PRAGMA secure_delete=ON; PRAGMA cipher_memory_security=ON;")?;
-    let version = db.pragma_query_value(None, "user_version", |r| r.get::<_, usize>(0))?;
+    let version = db.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))?;
+    let version = usize::try_from(version).map_err(|_| Error::user("Versão do cofre inválida."))?;
     let migrations = [
         include_str!("../migrations/001-core.sql"),
         include_str!("../migrations/002-capture.sql"),
