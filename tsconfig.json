@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "types": ["node", "chrome"]
   },
-  "include": ["apps/desktop/src", "vite.config.ts", "tests", "playwright.config.ts"]
+  "include": ["apps/desktop/src", "apps/demo/src", "vite.config.ts", "vite.demo.config.ts", "tests", "playwright.config.ts"]
 }

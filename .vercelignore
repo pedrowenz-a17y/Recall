@@ -1,0 +1,13 @@
+.git/
+.vercel/
+node_modules/
+target/
+crates/
+apps/desktop/src-tauri/
+apps/browser-extension/
+apps/desktop/dist/
+apps/demo/dist/
+test-results/
+playwright-report/
+*.sqlite
+*.sqlite-*

@@ -48,6 +48,12 @@ npm run dev
 
 Abra `http://127.0.0.1:5173` no mesmo computador. A porta `47641` é a API de desenvolvimento. A extensão usa a porta `47642` com autenticação. Use conteúdo fictício nesse fluxo.
 
+### Demonstração na Vercel
+
+A Vercel usa `vercel.json` na raiz para compilar a interface estática com `npm run build:demo` e servir `apps/demo/dist`. A demonstração permite consultar transcrições, linha do tempo e anotações de conversas fictícias. O cofre, a captura do Meet e o Ollama continuam no aplicativo local.
+
+Em uma máquina autenticada na Vercel, execute `npx vercel deploy` a partir da raiz para criar um deploy de prévia.
+
 ### Testes
 
 ```sh
