@@ -1,11 +1,14 @@
 name: Validação
 on:
   pull_request:
+  push:
+    tags: ['v[0-9]*']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   checks:
+    if: github.ref_type != 'tag'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -58,3 +61,61 @@ jobs:
           name: recall-ai-windows-x64
           path: target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
           if-no-files-found: error
+
+      - name: Preparar arquivos da release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $installers = @(Get-ChildItem target/x86_64-pc-windows-msvc/release/bundle/nsis -Filter '*_x64-setup.exe')
+          if ($installers.Count -ne 1) { throw 'Esperava exatamente um instalador para Windows x64.' }
+          $assets = New-Item -Path release-assets -ItemType Directory
+          $installer = Join-Path $assets.FullName 'Recall-AI-Setup-Windows-x64.exe'
+          $extension = Join-Path $assets.FullName 'Recall-AI-Extensao-Chrome.zip'
+          Copy-Item $installers[0].FullName -Destination $installer
+          Compress-Archive -Path 'apps/browser-extension/dist/*' -DestinationPath $extension
+          $hashes = foreach ($file in @($installer, $extension)) {
+            $hash = (Get-FileHash -Algorithm SHA256 $file).Hash.ToLowerInvariant()
+            "$hash  $(Split-Path -Leaf $file)"
+          }
+          [IO.File]::WriteAllText((Join-Path $assets.FullName 'SHA256SUMS.txt'), (($hashes -join "`n") + "`n"), [Text.Encoding]::ASCII)
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type == 'tag'
+        with:
+          name: recall-release-assets
+          path: release-assets/*
+          if-no-files-found: error
+  publish:
+    if: github.ref_type == 'tag'
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: recall-release-assets
+          path: release-assets
+      - name: Publicar pré-release
+        shell: bash
+        working-directory: release-assets
+        run: |
+          sha256sum -c SHA256SUMS.txt
+          cat > notes.md <<'NOTES'
+          ## Recall AI para Windows x64
+
+          O aplicativo usa um cofre SQLCipher local e inclui cinco Skills nativas. O instalador inclui a extensão Manifest V3 do Google Meet, que também está disponível em ZIP.
+
+          Depois de instalar, abra **Configurações → Google Meet** para localizar a pasta da extensão. Carregue a pasta no Chrome e faça o pareamento. As funções de IA usam o Ollama instalado no computador.
+
+          O instalador está sem assinatura digital. A instalação e os arquivos distribuídos foram verificados no runner Windows. A captura em uma reunião real ainda precisa de validação.
+          NOTES
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --verify-tag --draft --prerelease --title "Recall AI ${RELEASE_TAG#v} para Windows x64" --notes-file notes.md
+          fi
+          test "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" = true
+          gh release upload "$RELEASE_TAG" --clobber Recall-AI-Setup-Windows-x64.exe Recall-AI-Extensao-Chrome.zip SHA256SUMS.txt
+          gh release edit "$RELEASE_TAG" --draft=false --prerelease --notes-file notes.md
