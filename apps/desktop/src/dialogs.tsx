@@ -1,0 +1,249 @@
+import { Check, Database, Download, FileText, FolderOpen, KeyRound, LoaderCircle, Monitor, Moon, Plus, ShieldCheck, Sun, Video } from 'lucide-react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { call, errorText } from './api'
+import { parseTranscript, readTranscript } from './import'
+import type { Conversation, SegmentInput, Settings, Status } from './types'
+import { Mark, Modal } from './ui'
+
+export type Theme = 'light' | 'dark' | 'system'
+
+export function VaultDialog({ status, onClose, onOpened, onRestore }: { status?: Status; onClose: () => void; onOpened: (status: Status) => void; onRestore: () => void }) {
+  const [password, setPassword] = useState('')
+  const [confirmation, setConfirmation] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const create = !status?.exists
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (create && password !== confirmation) { setError('As senhas precisam coincidir.'); return }
+    setBusy(true); setError('')
+    try {
+      const opened = await call<Status>('open', { password, create })
+      setPassword(''); setConfirmation('')
+      onOpened(opened)
+    } catch (error) { setError(errorText(error)) }
+    finally { setBusy(false) }
+  }
+  return <Modal title={create ? 'Configurar cofre local' : 'Desbloquear cofre'} subtitle="Proteja suas conversas com uma senha exclusiva." onClose={() => { if (!busy) onClose() }}>
+    <form className="dialog-body stack" onSubmit={submit}>
+      <div className="callout"><ShieldCheck size={19} /><p>O SQLCipher criptografa o banco neste dispositivo. Guarde a senha com segurança. Ela é necessária para recuperar o acesso.</p></div>
+      <label>Senha<input required autoFocus type="password" autoComplete={create ? 'new-password' : 'current-password'}
+        value={password} onChange={event => setPassword(event.target.value)} minLength={create ? 12 : 1} maxLength={128} placeholder={create ? 'Pelo menos 12 caracteres' : 'Senha do cofre'} /></label>
+      {create && <label>Confirme a senha<input required type="password" autoComplete="new-password" value={confirmation}
+        onChange={event => setConfirmation(event.target.value)} maxLength={128} /></label>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {create && <button type="button" className="text-button" disabled={busy} onClick={onRestore}>Restaurar backup existente</button>}
+      <div className="dialog-actions"><button type="button" className="button secondary" onClick={onClose} disabled={busy}>Cancelar</button>
+        <button className="button primary" disabled={busy}><KeyRound size={16} /> {busy ? 'Abrindo…' : create ? 'Criar cofre' : 'Desbloquear'}</button></div>
+    </form>
+  </Modal>
+}
+
+export function CreateDialog({ initial, onClose, onCreate }: {
+  initial: 'manual' | 'empty' | 'import'; onClose: () => void; onCreate: (id: string) => void
+}) {
+  const [origin, setOrigin] = useState(initial)
+  const [title, setTitle] = useState('')
+  const [content, setContent] = useState('')
+  const [segments, setSegments] = useState<SegmentInput[]>([])
+  const [filename, setFilename] = useState('')
+  const [error, setError] = useState('')
+  const [reading, setReading] = useState(false)
+  const [busy, setBusy] = useState(false)
+  async function upload(file?: File) {
+    if (!file) return
+    setReading(true); setError(''); setSegments([]); setFilename('')
+    try {
+      const parsed = await readTranscript(file)
+      if (!parsed.length) throw new Error('O arquivo não contém trechos.')
+      setSegments(parsed); setFilename(file.name)
+      if (!title.trim()) setTitle(file.name.replace(/\.[^.]+$/, '').slice(0, 120))
+    } catch (error) { setError(errorText(error)) }
+    finally { setReading(false) }
+  }
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    setError(''); setBusy(true)
+    try {
+      const data = origin === 'import' ? segments : origin === 'manual' ? parseTranscript(content) : []
+      if (origin !== 'empty' && !data.length) throw new Error('Adicione conteúdo ou selecione Conversa vazia.')
+      onCreate(await call<string>('create', { title, origin, segments: data }))
+    } catch (error) { setError(errorText(error)) }
+    finally { setBusy(false) }
+  }
+  return <Modal title={origin === 'import' ? 'Importar transcrição' : 'Nova conversa'} subtitle="Cada conversa tem seu próprio espaço e histórico." onClose={() => { if (!busy) onClose() }}>
+    <form className="dialog-body stack" onSubmit={submit}>
+      <div className="segmented" aria-label="Origem da conversa">{([
+        ['manual', 'Colar texto', FileText], ['import', 'Arquivo', FolderOpen], ['empty', 'Vazia', Plus],
+      ] as const).map(([key, label, Icon]) => <button key={key} type="button" aria-pressed={origin === key} disabled={busy || reading}
+        onClick={() => { setOrigin(key); setError('') }}><Icon size={15} />{label}</button>)}</div>
+      <label>Título<input value={title} onChange={event => setTitle(event.target.value)} autoFocus required maxLength={120} placeholder="Ex. Alinhamento do projeto" /></label>
+      {origin === 'manual' && <label>Transcrição<textarea rows={6} value={content} onChange={event => setContent(event.target.value)}
+        placeholder="Cole ou digite a conversa. Separe os trechos com uma linha em branco." /></label>}
+      {origin === 'import' && <>
+        <label>Arquivo de transcrição<input type="file" accept=".txt,.md,.vtt,.srt,.json" onChange={event => void upload(event.target.files?.[0])} /></label>
+        <small className="muted">TXT, Markdown, SRT, VTT ou JSON. Até 4 MB.</small>
+        {filename && <div className="callout import-preview"><FileText size={17} /><div><strong>{filename} · {segments.length} trechos</strong>
+          <p>{segments[0]?.text.slice(0, 260)}</p></div></div>}
+      </>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="dialog-actions"><button type="button" className="button secondary" disabled={busy} onClick={onClose}>Cancelar</button>
+        <button className="button primary" disabled={busy || reading}><Plus size={16} /> {busy || reading ? 'Preparando…' : 'Criar conversa'}</button></div>
+    </form>
+  </Modal>
+}
+
+export function ConversationDialog({ conversation, onClose, onSaved }: {
+  conversation: Conversation; onClose: () => void; onSaved: () => void
+}) {
+  const [title, setTitle] = useState(conversation.title)
+  const [folder, setFolder] = useState(conversation.folder)
+  const [tags, setTags] = useState(conversation.tags.join(', '))
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  return <Modal title="Editar conversa" onClose={() => { if (!busy) onClose() }}>
+    <form className="dialog-body stack" onSubmit={async event => {
+      event.preventDefault(); setBusy(true); setError('')
+      const { id, pinned, archived } = conversation
+      try { await call('update', { id, pinned, archived, title, folder, tags: [...new Set(tags.split(',').map(tag => tag.trim()).filter(Boolean))] }); onSaved() }
+      catch (error) { setError(errorText(error)); setBusy(false) }
+    }}>
+      <label>Título<input autoFocus value={title} required maxLength={120} onChange={event => setTitle(event.target.value)} /></label>
+      <label>Pasta<input value={folder} maxLength={80} onChange={event => setFolder(event.target.value)} placeholder="Ex. Projetos" /></label>
+      <label>Tags<input value={tags} onChange={event => setTags(event.target.value)} placeholder="Separe as tags com vírgula" /></label>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="dialog-actions"><button className="button primary" disabled={busy}>Salvar alterações</button></div>
+    </form>
+  </Modal>
+}
+
+export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChanged, onBackup }: {
+  tab: 'general' | 'models' | 'meet'; theme: Theme; setTheme: (theme: Theme) => void
+  status: Status; onClose: () => void; onChanged: () => void; onBackup: () => void
+}) {
+  const [view, setView] = useState(tab)
+  const [settings, setSettings] = useState<Settings>()
+  const [models, setModels] = useState<string[]>([])
+  const [model, setModel] = useState('')
+  const [embedding, setEmbedding] = useState('')
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [extension, setExtension] = useState('')
+  const [token, setToken] = useState('')
+  useEffect(() => {
+    if (!status.unlocked) return
+    let live = true
+    call<Settings>('settings').then(data => { if (live) { setSettings(data); setModel(data.model); setEmbedding(data.embedding) } })
+      .catch(error => { if (live) setError(errorText(error)) })
+    return () => { live = false }
+  }, [status.unlocked])
+  async function refreshModels() {
+    setBusy(true); setError(''); setNotice('')
+    try {
+      const result = await call<{ models: string[] }>('models')
+      setModels(result.models)
+      setNotice(result.models.length ? `${result.models.length} modelo(s) encontrado(s) no Ollama.` : 'Ollama conectado. Instale um modelo local para continuar.')
+    } catch (error) { setError(errorText(error)) }
+    finally { setBusy(false) }
+  }
+  return <Modal title="Configurações" onClose={onClose}>
+    <div className="dialog-body stack">
+      <div className="segmented" aria-label="Seções de configurações">
+        {([['general', 'Geral', Monitor], ['models', 'Modelos', Database], ['meet', 'Google Meet', Video]] as const).map(([key, label, Icon]) =>
+          <button key={key} type="button" aria-pressed={view === key} onClick={() => { setView(key); setError(''); setNotice('') }}><Icon size={15} />{label}</button>)}
+      </div>
+      {view === 'general' && <>
+        <div className="settings-row"><div><strong>Aparência</strong><p>Escolha como o Recall é exibido neste dispositivo.</p></div></div>
+        <div className="segmented">{([['light', 'Claro', Sun], ['dark', 'Escuro', Moon], ['system', 'Sistema', Monitor]] as const).map(([key, label, Icon]) =>
+          <button key={key} type="button" aria-pressed={theme === key} onClick={() => setTheme(key)}><Icon size={16} />{label}</button>)}</div>
+        {status.unlocked && !status.demo && <button className="button secondary" onClick={onBackup}><Download size={16} /> Baixar backup criptografado</button>}
+        <div className="callout"><Mark size={24} /><p>{status.demo ? 'Demonstração em memória com dados fictícios.' : status.unlocked ? 'Seu cofre SQLCipher está desbloqueado.' : 'Seu cofre local está fechado.'}</p></div>
+      </>}
+      {view === 'models' && <form className="stack" onSubmit={async event => {
+        event.preventDefault(); setError(''); setNotice('')
+        try { await call('set_models', { model, embedding }); setNotice('Modelos salvos.'); onChanged() }
+        catch (error) { setError(errorText(error)) }
+      }}>
+        <p className="muted">O Recall consulta o Ollama em <code>127.0.0.1:11434</code>.</p>
+        <button type="button" className="button secondary" disabled={busy} onClick={() => void refreshModels()}>{busy ? <LoaderCircle className="spin" size={16} /> : <Database size={16} />} Verificar modelos instalados</button>
+        {status.unlocked && <>
+          <label>Modelo de linguagem<input list="ollama-models" value={model} maxLength={120} onChange={event => setModel(event.target.value)} placeholder="Nome de um modelo instalado" /></label>
+          <label>Modelo de embeddings (opcional)<input list="ollama-models" value={embedding} maxLength={120}
+            onChange={event => setEmbedding(event.target.value)} placeholder="Vazio para busca textual" /></label>
+          <datalist id="ollama-models">{models.map(name => <option key={name} value={name} />)}</datalist>
+          <button className="button primary">Salvar modelos</button>
+        </>}
+        {!status.unlocked && <p className="muted">Abra o cofre para salvar os modelos.</p>}
+      </form>}
+      {view === 'meet' && <>
+        <p className="muted">Carregue a extensão Recall AI no Chrome e copie o ID exibido em <code>chrome://extensions</code>. Cole o código gerado no painel da extensão.</p>
+        {status.unlocked && settings?.capture_ready ? <form className="stack" onSubmit={async event => {
+          event.preventDefault(); setError(''); setNotice('')
+          try {
+            setToken((await call<{ token: string }>('pair', { extension_id: extension.trim() })).token)
+            setSettings({ ...settings, paired: true })
+            setNotice('Código criado. O bloqueio do cofre encerra o pareamento.')
+          } catch (error) { setError(errorText(error)) }
+        }}>
+          <label>ID da extensão<input value={extension} onChange={event => setExtension(event.target.value)} placeholder="32 letras de a a p" pattern="[a-p]{32}" required /></label>
+          {token && <label>Código de pareamento<input value={token} readOnly onFocus={event => event.target.select()} /></label>}
+          <div className="dialog-actions">
+            {settings.paired && <button type="button" className="button secondary" onClick={async () => {
+              try { await call('revoke_pairing'); setSettings({ ...settings, paired: false }); setToken(''); setNotice('Pareamento revogado.') }
+              catch (error) { setError(errorText(error)) }
+            }}>Revogar pareamento</button>}
+            <button className="button primary">Gerar código</button>
+          </div>
+        </form> : <p className="muted">{status.unlocked ? 'Ponte local indisponível.' : 'Abra o cofre para habilitar o pareamento.'}</p>}
+      </>}
+      {notice && <p className="callout" role="status"><Check size={17} />{notice}</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+    </div>
+  </Modal>
+}
+
+export function BackupDialog({ restore, onClose, onRestored, onExported }: {
+  restore: boolean; onClose: () => void; onRestored: (status: Status) => void; onExported: () => void
+}) {
+  const [password, setPassword] = useState('')
+  const [file, setFile] = useState<File>()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  return <Modal title={restore ? 'Restaurar backup' : 'Backup criptografado'} onClose={() => { if (!busy) onClose() }}>
+    <form className="dialog-body stack" onSubmit={async event => {
+      event.preventDefault(); setError(''); setBusy(true)
+      try {
+        if (restore) {
+          if (!file || file.size > 12_000_000) throw new Error('Selecione um backup criptografado de até 12 MB.')
+          const bytes = new Uint8Array(await file.arrayBuffer())
+          const chunks = []
+          for (let i = 0; i < bytes.length; i += 24_576) chunks.push(String.fromCharCode(...bytes.subarray(i, i + 24_576)))
+          const data = await call<Status>('restore', { password, backup: btoa(chunks.join('')) })
+          setPassword(''); onRestored(data)
+        } else {
+          const encoded = await call<string>('backup', { password })
+          const bytes = Uint8Array.from(atob(encoded), char => char.charCodeAt(0))
+          const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }))
+          const link = document.createElement('a')
+          link.href = url
+          link.download = `recall-backup-${new Date().toISOString().slice(0, 10)}.sqlite`
+          link.click()
+          window.setTimeout(() => URL.revokeObjectURL(url), 5000)
+          setPassword(''); onExported()
+        }
+      } catch (error) { setError(errorText(error)) }
+      finally { setBusy(false) }
+    }}>
+      <div className="callout"><ShieldCheck size={17} /><p>{restore
+        ? 'A restauração é feita em um novo cofre. Use a senha do cofre de origem.'
+        : 'A cópia mantém a criptografia e a senha do cofre. O limite para download é de 12 MB.'}</p></div>
+      {restore && <label>Arquivo de backup<input required type="file" accept=".sqlite,.db" onChange={e => setFile(e.target.files?.[0])} /></label>}
+      <label>Senha do cofre<input required minLength={1} maxLength={128} type="password" autoComplete="current-password" value={password}
+        onChange={event => setPassword(event.target.value)} /></label>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="dialog-actions"><button type="button" className="button secondary" disabled={busy} onClick={onClose}>Cancelar</button>
+        <button className="button primary" disabled={busy}>{restore ? 'Restaurar cofre' : 'Gerar backup'}</button></div>
+    </form>
+  </Modal>
+}

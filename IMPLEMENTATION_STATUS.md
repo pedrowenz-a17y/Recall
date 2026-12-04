@@ -1,0 +1,44 @@
+# Estado da implementação
+
+## Visão geral
+
+O Recall AI tem um fluxo utilizável de criação, importação, edição, consulta e reabertura de conversas. A interface em português usa React, TypeScript, Vite e React Flow. O núcleo Rust atende tanto a interface de desenvolvimento quanto a aplicação Tauri 2. O armazenamento usa SQLCipher com cinco migrações.
+
+## Funcionalidades
+
+| Recurso | Estado | Evidência ou limitação |
+| --- | --- | --- |
+| Cofre local, migrações, bloqueio manual e demonstração | Implementado e testado | Senha incorreta recusada, reabertura por novo processo, banco sem texto de teste legível, isolamento da demonstração. |
+| Histórico, pesquisa, organização e edição | Implementado e testado | Busca com FTS, revisão preservada, proteção contra edição em outra conversa, anotações e reabertura verificadas. |
+| TXT, Markdown, SRT, WebVTT e JSON | Implementado e testado | Importação em texto e testes de parsing e horários. Exportação de transcrição em TXT e JSON. |
+| Linha do tempo, mapas e Skills | Implementado parcialmente | Linha do tempo vinculada aos trechos, mapa editável persistente, consulta de fontes e importação declarativa de Skills. Geração de mapa por modelo real e exportações gráficas ainda precisam de validação ou implementação. |
+| Captura autorizada do Google Meet | Implementado parcialmente | A ponte passou em teste com dados fictícios, e o adaptador passou em teste DOM no Chromium. O carregamento da extensão foi bloqueado por política administrativa neste Chromium. Uma reunião real e compatibilidade com variantes de DOM ainda precisam de teste. |
+| Ollama, referências, resumos e comparação | Implementado parcialmente | Requisições HTTP testadas com um servidor de teste. Busca textual e embeddings opcionais têm escopo no backend. Resumos e saídas com referências são persistidos. Geração com modelos reais, qualidade das respostas, embeddings persistentes e texto incremental permanecem pendentes. |
+| Backup e restauração | Implementado e testado | Geração e download validados, senha incorreta recusada, arquivo cifrado restaurado em cofre independente. Limite interativo de 12 MB. |
+| Tauri no Linux | Compilado; execução bloqueada | O binário com recursos da interface incorporados compilou. O WebKitGTK instalado no diretório de usuário exige processos auxiliares em caminhos de sistema que esta máquina não oferece. |
+| Instalador Windows e assinatura | Bloqueado no ambiente atual | Pipeline NSIS preparado. O download do manifesto do SDK da Microsoft foi bloqueado pelo proxy. Instalador, assinatura e instalação limpa ainda precisam de execução no Windows. |
+| Áudio e vídeo, Whisper, documentos avançados, políticas de retenção e recuperação de senha | Pendente | Permanecem no roadmap. |
+
+## Testes e compilação
+
+| Comando | Resultado |
+| --- | --- |
+| `cargo fmt --all -- --check` | Formatação verificada. |
+| `cargo clippy --all-targets --locked -- -D warnings` | Núcleo Rust e servidor de desenvolvimento verificados. |
+| `cargo test --locked` | 8 testes aprovados, incluindo SQLCipher, restauração, versões, escopo e protocolo de IA. |
+| `npm test` | 3 testes aprovados. |
+| `RECALL_CHROMIUM=/usr/bin/chromium npm run check:browser` | 4 testes aprovados. O teste ponta a ponta da extensão ficou de fora por política do navegador gerenciado. |
+| `npm run build` | Interface compilada para `apps/desktop/dist`. |
+| `npm run extension:build` | Extensão MV3 compilada para `apps/browser-extension/dist`. |
+| `cargo build --locked -p recall-desktop --features tauri/custom-protocol` | Binário de desenvolvimento Linux x86_64 criado em `target/debug/recall-desktop`. |
+| `npm audit --audit-level=moderate` | Nenhum aviso retornado no npm. Auditoria da árvore Rust pendente. |
+
+Ambiente da execução: Debian 13 x86_64, Rust 1.100.1, Node 24.22.3 e Chromium 156. Nenhuma credencial ou conversa real foi usada.
+
+## Segurança e uso real
+
+Os testes exercitam a rejeição de senhas incorretas, o isolamento entre conversas, a recusa de referências fora do contexto, o tratamento de instruções dentro de transcrições como dados, a idempotência de legendas e a remoção dos resultados derivados quando uma conversa é excluída. O arquivo [SECURITY.md](SECURITY.md) lista os controles e riscos residuais. Uso profissional exige validação independente e requisitos de privacidade aplicáveis.
+
+## Continuidade
+
+Valide o instalador e o WebView em um Windows limpo. Execute a extensão em uma reunião fictícia autorizada e a IA em um Ollama com modelo real. O [roadmap](ROADMAP.md) registra as etapas pendentes.

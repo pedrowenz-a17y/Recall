@@ -1,0 +1,425 @@
+use crate::{App, Error, Result, Session, model::SegmentInput, store, value};
+use axum::{
+    Json, Router,
+    extract::{DefaultBodyLimit, State},
+    http::{HeaderMap, StatusCode},
+    response::IntoResponse,
+    routing::post,
+};
+use rusqlite::{OptionalExtension, params};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::{
+    sync::{Arc, atomic::Ordering},
+    time::{Duration, Instant},
+};
+use subtle::ConstantTimeEq;
+use zeroize::Zeroizing;
+
+const HOST: &str = "127.0.0.1:47642";
+const AUTHORIZATION_VERSION: &str = "pt-BR-1";
+
+pub(crate) struct Pairing {
+    extension_id: String,
+    token: Zeroizing<String>,
+    events: u16,
+    period: Instant,
+}
+
+#[derive(Deserialize)]
+struct Envelope {
+    version: u8,
+    #[serde(flatten)]
+    event: Event,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+enum Event {
+    Hello,
+    Start {
+        meeting_code: String,
+        authorization: bool,
+        authorization_version: String,
+    },
+    Transition {
+        session_id: String,
+        conversation_id: String,
+        event_id: String,
+        sequence: i64,
+        state: String,
+    },
+    Caption {
+        session_id: String,
+        conversation_id: String,
+        event_id: String,
+        sequence: i64,
+        caption_id: String,
+        elapsed_ms: i64,
+        speaker: String,
+        text: String,
+    },
+}
+
+impl App {
+    pub(crate) fn pair(&self, state: &mut Session, extension_id: &str) -> Result<Value> {
+        if extension_id.len() != 32
+            || !extension_id
+                .bytes()
+                .all(|byte| (b'a'..=b'p').contains(&byte))
+        {
+            return Err(Error::user("Informe o ID de 32 letras exibido no Chrome."));
+        }
+        if !self.capture_ready.load(Ordering::Relaxed) {
+            return Err(Error::user("A ponte local de captura está indisponível."));
+        }
+        state.db()?.execute(
+            "UPDATE captures SET state='gap' WHERE state IN ('active','paused')",
+            [],
+        )?;
+        let token = Zeroizing::new(format!(
+            "{}{}",
+            store::id().replace('-', ""),
+            store::id().replace('-', "")
+        ));
+        let response = value(json!({"token":token.as_str()}))?;
+        state.pair = Some(Pairing {
+            extension_id: extension_id.into(),
+            token,
+            events: 0,
+            period: Instant::now(),
+        });
+        Ok(response)
+    }
+
+    fn capture(&self, headers: &HeaderMap, request: Envelope) -> Result<Value> {
+        if request.version != 1 {
+            return Err(Error::user("Versão de captura incompatível."));
+        }
+        let mut session = self.session()?;
+        check_origin(headers, session.pair.as_ref())?;
+        let pair = session
+            .pair
+            .as_mut()
+            .ok_or_else(|| Error::user("Pareamento necessário."))?;
+        let token = headers
+            .get("authorization")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.strip_prefix("Bearer "))
+            .unwrap_or_default();
+        if token.len() != pair.token.len()
+            || !bool::from(token.as_bytes().ct_eq(pair.token.as_bytes()))
+        {
+            return Err(Error::user("Pareamento inválido ou expirado."));
+        }
+        if pair.period.elapsed() >= Duration::from_secs(10) {
+            pair.events = 0;
+            pair.period = Instant::now();
+        }
+        if pair.events >= 200 {
+            return Err(Error::user("Limite temporário de eventos atingido."));
+        }
+        pair.events += 1;
+        if matches!(request.event, Event::Hello) {
+            return Ok(json!({"version":1}));
+        }
+        let demo = session.demo;
+        let tx = session.db_mut()?.transaction()?;
+        if let Event::Start {
+            meeting_code,
+            authorization,
+            authorization_version,
+        } = request.event
+        {
+            if !authorization
+                || authorization_version != AUTHORIZATION_VERSION
+                || !valid_meeting(&meeting_code)
+            {
+                return Err(Error::user("Confirme a autorização em uma reunião válida."));
+            }
+            let duplicate: bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM captures WHERE meeting_code=? AND state IN ('active','paused'))",
+                [&meeting_code],|r|r.get(0))?;
+            if duplicate {
+                return Err(Error::user(
+                    "Essa reunião já possui captura ativa ou pausada.",
+                ));
+            }
+            let conversation_id = store::create(
+                &tx,
+                &format!("Reunião do Google Meet · {meeting_code}"),
+                "meet",
+                &[],
+                demo,
+            )?;
+            let session_id = store::id();
+            tx.execute("INSERT INTO captures(id,conversation_id,meeting_code,authorization_version,state) VALUES(?,?,?,?,'active')",
+                params![session_id,conversation_id,meeting_code,authorization_version])?;
+            tx.commit()?;
+            return Ok(
+                json!({"session_id":session_id,"conversation_id":conversation_id,"committed":true}),
+            );
+        }
+        let (sid, cid, eid, seq) = match &request.event {
+            Event::Caption {
+                session_id,
+                conversation_id,
+                event_id,
+                sequence,
+                ..
+            }
+            | Event::Transition {
+                session_id,
+                conversation_id,
+                event_id,
+                sequence,
+                ..
+            } => (session_id, conversation_id, event_id, *sequence),
+            _ => return Err(Error::user("Evento desconhecido.")),
+        };
+        if uuid::Uuid::parse_str(eid).is_err() {
+            return Err(Error::user("Identificador de evento inválido."));
+        }
+        let current: Option<(String, i64)> = tx
+            .query_row(
+                "SELECT state,last_sequence FROM captures WHERE id=? AND conversation_id=?",
+                params![sid, cid],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?;
+        let (state, last) =
+            current.ok_or_else(|| Error::user("Sessão de captura não encontrada."))?;
+        let previous: Option<i64> = tx
+            .query_row(
+                "SELECT sequence FROM capture_events WHERE session_id=? AND event_id=?",
+                params![sid, eid],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if previous == Some(seq) {
+            return Ok(json!({"committed":true,"duplicate":true}));
+        }
+        if previous.is_some() || last.checked_add(1) != Some(seq) {
+            return Err(Error::user(
+                "Sequência de captura inválida. A sessão pode conter lacunas.",
+            ));
+        }
+        match &request.event {
+            Event::Transition { state: next, .. } => {
+                if !matches!(
+                    (state.as_str(), next.as_str()),
+                    ("active", "paused" | "finished" | "gap")
+                        | ("paused", "active" | "finished" | "gap")
+                ) {
+                    return Err(Error::user("A mudança de estado não é permitida."));
+                }
+                tx.execute("UPDATE captures SET state=? WHERE id=?", params![next, sid])?;
+            }
+            Event::Caption {
+                caption_id,
+                elapsed_ms,
+                speaker,
+                text,
+                ..
+            } => {
+                if state != "active" {
+                    return Err(Error::user("A captura precisa estar ativa."));
+                }
+                if uuid::Uuid::parse_str(caption_id).is_err() {
+                    return Err(Error::user("Identificador de legenda inválido."));
+                }
+                let input = SegmentInput {
+                    speaker: speaker.clone(),
+                    text: text.clone(),
+                    start_ms: Some(*elapsed_ms),
+                    end_ms: None,
+                };
+                store::validate_segment(&input)?;
+                let existing: Option<String>=tx.query_row("SELECT segment_id FROM capture_segments WHERE session_id=? AND caption_id=?",
+                    params![sid,caption_id],|r|r.get(0)).optional()?;
+                if let Some(id) = existing {
+                    tx.execute(
+                        "UPDATE segments SET original_text=?1, original_speaker=?2,
+                        text=CASE WHEN revision=0 THEN ?1 ELSE text END,
+                        speaker=CASE WHEN revision=0 THEN ?2 ELSE speaker END
+                        WHERE id=?3 AND conversation_id=?4",
+                        params![text.trim(), speaker.trim(), id, cid],
+                    )?;
+                } else {
+                    let id = store::add_segment(&tx, cid, &input)?;
+                    tx.execute(
+                        "INSERT INTO capture_segments VALUES(?,?,?)",
+                        params![sid, caption_id, id],
+                    )?;
+                }
+            }
+            _ => return Err(Error::user("Evento desconhecido.")),
+        }
+        tx.execute(
+            "INSERT INTO capture_events VALUES(?,?,?)",
+            params![sid, eid, seq],
+        )?;
+        tx.execute(
+            "UPDATE captures SET last_sequence=? WHERE id=?",
+            params![seq, sid],
+        )?;
+        store::touch(&tx, cid)?;
+        tx.commit()?;
+        Ok(json!({"committed":true}))
+    }
+}
+
+fn valid_meeting(code: &str) -> bool {
+    code.split('-').map(str::len).eq([3, 4, 3])
+        && code.bytes().all(|b| b.is_ascii_lowercase() || b == b'-')
+}
+fn check_origin(headers: &HeaderMap, pair: Option<&Pairing>) -> Result<String> {
+    let host = headers.get("host").and_then(|h| h.to_str().ok());
+    let expected = pair
+        .map(|p| format!("chrome-extension://{}", p.extension_id))
+        .unwrap_or_default();
+    if expected.is_empty()
+        || host != Some(HOST)
+        || headers.get("origin").and_then(|h| h.to_str().ok()) != Some(&expected)
+    {
+        return Err(Error::user("Origem da extensão não autorizada."));
+    }
+    Ok(expected)
+}
+async fn receive(
+    State(app): State<Arc<App>>,
+    headers: HeaderMap,
+    Json(input): Json<Envelope>,
+) -> impl IntoResponse {
+    let origin = app
+        .session()
+        .and_then(|s| check_origin(&headers, s.pair.as_ref()));
+    match origin {
+        Ok(origin) => match app.capture(&headers, input) {
+            Ok(result) => (
+                StatusCode::OK,
+                [("access-control-allow-origin", origin)],
+                Json(result),
+            ),
+            Err(error) => (
+                StatusCode::BAD_REQUEST,
+                [("access-control-allow-origin", origin)],
+                Json(json!({"error":error.to_string()})),
+            ),
+        },
+        Err(_) => (
+            StatusCode::FORBIDDEN,
+            [("access-control-allow-origin", String::new())],
+            Json(json!({"error":"Origem da extensão não autorizada."})),
+        ),
+    }
+}
+async fn preflight(State(app): State<Arc<App>>, headers: HeaderMap) -> impl IntoResponse {
+    let result = app
+        .session()
+        .and_then(|s| check_origin(&headers, s.pair.as_ref()));
+    let status = if result.is_ok() {
+        StatusCode::NO_CONTENT
+    } else {
+        StatusCode::FORBIDDEN
+    };
+    (
+        status,
+        [
+            ("access-control-allow-origin", result.unwrap_or_default()),
+            ("access-control-allow-methods", "POST".into()),
+            (
+                "access-control-allow-headers",
+                "authorization,content-type".into(),
+            ),
+        ],
+    )
+}
+pub async fn serve(app: Arc<App>) {
+    if let Ok(listener) = tokio::net::TcpListener::bind(HOST).await {
+        app.capture_ready.store(true, Ordering::Relaxed);
+        let router = Router::new()
+            .route("/v1/capture", post(receive).options(preflight))
+            .layer(DefaultBodyLimit::max(32_768))
+            .with_state(app.clone());
+        let _ = axum::serve(listener, router).await;
+        app.capture_ready.store(false, Ordering::Relaxed);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn authorization_sequence_idempotence_pause_and_scope() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = App::new(dir.path().join("vault.sqlite")).unwrap();
+        app.call(json!({"op":"demo"})).await.unwrap();
+        app.capture_ready.store(true, Ordering::Relaxed);
+        let extension_id = "a".repeat(32);
+        let token = app
+            .call(json!({"op":"pair","extension_id":extension_id}))
+            .await
+            .unwrap()["token"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let mut headers = HeaderMap::new();
+        headers.insert("host", HOST.parse().unwrap());
+        headers.insert("origin", "https://example.test".parse().unwrap());
+        headers.insert("authorization", format!("Bearer {token}").parse().unwrap());
+        let capture = |headers: &HeaderMap, data: Value| {
+            app.capture(headers, serde_json::from_value(data).unwrap())
+        };
+        assert!(capture(&headers, json!({"version":1,"kind":"hello"})).is_err());
+        headers.insert(
+            "origin",
+            format!("chrome-extension://{extension_id}")
+                .parse()
+                .unwrap(),
+        );
+        let invalid = json!({"version":1,"kind":"start","meeting_code":"abc-wxyz-def","authorization":false,"authorization_version":AUTHORIZATION_VERSION});
+        assert!(capture(&headers, invalid.clone()).is_err());
+        let mut start = invalid;
+        start["authorization"] = true.into();
+        let started = capture(&headers, start.clone()).unwrap();
+        assert!(capture(&headers, start).is_err());
+        let sid = &started["session_id"];
+        let cid = &started["conversation_id"];
+        let caption_id = store::id();
+        let caption = |sequence, text: &str| {
+            json!({"version":1,"kind":"caption","session_id":sid,"conversation_id":cid,
+            "event_id":store::id(),"sequence":sequence,"caption_id":caption_id,"elapsed_ms":1,"speaker":"Teste","text":text})
+        };
+        let first = caption(1, "Um");
+        assert!(
+            capture(&headers, first.clone()).unwrap()["committed"]
+                .as_bool()
+                .unwrap()
+        );
+        assert!(
+            capture(&headers, first).unwrap()["duplicate"]
+                .as_bool()
+                .unwrap()
+        );
+        let mut foreign = caption(2, "Outro");
+        foreign["conversation_id"] = store::id().into();
+        assert!(capture(&headers, foreign).is_err());
+        capture(&headers, caption(2, "Um dois")).unwrap();
+        let transition = |sequence, state: &str| {
+            json!({"version":1,"kind":"transition","session_id":sid,
+            "conversation_id":cid,"event_id":store::id(),"sequence":sequence,"state":state})
+        };
+        capture(&headers, transition(3, "paused")).unwrap();
+        assert!(capture(&headers, caption(4, "Pausado")).is_err());
+        capture(&headers, transition(4, "active")).unwrap();
+        capture(&headers, transition(5, "finished")).unwrap();
+        assert!(capture(&headers, caption(6, "Finalizado")).is_err());
+        let workspace = app.call(json!({"op":"get","id":cid})).await.unwrap();
+        assert_eq!(workspace["segments"].as_array().unwrap().len(), 1);
+        assert_eq!(workspace["segments"][0]["text"], "Um dois");
+        assert_eq!(workspace["capture_state"], "finished");
+        app.call(json!({"op":"revoke_pairing"})).await.unwrap();
+        assert!(capture(&headers, json!({"version":1,"kind":"hello"})).is_err());
+    }
+}

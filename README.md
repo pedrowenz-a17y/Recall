@@ -1,1 +1,70 @@
-# Recall
+# Recall AI
+
+Transforme conversas em conhecimento consultável. O Recall AI reúne transcrições, referências, resumos, anotações e mapas em conversas independentes. A persistência usa um cofre SQLCipher. A IA consulta o Ollama no próprio computador.
+
+Veja o [estado da implementação](IMPLEMENTATION_STATUS.md), a [arquitetura](docs/architecture/ARCHITECTURE.md) e o [guia de uso](docs/USER_GUIDE.md).
+
+## Desenvolvimento
+
+Use Node 24, npm e Rust 1.100 ou posterior. Os testes usam arquivos fictícios e dispensam Ollama instalado. Os lockfiles ficam na raiz.
+
+```sh
+npm ci
+npm run build
+npm run extension:build
+cargo test --locked
+npm test
+```
+
+### Aplicativo desktop
+
+No Windows, instale os [pré-requisitos do Tauri 2](https://v2.tauri.app/start/prerequisites/), o Visual Studio Build Tools com C++ e o Microsoft Edge WebView2. A compilação do OpenSSL embutido usa Perl. No Linux instale os pacotes de desenvolvimento de GTK 3, GLib, WebKitGTK 4.1 e as demais dependências da distribuição indicadas pelo Tauri.
+
+```sh
+npm run desktop -- dev
+```
+
+Para criar o instalador Windows em um runner Windows x64 com a toolchain MSVC:
+
+```sh
+npm run desktop -- build --target x86_64-pc-windows-msvc --bundles nsis -- --locked
+```
+
+O NSIS, quando compilado, escreve o instalador em `target/x86_64-pc-windows-msvc/release/bundle/nsis/`. O pipeline do repositório inclui uma etapa para empacotar e arquivar esse artefato. Consulte [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) para ver o que foi efetivamente gerado.
+
+### Interface em navegador para desenvolvimento
+
+O servidor Rust reutiliza o núcleo do desktop. Os dois processos são restritos a loopback. Use um caminho de banco exclusivo para desenvolvimento.
+
+```sh
+RECALL_DEV_VAULT="$PWD/.dev-recall.sqlite" cargo run --locked -p recall-preview
+```
+
+Em outro terminal na raiz:
+
+```sh
+npm run dev
+```
+
+Abra `http://127.0.0.1:5173` no mesmo computador. A porta `47641` é a API de desenvolvimento. A extensão usa a porta `47642` com autenticação. Use conteúdo fictício nesse fluxo.
+
+### Testes
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --all-targets --locked -- -D warnings
+npx playwright install chromium
+npm run check:browser
+```
+
+O script de navegador inicia processos próprios, monta a extensão e usa um cofre temporário. Execute com as portas locais de desenvolvimento livres. Defina `RECALL_CHROMIUM` apenas para usar um Chromium instalado compatível. Use `RECALL_TEST_EXTENSION=1` para rodar também o teste da extensão em um navegador que permita carregamento sem compactação.
+
+## Extensão Chrome
+
+Execute `npm run extension:build`. Em `chrome://extensions`, habilite o modo desenvolvedor e escolha **Carregar sem compactação**. Selecione `apps/browser-extension/dist`. Copie o ID mostrado no Chrome e abra **Configurações → Google Meet** no Recall para gerar um código de pareamento. Use uma reunião fictícia autorizada para testar.
+
+## Ollama
+
+Instale e inicie o serviço local conforme a [documentação do Ollama](https://docs.ollama.com/). Instale um modelo de linguagem compatível com a sua máquina e, se desejar, um modelo de embeddings. Em **Modelos de IA**, verifique o serviço e salve o nome dos modelos instalados. O destino suportado é `127.0.0.1:11434`. A busca textual continua disponível sem Ollama.
+
+Consulte [SECURITY.md](SECURITY.md), [PRIVACY.md](PRIVACY.md) e [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) antes de distribuir ou usar com dados sensíveis.

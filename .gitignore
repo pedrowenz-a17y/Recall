@@ -1,0 +1,12 @@
+node_modules/
+dist/
+target/
+**/gen/schemas/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+.env
+.env.*
+test-results/
+playwright-report/

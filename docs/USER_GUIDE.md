@@ -1,0 +1,32 @@
+# Guia do usuário
+
+## Conversas
+
+1. Abra o cofre no rodapé da navegação e escolha uma senha de pelo menos 12 caracteres. Guarde-a em um local seguro.
+2. Crie uma conversa vazia, cole texto ou importe uma transcrição. Textos sem horário aparecem numerados por trecho. TXT e Markdown usam linhas em branco para separar trechos.
+3. Em **Transcrição**, edite os trechos e consulte o original e as revisões. Use o menu de ações para renomear, fixar, arquivar, exportar ou excluir a conversa.
+4. Use **Anotações** para registrar observações. Salve as alterações com o botão da aba.
+5. Busque títulos, pastas, tags e conteúdo de transcrição pela navegação. No teclado, Ctrl+K ou ⌘K foca a busca.
+6. O modo **Explorar demonstração** abre uma sessão separada em memória. Ao sair, as alterações dessa sessão são descartadas.
+
+## Arquivos de transcrição
+
+Use TXT, Markdown, SRT, WebVTT ou JSON com codificação UTF-8 ou UTF-16 com BOM. O limite é de 4 MB, até 4.000 trechos. No JSON, o primeiro nível é uma lista e cada objeto tem os campos `text`, `speaker`, `start_ms` e `end_ms`. Somente `text` é obrigatório. Horários são inteiros em milissegundos. Um arquivo de exportação JSON de uma conversa pode ser importado de volta.
+
+## Assistente, mapa e Skills
+
+Configure os modelos locais nas configurações. Faça uma pergunta no **Assistente** e use as referências para abrir os trechos citados. Use **Resumo** para gerar e revisar documentos de síntese. Consulte o original para verificar interpretações e conclusões.
+
+Em **Mapa mental**, adicione, mova, renomeie e conecte nós. A geração usa trechos selecionados quando existe um modelo configurado. Vincule cada nó a um trecho e salve o mapa. A exportação JSON contém o grafo e identificadores das referências.
+
+Na **Biblioteca de Skills**, a opção de importar recebe um único `SKILL.md` em texto composto de um cabeçalho com `name`, `description` e `version` entre delimitadores `---`, seguido pelas instruções. O arquivo importa uma instrução para o assistente com o mesmo acesso limitado à conversa atual.
+
+## Comparação de conversas
+
+Em **Conversas recentes**, selecione **Comparar conversas**. Escolha de duas a cinco transcrições, faça uma pergunta e confirme o uso conjunto. As fontes abrem a conversa e o trecho correspondente. O resultado fica no histórico de comparações. Excluir uma conversa de origem remove suas comparações associadas.
+
+## Captura e backup
+
+Antes de iniciar uma reunião de teste, faça o pareamento no aplicativo, abra a extensão e confira se todos foram informados. Marque a autorização, clique em **Iniciar** e ative as legendas do Meet. Use **Pausar**, **Retomar** e **Finalizar** no painel da extensão. Recarregar a página interrompe a captura. A aba de trabalho atualiza periodicamente. Uma captura interrompida pode aparecer como **Captura com lacunas**.
+
+Em **Configurações → Geral**, baixe uma cópia criptografada de até 12 MB. Para restaurar, abra **Configurar cofre local → Restaurar backup existente** em uma instalação sem cofre e informe a senha do arquivo de origem. Consulte os dados restaurados após desbloquear o cofre.

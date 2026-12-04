@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Recall AI · Google Meet</title><link rel="stylesheet" href="popup.css"></head>
+<body><header><img src="icon.png" alt=""><div><strong>Recall AI</strong><small>Google Meet</small></div></header>
+<div id="status" role="status">Verificando conexão…</div>
+<form id="pair"><label>Código de pareamento<input id="token" maxlength="64" required autocomplete="off" type="password"></label><button>Parear com Recall</button></form>
+<div id="controls" hidden><p id="meeting"></p><label id="consent"><input type="checkbox" id="authorized"> Informei os participantes e confirmo que a captura de legendas está autorizada.</label>
+<div id="actions"><button id="start" disabled>Iniciar</button><button id="pause" hidden>Pausar</button><button id="resume" hidden>Retomar</button><button id="finish" hidden>Finalizar</button></div>
+<small>Ative as legendas no Meet. Abra o Recall para consultar a transcrição persistida.</small></div>
+<script type="module" src="popup.js"></script></body></html>

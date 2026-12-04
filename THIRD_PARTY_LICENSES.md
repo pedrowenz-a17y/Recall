@@ -1,0 +1,19 @@
+# Dependências e licenças
+
+A relação completa de versões fica em `Cargo.lock` e `package-lock.json`. As licenças abaixo correspondem aos componentes diretos de maior impacto. Antes de distribuir, inclua avisos de terceiros de todas as dependências resolvidas e confirme as permissões de cada modelo e conteúdo.
+
+| Componente | Licença declarada | Uso |
+| --- | --- | --- |
+| React, Vite, React Flow | MIT | Interface e editor de mapas |
+| TypeScript, Playwright | Apache-2.0 | Verificação e testes |
+| Lucide | ISC | Ícones de interface |
+| Inter | SIL Open Font License 1.1 | Fonte incluída com a interface |
+| Tauri | MIT / Apache-2.0 | WebView e IPC desktop |
+| Rusqlite e Axum | MIT | SQLite e serviços locais |
+| SQLCipher Community Edition | BSD-3-Clause | Banco criptografado |
+| OpenSSL 3 | Apache-2.0 | Criptografia do SQLCipher |
+| Ollama | MIT | Serviço instalado separadamente |
+
+A arquitetura observou o repositório [google-meet-captions-exporter](https://github.com/nikooo777/google-meet-captions-exporter) em `ae70f8a`. O checkout consultado não apresentou um arquivo de licença. O Recall implementa seu próprio adaptador e não incorpora código ou recursos gráficos daquele repositório.
+
+[Agent Skills](https://agentskills.io/specification) é uma referência conceitual. O formato declarativo local é documentado em [Guia do usuário](docs/USER_GUIDE.md).
