@@ -30,7 +30,7 @@ Para criar o instalador Windows em um runner Windows x64 com a toolchain MSVC:
 npm run desktop -- build --target x86_64-pc-windows-msvc --bundles nsis -- --locked
 ```
 
-O NSIS, quando compilado, escreve o instalador em `target/x86_64-pc-windows-msvc/release/bundle/nsis/`. O pipeline do repositório inclui uma etapa para empacotar e arquivar esse artefato. Consulte [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) para ver o que foi efetivamente gerado.
+O build Windows incorpora as cinco Skills nativas e copia a extensão compilada para a pasta `chrome-extension` da instalação. O NSIS escreve o instalador em `target/x86_64-pc-windows-msvc/release/bundle/nsis/`. O pipeline do repositório inclui uma etapa para empacotar e arquivar esse artefato. Consulte [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) para ver o que foi efetivamente gerado.
 
 ### Interface em navegador para desenvolvimento
 
@@ -67,7 +67,9 @@ O script de navegador inicia processos próprios, monta a extensão e usa um cof
 
 ## Extensão Chrome
 
-Execute `npm run extension:build`. Em `chrome://extensions`, habilite o modo desenvolvedor e escolha **Carregar sem compactação**. Selecione `apps/browser-extension/dist`. Copie o ID mostrado no Chrome e abra **Configurações → Google Meet** no Recall para gerar um código de pareamento. Use uma reunião fictícia autorizada para testar.
+No aplicativo instalado, abra **Configurações → Google Meet** para ver e copiar o caminho da pasta da extensão. Em `chrome://extensions`, habilite o **Modo do desenvolvedor**, selecione **Carregar sem compactação** e abra essa pasta. Se estiver testando o código-fonte, execute `npm run extension:build` e selecione `apps/browser-extension/dist`.
+
+Copie o ID mostrado no Chrome, desbloqueie o cofre e cole o ID nas configurações do Google Meet do Recall. Gere o código de pareamento e cole-o no painel da extensão. Use uma reunião fictícia autorizada para testar.
 
 ## Ollama
 

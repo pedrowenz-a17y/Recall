@@ -1,6 +1,6 @@
 import { Check, Database, Download, FileText, FolderOpen, KeyRound, LoaderCircle, Monitor, Moon, Plus, ShieldCheck, Sun, Video } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { call, errorText } from './api'
+import { bundledChromeExtension, call, errorText } from './api'
 import { parseTranscript, readTranscript } from './import'
 import type { Conversation, SegmentInput, Settings, Status } from './types'
 import { Mark, Modal } from './ui'
@@ -130,6 +130,7 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const [extension, setExtension] = useState('')
+  const [extensionFolder, setExtensionFolder] = useState<string>()
   const [token, setToken] = useState('')
   useEffect(() => {
     if (!status.unlocked) return
@@ -138,6 +139,13 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
       .catch(error => { if (live) setError(errorText(error)) })
     return () => { live = false }
   }, [status.unlocked])
+  useEffect(() => {
+    if (view !== 'meet') return
+    let active = true
+    bundledChromeExtension().then(folder => { if (active) setExtensionFolder(folder ?? undefined) })
+      .catch(error => { if (active) setError(errorText(error)) })
+    return () => { active = false }
+  }, [view])
   async function refreshModels() {
     setBusy(true); setError(''); setNotice('')
     try {
@@ -177,7 +185,11 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
         {!status.unlocked && <p className="muted">Abra o cofre para salvar os modelos.</p>}
       </form>}
       {view === 'meet' && <>
-        <p className="muted">Carregue a extensão Recall AI no Chrome e copie o ID exibido em <code>chrome://extensions</code>. Cole o código gerado no painel da extensão.</p>
+        {extensionFolder ? <>
+          <p className="muted">No Chrome, abra <code>chrome://extensions</code>, habilite o <strong>Modo do desenvolvedor</strong> e escolha <strong>Carregar sem compactação</strong>. Selecione a pasta instalada com o Recall AI.</p>
+          <label>Pasta da extensão instalada<input value={extensionFolder} readOnly onFocus={event => event.target.select()} /></label>
+        </> : <p className="muted">No Chrome, abra <code>chrome://extensions</code> e carregue a pasta da extensão Recall AI com <strong>Carregar sem compactação</strong>.</p>}
+        <p className="muted">Copie o ID exibido no Chrome. Depois de gerar o código de pareamento abaixo, cole-o no painel da extensão.</p>
         {status.unlocked && settings?.capture_ready ? <form className="stack" onSubmit={async event => {
           event.preventDefault(); setError(''); setNotice('')
           try {

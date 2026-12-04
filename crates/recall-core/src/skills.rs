@@ -152,3 +152,26 @@ pub fn record(db: &Connection, conversation: &str, skill: &Skill) -> Result<()> 
     )?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn native_skills_are_embedded_with_their_supported_actions() {
+        let connection = store::initialize(Connection::open_in_memory().unwrap(), "test").unwrap();
+        let all = list(&connection).unwrap();
+        assert_eq!(all.len(), 5);
+        for (id, action) in [
+            ("conversation-assistant", "assistant"),
+            ("smart-summary", "summary"),
+            ("mind-map-generator", "map"),
+            ("follow-up-assistant", "assistant"),
+            ("privacy-guardian", "assistant"),
+        ] {
+            let skill = selected(&connection, id, action).unwrap();
+            assert!(skill.native && skill.enabled);
+            assert!(!skill.instructions.is_empty());
+        }
+    }
+}

@@ -35,7 +35,24 @@ jobs:
       - run: rustup update stable
       - run: rustup target add x86_64-pc-windows-msvc
       - run: npm ci
+      - run: cargo test --locked -p recall-core
       - run: npm run desktop -- build --target x86_64-pc-windows-msvc --bundles nsis -- --locked
+      - name: Verificar arquivos instalados
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem target/x86_64-pc-windows-msvc/release/bundle/nsis -Filter '*.exe' | Select-Object -First 1
+          if (-not $installer) { throw 'Instalador NSIS ausente.' }
+          $folder = Join-Path $env:RUNNER_TEMP 'recall-smoke'
+          $result = Start-Process -FilePath $installer.FullName -ArgumentList @('/S', "/D=$folder") -PassThru -Wait
+          if ($result.ExitCode -ne 0) { throw "Falha ao instalar Recall AI ($($result.ExitCode))." }
+          $extension = Join-Path $folder 'chrome-extension'
+          foreach ($file in @('manifest.json', 'background.js', 'content.js', 'popup.js', 'popup.html', 'popup.css', 'icon.png')) {
+            if (-not (Test-Path (Join-Path $extension $file) -PathType Leaf)) { throw "Arquivo da extensão ausente: $file" }
+          }
+          $manifest = Get-Content (Join-Path $extension 'manifest.json') -Raw | ConvertFrom-Json
+          if ($manifest.manifest_version -ne 3) { throw 'O manifesto instalado precisa ser Manifest V3.' }
+          $executables = Get-ChildItem $folder -Filter '*.exe' | Where-Object Name -NotLike 'uninstall*'
+          if (-not $executables) { throw 'Executável do Recall AI ausente.' }
       - uses: actions/upload-artifact@v4
         with:
           name: recall-ai-windows-x64

@@ -15,7 +15,8 @@
     "extension:build": "tsc --noEmit -p apps/browser-extension && node scripts/build-extension.mjs",
     "desktop": "cd apps/desktop && tauri",
     "check:browser": "bash scripts/check-browser.sh",
-    "build:demo": "tsc --noEmit && vite build --config vite.demo.config.ts"
+    "build:demo": "tsc --noEmit && vite build --config vite.demo.config.ts",
+    "build:desktop": "npm run build && npm run extension:build"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.6",

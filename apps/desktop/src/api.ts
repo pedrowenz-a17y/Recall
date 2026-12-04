@@ -25,3 +25,7 @@ export async function call<T>(op: string, args: Record<string, unknown> = {}): P
 export function errorText(error: unknown): string {
   return error instanceof Error ? error.message : 'Não foi possível concluir a operação.'
 }
+
+export async function bundledChromeExtension(): Promise<string | null> {
+  return isTauri() ? invoke<string | null>('bundled_chrome_extension') : null
+}
