@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- Transcrição local com Whisper Small multilíngue (Q5_1), preferência por pausas na fala e redução de distorção na mistura da aba com o microfone.
+
 ## 0.2.2
 
 - Captura da aba e do microfone com AudioWorklet e envio do último trecho ao pausar.

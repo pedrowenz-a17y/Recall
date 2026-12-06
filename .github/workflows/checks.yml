@@ -53,7 +53,7 @@ jobs:
             if (-not (Test-Path (Join-Path $extension $file) -PathType Leaf)) { throw "Arquivo da extensão ausente: $file" }
           }
           $motor = Join-Path $folder 'whisper'
-          if ((Get-FileHash (Join-Path $motor 'ggml-tiny.bin')).Hash.ToLowerInvariant() -ne 'be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21') { throw 'Modelo Whisper inválido.' }
+          if ((Get-FileHash (Join-Path $motor 'ggml-small-q5_1.bin')).Hash.ToLowerInvariant() -ne 'ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb') { throw 'Modelo Whisper inválido.' }
           & (Join-Path $motor 'whisper-cli.exe') --version
           if ($LASTEXITCODE -ne 0) { throw 'Whisper não iniciou.' }
           $testBuild = cargo test --locked -p recall-core --lib --no-run --message-format=json
@@ -119,7 +119,7 @@ jobs:
           cat > notes.md <<'NOTES'
           ## Recall AI para Windows x64
 
-          O instalador inclui cinco Skills nativas, a extensão do Chrome e o Whisper Tiny multilíngue. O Recall transcreve o microfone e o áudio de uma aba do Chrome em português e permite revisar o texto antes de salvar no cofre local.
+          O instalador inclui cinco Skills nativas, a extensão do Chrome e o Whisper Small multilíngue (Q5_1). O Recall transcreve o microfone e o áudio de uma aba do Chrome em português e permite revisar o texto antes de salvar no cofre local.
 
           Depois de instalar, abra **Configurações → Chamadas** para localizar a pasta da extensão e fazer o pareamento. Para transcrever uma chamada do Google Meet ou do Click Life no Chrome, escolha **Transcrever áudio**.
 

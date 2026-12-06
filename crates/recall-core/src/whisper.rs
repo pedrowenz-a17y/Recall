@@ -17,7 +17,7 @@ pub(crate) async fn transcribe(pcm: &[u8]) -> Result<String, &'static str> {
     } else {
         "whisper-cli"
     });
-    let model = dir.join("ggml-tiny.bin");
+    let model = dir.join("ggml-small-q5_1.bin");
     if !cli.is_file() || !model.is_file() {
         return Err("Instale a versão do Recall com Whisper neste computador.");
     }
@@ -101,6 +101,7 @@ mod tests {
         let pcm = include_bytes!("../../../tests/fixtures/whisper-pt.pcm");
         let text = super::transcribe(pcm).await.expect("Whisper must run");
         let text = text.to_lowercase();
-        assert!(text.contains("teste") || text.contains("áudio"));
+        assert!(text.contains("teste de áudio"));
+        assert!(text.contains("três horas da tarde"));
     }
 }

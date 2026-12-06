@@ -4,6 +4,12 @@
 
 O Recall AI tem um fluxo utilizável de criação, importação, edição, consulta e reabertura de conversas. A interface em português usa React, TypeScript, Vite e React Flow. O núcleo Rust atende tanto a interface de desenvolvimento quanto a aplicação Tauri 2. O armazenamento usa SQLCipher com cinco migrações.
 
+## Qualidade da transcrição em português · 0.3.0
+
+Em 20 gravações públicas de um locutor brasileiro (148 palavras de referência), o Tiny teve 25 erros de palavra e o Small Q5_1 teve 11. Contamos substituições, omissões e inserções após converter para minúsculas e remover pontuação, preservando acentos. Usamos os áudios originais 1 a 20 de `audio/Esperado` e as referências publicadas pelo projeto, na ordem da página. Cada clipe foi convertido para PCM mono a 16 kHz e transcrito com whisper.cpp 1.9.2 e idioma pt. A amostra avalia fala lida por um locutor. A precisão com vozes sobrepostas e microfones de chamadas ainda precisa de validação. [TTS-Portuguese Corpus, Casanova e colaboradores](https://github.com/Edresson/TTS-Portuguese-Corpus/tree/6492e5a6b2d55db4060c7c36beb232e90c6d712b)
+
+O modelo Small exige mais processamento. O teste de voz sintética também verifica “teste de áudio” e “três horas da tarde”. A extensão procura uma pausa a partir de oito segundos e limita cada bloco a doze segundos.
+
 ## Correção 0.2.2
 
 O painel de captura usa AudioWorklet. No Chromium, um teste com a API antiga desabilitada confirmou os sinais de 440 Hz e 660 Hz das duas fontes no mesmo bloco PCM de 12 segundos. A pausa enviou o bloco parcial e o texto revisado chegou à operação de salvamento simulada.
@@ -25,7 +31,7 @@ O Whisper 1.9.2 abre o dispositivo CON no Windows com a opção de exportar text
 | Backup e restauração | Implementado e testado | Geração e download validados, senha incorreta recusada, arquivo cifrado restaurado em cofre independente. Limite interativo de 12 MB. |
 | Tauri no Linux | Compilado; execução bloqueada | O binário com recursos da interface incorporados compilou. O WebKitGTK instalado no diretório de usuário exige processos auxiliares em caminhos de sistema que esta máquina não oferece. |
 | Instalador Windows | Gerado e inspecionado | NSIS 0.2.0 para Windows x64, compilado em Linux com MinGW. O instalador foi extraído e os arquivos do Whisper e da extensão foram comparados aos da compilação. O modelo Tiny passou pela verificação SHA-256. Execução em Windows limpo e assinatura permanecem pendentes. |
-| Transcrição de áudio local | Implementada para Windows x64 e extensão Chrome | Whisper Tiny multilíngue, painel de microfone e áudio de aba, pausa, revisão e salvamento no cofre. Inferência real exercitada no Linux com amostra pública. Captura das duas fontes testada no Chromium com mídia sintética. Chamadas em Windows com Meet e Click Life seguem pendentes de validação. |
+| Transcrição de áudio local | Implementada para Windows x64 e extensão Chrome | Whisper Small Q5_1 multilíngue, painel de microfone e áudio de aba, pausa, revisão e salvamento no cofre. Inferência real exercitada no Linux com amostra pública. Captura das duas fontes testada no Chromium com mídia sintética. Chamadas em Windows com Meet e Click Life seguem pendentes de validação. |
 | Importação de vídeo, documentos avançados, retenção e recuperação de senha | Pendente | Permanecem no roadmap. |
 
 ## Testes e compilação

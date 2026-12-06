@@ -16,6 +16,7 @@ let processor: AudioWorkletNode | undefined
 let stopping = false
 const samples = new Int16Array(16000 * 12)
 let used = 0
+let quietFrames = 0
 let pending = 0
 let sequence = Promise.resolve()
 let draftId = crypto.randomUUID()
@@ -62,6 +63,7 @@ function flush() {
   if (!used) return
   const pcm = samples.slice(0, used)
   used = 0
+  quietFrames = 0
   if (!pcm.some(value => Math.abs(value) > 32)) return
   pending++
   sequence = sequence.then(async () => {
@@ -123,8 +125,11 @@ start.onclick = async () => {
     processor.port.onmessage = ({ data: frame }: MessageEvent<Float32Array | 'stopped'>) => {
       if (frame === 'stopped') { finishPause(); return }
       for (const value of frame) {
-        samples[used++] = Math.round(Math.max(-1, Math.min(1, value)) * 32767)
-        if (used === samples.length) {
+        // Reserve headroom for the two mixed tracks to avoid hard clipping.
+        const mono = value * 0.5
+        quietFrames = Math.abs(mono) < 0.004 ? quietFrames + 1 : 0
+        samples[used++] = Math.round(Math.max(-1, Math.min(1, mono)) * 32767)
+        if (used === samples.length || (used >= 16000 * 8 && quietFrames >= 16000 * 0.32)) {
           flush()
           if (!stopping && pending >= 3) {
             pause()
@@ -160,7 +165,7 @@ window.addEventListener('pagehide', release)
 try {
   await request('', new Uint8Array(), 'application/octet-stream')
   ready = true
-  state.textContent = 'Whisper pronto. O áudio é processado em blocos de 12 segundos.'
+  state.textContent = 'Whisper pronto. A transcrição prioriza pausas na fala em blocos de até 12 segundos.'
 } catch (reason) { explain(reason); state.textContent = 'Confira o Recall e recarregue esta página.' }
 render()
 export {}
