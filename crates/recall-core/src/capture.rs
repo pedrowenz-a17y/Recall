@@ -37,6 +37,11 @@ struct Envelope {
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 enum Event {
     Hello,
+    AudioReview {
+        draft_id: String,
+        title: String,
+        segments: Vec<SegmentInput>,
+    },
     Start {
         meeting_code: String,
         authorization: bool,
@@ -62,6 +67,14 @@ enum Event {
 }
 
 impl App {
+    pub fn paired_extension_id(&self) -> Result<String> {
+        self.session()?
+            .pair
+            .as_ref()
+            .map(|pair| pair.extension_id.clone())
+            .ok_or_else(|| Error::user("Pareie a extensão no Chrome."))
+    }
+
     pub(crate) fn pair(&self, state: &mut Session, extension_id: &str) -> Result<Value> {
         if extension_id.len() != 32
             || !extension_id
@@ -125,6 +138,41 @@ impl App {
         }
         let demo = session.demo;
         let tx = session.db_mut()?.transaction()?;
+        if let Event::AudioReview {
+            draft_id,
+            title,
+            segments,
+        } = &request.event
+        {
+            if segments.is_empty() {
+                return Err(Error::user("Revise a transcrição antes de salvar."));
+            }
+            let id = uuid::Uuid::parse_str(draft_id)
+                .map_err(|_| Error::user("Rascunho inválido."))?
+                .to_string();
+            let existing: Option<String> = tx
+                .query_row("SELECT title FROM conversations WHERE id=?", [&id], |row| {
+                    row.get(0)
+                })
+                .optional()?;
+            if let Some(previous_title) = existing {
+                let previous = store::segments(&tx, &id)?;
+                if previous_title != title.trim()
+                    || !previous
+                        .iter()
+                        .map(|s| s.text.as_str())
+                        .eq(segments.iter().map(|s| s.text.trim()))
+                {
+                    return Err(Error::user(
+                        "Este rascunho já foi salvo. Confira a conversa no histórico.",
+                    ));
+                }
+            } else {
+                store::create_with_id(&tx, id.clone(), title, "import", segments, demo)?;
+            }
+            tx.commit()?;
+            return Ok(json!({"conversation_id":id}));
+        }
         if let Event::Start {
             meeting_code,
             authorization,
@@ -313,6 +361,47 @@ async fn receive(
         ),
     }
 }
+async fn audio(
+    State(app): State<Arc<App>>,
+    headers: HeaderMap,
+    pcm: axum::body::Bytes,
+) -> impl IntoResponse {
+    let hello = || {
+        app.capture(
+            &headers,
+            Envelope {
+                version: 1,
+                event: Event::Hello,
+            },
+        )
+    };
+    if hello().is_err() {
+        return (
+            StatusCode::FORBIDDEN,
+            Json(json!({"error":"Pareie a extensão e desbloqueie o cofre."})),
+        )
+            .into_response();
+    }
+    let origin = headers.get("origin").cloned().unwrap();
+    let result = super::whisper::transcribe(&pcm).await;
+    if hello().is_err() {
+        return (
+            StatusCode::FORBIDDEN,
+            Json(json!({"error":"O pareamento foi encerrado."})),
+        )
+            .into_response();
+    }
+    let (status, body) = match result {
+        Ok(text) => (StatusCode::OK, json!({"text":text})),
+        Err(error) => (StatusCode::BAD_REQUEST, json!({"error":error})),
+    };
+    (
+        status,
+        [("access-control-allow-origin", origin)],
+        Json(body),
+    )
+        .into_response()
+}
 async fn preflight(State(app): State<Arc<App>>, headers: HeaderMap) -> impl IntoResponse {
     let result = app
         .session()
@@ -340,6 +429,18 @@ pub async fn serve(app: Arc<App>) {
         let router = Router::new()
             .route("/v1/capture", post(receive).options(preflight))
             .layer(DefaultBodyLimit::max(32_768))
+            .route(
+                "/v1/audio",
+                post(audio)
+                    .options(preflight)
+                    .layer(DefaultBodyLimit::max(640_000)),
+            )
+            .route(
+                "/v1/audio/review",
+                post(receive)
+                    .options(preflight)
+                    .layer(DefaultBodyLimit::max(512_000)),
+            )
             .with_state(app.clone());
         let _ = axum::serve(listener, router).await;
         app.capture_ready.store(false, Ordering::Relaxed);

@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.1.0 em desenvolvimento
+## 0.2.0
+
+- Transcrição local em português da aba do Chrome e do microfone com Whisper Tiny.
+- Controle de consentimento, pausa e revisão antes de salvar no cofre.
+- Tela inicial e painel de chamadas atualizados.
+
+## 0.1.0
 
 - Fundação desktop em Tauri, com núcleo Rust, cofre SQLCipher e migrações.
 - Espaço de trabalho, transcrições, edição, anotações, busca, mapas, Skills e backup.

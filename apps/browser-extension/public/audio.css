@@ -1,0 +1,9 @@
+@font-face{font-family:'DM Serif Text';src:url('dm-serif-text.woff2') format('woff2');font-display:swap}
+:root{font:16px/1.55 system-ui,sans-serif;color:#20372c;background:#eef2ed;color-scheme:light}
+*{box-sizing:border-box}body{margin:0}main{max-width:780px;margin:auto;padding:clamp(20px,5vw,62px) 20px}header,.actions,.consent{display:flex;align-items:center;gap:12px}
+h1{font:400 clamp(32px,5vw,52px)/1.12 'DM Serif Text',Georgia,serif;letter-spacing:-.035em;margin:28px 0 12px}p{margin:8px 0 16px}
+section{margin:20px 0;padding:clamp(16px,4vw,30px);border:1px solid #cfdbd1;background:#fff;border-radius:16px}label{display:block;font-weight:600}.consent{align-items:baseline}
+button,input,textarea{font:inherit}input:not([type=checkbox]),textarea{width:100%;margin:6px 0 18px;border-radius:8px;border:1px solid #9eafa3;padding:10px;color:inherit}textarea{resize:vertical}
+button{background:#255d47;color:white;padding:10px 18px;border:0;border-radius:8px;cursor:pointer;font-weight:650}button:disabled{opacity:.55;cursor:default}.actions{margin-top:16px}
+#state{color:#405f4e;margin-bottom:0}#error:not(:empty){color:#883d31;background:#f9e9e5;padding:10px;border-radius:6px}#error:empty{margin:0}
+:focus-visible{outline:3px solid #418363;outline-offset:3px}[hidden]{display:none!important}

@@ -1,4 +1,5 @@
 import { meetingCode } from './adapter'
+import { isPairingCode } from './pairing'
 
 type Capture = {
   tab: number; session_id: string; conversation_id: string; sequence: number
@@ -54,7 +55,7 @@ chrome.runtime.onMessage.addListener((input: Input, sender, sendReply) => {
   void enqueue(async () => {
     const { token, capture } = await load()
     if (fromPopup && input.kind === 'pair') {
-      if (typeof input.token !== 'string' || !/^[a-f0-9]{64}$/.test(input.token)) throw new Error('Código de pareamento inválido.')
+      if (!isPairingCode(input.token)) throw new Error('Código de pareamento inválido.')
       if (capture) await markInterrupted(capture.tab)
       await post(input.token, { kind: 'hello' })
       await chrome.storage.session.set({ token: input.token })

@@ -4,7 +4,7 @@ import {
   Pin, Plus, Search, Settings2, ShieldCheck, Sparkles, Video,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { call, errorText } from './api'
+import { call, errorText, openAudioPanel } from './api'
 import { ComparisonDialog } from './comparison'
 import { BackupDialog, ConversationDialog, CreateDialog, SettingsDialog, VaultDialog, type Theme } from './dialogs'
 import { dateLabel, Mark, Modal, originName } from './ui'
@@ -74,6 +74,14 @@ export function App() {
     const timer = window.setTimeout(() => setNotice(''), 4000)
     return () => window.clearTimeout(timer)
   }, [notice])
+
+  async function openAudio() {
+    if (status.unlocked && settings?.paired) {
+      try { if (await openAudioPanel()) return }
+      catch { setError('Abra a extensão no Chrome e escolha Transcrever áudio de uma aba.') }
+    }
+    start('meet')
+  }
 
   function start(next: Pending) {
     setError('')
@@ -202,10 +210,10 @@ export function App() {
           </> : <>
             <section className="hero">
               <div className="hero-content">
-                <div className="hero-label"><AudioLines size={16} /> SUA BIBLIOTECA DE CONVERSAS</div>
-                <h1>O que você deseja<br className="hero-break" /> recuperar hoje?</h1>
-                <p>Transforme conversas em conhecimento consultável. Tudo organizado no seu próprio dispositivo.</p>
-                <button className="button primary hero-button" onClick={() => start('manual')}><Plus size={18} /> Nova conversa <ArrowRight size={16} /></button>
+
+                <h1>Suas conversas,<br className="hero-break" /> em palavras.</h1>
+                <p>Transcreva o áudio da chamada, revise suas anotações e encontre cada conversa no seu cofre local.</p>
+                <div className="hero-actions"><button className="button primary hero-button" onClick={() => void openAudio()}><AudioLines size={18} /> Transcrever áudio</button><button className="button secondary" onClick={() => start('manual')}><Plus size={16} /> Nova conversa</button></div>
               </div>
               <div className="hero-art" aria-hidden="true">
                 <div className="art-ring ring-a" /><div className="art-ring ring-b" /><div className="art-ring ring-c" />
@@ -229,7 +237,7 @@ export function App() {
                 </button>
                 <button className="quick-card" onClick={() => start('meet')}>
                   <div className="quick-icon meet"><Video size={21} /></div><ArrowRight className="quick-arrow" size={17} />
-                  <strong>Capturar no Google Meet</strong><small>Pareie a extensão de legendas.</small>
+                  <strong>Capturar no Google Meet</strong><small>Use as legendas da reunião.</small>
                 </button>
               </div>
             </section>
@@ -245,7 +253,7 @@ export function App() {
                   {!status.unlocked && <button className="button secondary" disabled={loading || !initialized} onClick={() => void demo()}>Explorar demonstração <ArrowRight size={15} /></button>}
                 </div>}
             </section>
-            <footer className="local-footer"><ShieldCheck size={15} /> Armazenamento local <span /> <button onClick={() => setDialog('models')}>{settings?.model ? `Modelo selecionado: ${settings.model}` : 'Configurar IA local'}</button></footer>
+            <footer className="local-footer"><ShieldCheck size={15} /> Armazenamento local <span /> <button disabled={loading} onClick={() => setDialog('models')}>{settings?.model ? `Modelo selecionado: ${settings.model}` : 'Configurar IA local'}</button></footer>
           </>}
         </div>}
     </main>

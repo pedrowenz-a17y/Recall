@@ -1,7 +1,11 @@
 import { meetingCode } from './adapter'
+import { isPairingCode } from './pairing'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const pair = $<HTMLFormElement>('pair')
+const pairInput = $<HTMLInputElement>('token')
+const pairSubmit = $<HTMLButtonElement>('pair-submit')
+const pairError = $('pair-error')
 const controls = $('controls')
 const status = $('status')
 const authorized = $<HTMLInputElement>('authorized')
@@ -16,6 +20,7 @@ let busy = false
 let capture: { state: string; code: string; tab: number; started: number; count: number } | undefined
 
 function render() {
+  pairSubmit.disabled = busy
   start.hidden = Boolean(capture)
   pause.hidden = capture?.state !== 'active'
   resume.hidden = capture?.state !== 'paused'
@@ -43,15 +48,26 @@ async function command(kind: string, extra: Record<string, unknown> = {}) {
 }
 pair.addEventListener('submit', event => {
   event.preventDefault()
-  const input = $<HTMLInputElement>('token')
-  const token = input.value.trim()
-  input.value = ''
+  if (busy) return
+  const token = pairInput.value.trim()
+  if (!isPairingCode(token)) {
+    pairError.textContent = 'Cole os 64 caracteres do código gerado no Recall.'
+    pairInput.setAttribute('aria-invalid', 'true')
+    pairInput.focus()
+    return
+  }
+  pairInput.value = ''
   void command('pair', { token })
+})
+pairInput.addEventListener('input', () => {
+  pairError.textContent = ''
+  pairInput.removeAttribute('aria-invalid')
 })
 authorized.addEventListener('change', render)
 start.addEventListener('click', () => void command('start', { authorized: authorized.checked }))
 pause.addEventListener('click', () => void command('pause'))
 resume.addEventListener('click', () => void command('resume'))
 finish.addEventListener('click', () => void command('finish'))
+$('audio').onclick = () => { void chrome.tabs.create({ url: chrome.runtime.getURL('audio.html') }) }
 await command('status')
 window.setInterval(() => { if (capture) void command('status') }, 1500)

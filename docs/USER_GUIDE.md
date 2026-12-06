@@ -30,3 +30,15 @@ Em **Conversas recentes**, selecione **Comparar conversas**. Escolha de duas a c
 Antes de iniciar uma reunião de teste, faça o pareamento no aplicativo, abra a extensão e confira se todos foram informados. Marque a autorização, clique em **Iniciar** e ative as legendas do Meet. Use **Pausar**, **Retomar** e **Finalizar** no painel da extensão. Recarregar a página interrompe a captura. A aba de trabalho atualiza periodicamente. Uma captura interrompida pode aparecer como **Captura com lacunas**.
 
 Em **Configurações → Geral**, baixe uma cópia criptografada de até 12 MB. Para restaurar, abra **Configurar cofre local → Restaurar backup existente** em uma instalação sem cofre e informe a senha do arquivo de origem. Consulte os dados restaurados após desbloquear o cofre.
+
+### Transcrição de áudio com Whisper no Windows
+
+Instale a versão 0.2.0 x64. O instalador contém o Whisper Tiny multilíngue. O motor usa o Microsoft Visual C++ Redistributable x64. No Chrome, carregue a extensão incluída ou recarregue a sua cópia atualizada em chrome://extensions.
+
+1. Abra o cofre e escolha **Transcrever áudio** na tela inicial. Faça o pareamento em **Configurações → Chamadas**.
+2. Abra o Meet ou o Click Life em uma aba do Chrome. Na extensão, escolha **Transcrever áudio de uma aba**.
+3. Confirme a autorização dos participantes. Clique em **Iniciar transcrição**, selecione a aba da chamada com o áudio habilitado e permita o microfone. Use fones para reduzir eco.
+4. O Whisper processa blocos de até 12 segundos em português. **Pausar e revisar** libera o microfone e a aba e processa o último bloco. Para retomar, selecione novamente a aba.
+5. Revise o rascunho, dê um título e clique em **Salvar texto no cofre**. Fechar a página descarta o rascunho. Se o processamento atrasar, a captura pausa e mostra um aviso.
+
+A captura exige uma chamada em aba com áudio compartilhável. O texto combina as duas fontes e pode conter omissões ou trocas de palavras. Revise nomes, negações e termos clínicos antes de usar qualquer trecho.

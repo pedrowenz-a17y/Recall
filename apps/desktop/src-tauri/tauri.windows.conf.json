@@ -1,0 +1,4 @@
+{
+  "build": { "beforeBuildCommand": "npm run build:desktop && python ../../scripts/prepare-whisper.py" },
+  "bundle": { "resources": { "whisper/": "whisper/", "../../browser-extension/dist/": "chrome-extension/" } }
+}

@@ -29,3 +29,9 @@ export function errorText(error: unknown): string {
 export async function bundledChromeExtension(): Promise<string | null> {
   return isTauri() ? invoke<string | null>('bundled_chrome_extension') : null
 }
+
+export async function openAudioPanel(): Promise<boolean> {
+  if (!isTauri()) return false
+  await invoke('open_audio_panel')
+  return true
+}

@@ -94,3 +94,46 @@ test('a biblioteca importa instruções declarativas e permite selecioná-las', 
   await expect(page.getByLabel('Skill ativa').locator('option:checked')).toHaveText('Revisão de decisões')
   await page.getByRole('button', { name: /Sair da demonstração/ }).click()
 })
+
+test('orienta a recuperação do Ollama e salva modelos após a conexão', async ({ page }) => {
+  let checks = 0
+  await page.route('**/api/call', async route => {
+    if (route.request().postDataJSON().op !== 'models') return route.fallback()
+    checks += 1
+    if (checks === 1) {
+      return route.fulfill({ status: 503, json: { error: 'Ollama indisponível em 127.0.0.1:11434.' } })
+    }
+    await route.fulfill({ json: { models: checks === 2 ? [] : ['qwen2.5:3b'] } })
+  })
+  await page.setViewportSize({ width: 390, height: 640 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explorar demonstração' }).click()
+  await expect(page.getByRole('main').getByText('Dados fictícios', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Configurar IA local' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('status')).toHaveText('Conexão ainda não verificada')
+  await dialog.getByRole('button', { name: 'Verificar modelos instalados' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('ollama.com/download')
+  const retry = dialog.getByRole('button', { name: 'Tentar novamente' })
+  await expect(retry).toBeFocused()
+  await expect(dialog.getByRole('button', { name: 'Salvar modelos' })).toBeEnabled()
+  expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBeTruthy()
+
+  await retry.press('Enter')
+  await expect(dialog.getByRole('alert')).toHaveCount(0)
+  await expect(dialog.getByRole('status')).toHaveText('Conectado · nenhum modelo instalado')
+  await expect(dialog.getByText('ollama pull qwen2.5:3b')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Atualizar lista de modelos' }).click()
+  await expect(dialog.getByRole('status')).toHaveText('Conectado · 1 modelo instalado')
+  await expect(dialog.locator('datalist option')).toHaveAttribute('value', 'qwen2.5:3b')
+
+  await dialog.getByLabel('Modelo de linguagem').fill('qwen2.5:3b')
+  await dialog.getByRole('button', { name: 'Salvar modelos' }).click()
+  await expect(dialog.getByText('Modelos salvos.')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Fechar' }).click()
+  await page.getByRole('button', { name: 'Modelo selecionado: qwen2.5:3b' }).click()
+  await expect(dialog.getByLabel('Modelo de linguagem')).toHaveValue('qwen2.5:3b')
+  await dialog.getByRole('button', { name: 'Fechar' }).click()
+  await page.getByRole('button', { name: 'Abrir barra lateral' }).click()
+  await page.getByRole('button', { name: /Sair da demonstração/ }).click()
+})

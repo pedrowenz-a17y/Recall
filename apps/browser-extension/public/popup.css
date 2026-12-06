@@ -7,6 +7,10 @@ small{color:#506557;margin-top:4px}
 #status{background:#e7f0ea;border:1px solid #ceded1;color:#234a3b;padding:8px;border-radius:7px;font-size:12px;margin-bottom:10px}
 label{display:block;font-size:13px;margin:8px 0;line-height:1.45}
 input:not([type=checkbox]){display:block;box-sizing:border-box;width:100%;padding:7px;margin-top:5px;border:1px solid #bacbbf;border-radius:6px}
+#token[aria-invalid=true]{border-color:#994237}
+#pair-error{color:#994237;font-size:12px;line-height:1.45;margin:0}
+#pair-help{margin:8px 0;line-height:1.45}
+#pair-help strong{display:inline}
 button{padding:7px 9px;background:#2b604d;color:white;border:1px solid #2b604d;border-radius:6px;font:600 12px system-ui;cursor:pointer}
 button:disabled{opacity:.5;cursor:default}
 button:focus-visible,input:focus-visible{outline:2px solid #2f6b58;outline-offset:2px}

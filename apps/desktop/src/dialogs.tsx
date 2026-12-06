@@ -7,6 +7,11 @@ import { Mark, Modal } from './ui'
 
 export type Theme = 'light' | 'dark' | 'system'
 
+type OllamaCheck =
+  | { state: 'idle' | 'checking' }
+  | { state: 'ready'; models: string[] }
+  | { state: 'failed'; message: string }
+
 export function VaultDialog({ status, onClose, onOpened, onRestore }: { status?: Status; onClose: () => void; onOpened: (status: Status) => void; onRestore: () => void }) {
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
@@ -123,12 +128,12 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
 }) {
   const [view, setView] = useState(tab)
   const [settings, setSettings] = useState<Settings>()
-  const [models, setModels] = useState<string[]>([])
+  const [ollama, setOllama] = useState<OllamaCheck>({ state: 'idle' })
   const [model, setModel] = useState('')
   const [embedding, setEmbedding] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [savingModels, setSavingModels] = useState(false)
   const [extension, setExtension] = useState('')
   const [extensionFolder, setExtensionFolder] = useState<string>()
   const [token, setToken] = useState('')
@@ -147,18 +152,28 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
     return () => { active = false }
   }, [view])
   async function refreshModels() {
-    setBusy(true); setError(''); setNotice('')
+    if (ollama.state === 'checking') return
+    setOllama({ state: 'checking' })
     try {
       const result = await call<{ models: string[] }>('models')
-      setModels(result.models)
-      setNotice(result.models.length ? `${result.models.length} modelo(s) encontrado(s) no Ollama.` : 'Ollama conectado. Instale um modelo local para continuar.')
+      setOllama({ state: 'ready', models: result.models })
+    } catch (error) { setOllama({ state: 'failed', message: errorText(error) }) }
+  }
+  async function saveModels(event: FormEvent) {
+    event.preventDefault()
+    if (!settings || savingModels) return
+    setSavingModels(true); setError(''); setNotice('')
+    try {
+      await call('set_models', { model, embedding })
+      setNotice('Modelos salvos.')
+      onChanged()
     } catch (error) { setError(errorText(error)) }
-    finally { setBusy(false) }
+    finally { setSavingModels(false) }
   }
   return <Modal title="Configurações" onClose={onClose}>
     <div className="dialog-body stack">
       <div className="segmented" aria-label="Seções de configurações">
-        {([['general', 'Geral', Monitor], ['models', 'Modelos', Database], ['meet', 'Google Meet', Video]] as const).map(([key, label, Icon]) =>
+        {([['general', 'Geral', Monitor], ['models', 'Modelos', Database], ['meet', 'Chamadas', Video]] as const).map(([key, label, Icon]) =>
           <button key={key} type="button" aria-pressed={view === key} onClick={() => { setView(key); setError(''); setNotice('') }}><Icon size={15} />{label}</button>)}
       </div>
       {view === 'general' && <>
@@ -168,23 +183,49 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
         {status.unlocked && !status.demo && <button className="button secondary" onClick={onBackup}><Download size={16} /> Baixar backup criptografado</button>}
         <div className="callout"><Mark size={24} /><p>{status.demo ? 'Demonstração em memória com dados fictícios.' : status.unlocked ? 'Seu cofre SQLCipher está desbloqueado.' : 'Seu cofre local está fechado.'}</p></div>
       </>}
-      {view === 'models' && <form className="stack" onSubmit={async event => {
-        event.preventDefault(); setError(''); setNotice('')
-        try { await call('set_models', { model, embedding }); setNotice('Modelos salvos.'); onChanged() }
-        catch (error) { setError(errorText(error)) }
-      }}>
-        <p className="muted">O Recall consulta o Ollama em <code>127.0.0.1:11434</code>.</p>
-        <button type="button" className="button secondary" disabled={busy} onClick={() => void refreshModels()}>{busy ? <LoaderCircle className="spin" size={16} /> : <Database size={16} />} Verificar modelos instalados</button>
-        {status.unlocked && <>
-          <label>Modelo de linguagem<input list="ollama-models" value={model} maxLength={120} onChange={event => setModel(event.target.value)} placeholder="Nome de um modelo instalado" /></label>
-          <label>Modelo de embeddings (opcional)<input list="ollama-models" value={embedding} maxLength={120}
-            onChange={event => setEmbedding(event.target.value)} placeholder="Vazio para busca textual" /></label>
-          <datalist id="ollama-models">{models.map(name => <option key={name} value={name} />)}</datalist>
-          <button className="button primary">Salvar modelos</button>
-        </>}
-        {!status.unlocked && <p className="muted">Abra o cofre para salvar os modelos.</p>}
-      </form>}
+      {view === 'models' && <>
+        <section className="ollama-card" aria-labelledby="ollama-title">
+          <div className="ollama-header">
+            <span className="ollama-icon"><Database size={19} aria-hidden="true" /></span>
+            <div>
+              <h3 id="ollama-title">Ollama neste dispositivo</h3>
+              <p className="ollama-address"><code>127.0.0.1:11434</code></p>
+            </div>
+          </div>
+          <p className="ollama-status" role="status">
+            {ollama.state === 'idle' && 'Conexão ainda não verificada'}
+            {ollama.state === 'checking' && 'Verificando conexão…'}
+            {ollama.state === 'ready' && (ollama.models.length === 0 ? 'Conectado · nenhum modelo instalado'
+              : ollama.models.length === 1 ? 'Conectado · 1 modelo instalado' : `Conectado · ${ollama.models.length} modelos instalados`)}
+          </p>
+          {ollama.state === 'failed' && <div className="form-error ollama-error" role="alert">
+            <strong>{ollama.message}</strong>
+            <p>Abra o Ollama neste computador e tente novamente. Para instalar, acesse <code>ollama.com/download</code>.</p>
+          </div>}
+          {ollama.state === 'ready' && ollama.models.length === 0 && <p className="callout ollama-command">
+            Para instalar um modelo, execute no terminal e atualize a lista.
+            <code>ollama pull qwen2.5:3b</code>
+          </p>}
+          <button type="button" className="button secondary" aria-disabled={ollama.state === 'checking'} onClick={() => void refreshModels()}>
+            {ollama.state === 'checking' ? <LoaderCircle className="spin" size={16} aria-hidden="true" /> : <Database size={16} aria-hidden="true" />}
+            {ollama.state === 'checking' ? 'Verificando…' : ollama.state === 'failed' ? 'Tentar novamente'
+              : ollama.state === 'ready' ? 'Atualizar lista de modelos' : 'Verificar modelos instalados'}
+          </button>
+        </section>
+        {status.unlocked ? <form className="stack model-settings" onSubmit={saveModels}>
+          <label>Modelo de linguagem<input list="ollama-models" value={model} maxLength={120} disabled={!settings || savingModels}
+            onChange={event => setModel(event.target.value)} placeholder="Ex. qwen2.5:3b" /></label>
+          <div className="model-field">
+            <label>Modelo de embeddings (opcional)<input list="ollama-models" value={embedding} maxLength={120} disabled={!settings || savingModels}
+              aria-describedby="embedding-help" onChange={event => setEmbedding(event.target.value)} /></label>
+            <small id="embedding-help" className="muted">Deixe em branco para usar a busca textual.</small>
+          </div>
+          <datalist id="ollama-models">{ollama.state === 'ready' && ollama.models.map(name => <option key={name} value={name} />)}</datalist>
+          <button className="button primary" disabled={!settings || savingModels}>{savingModels ? 'Salvando…' : 'Salvar modelos'}</button>
+        </form> : <p className="muted">Abra o cofre para salvar os modelos.</p>}
+      </>}
       {view === 'meet' && <>
+        <div className="callout"><Video size={20} /><div><strong>Áudio do Meet ou do Click Life</strong><p>Após parear, abra a extensão no Chrome e escolha <b>Transcrever áudio de uma aba</b>. Selecione a aba da chamada com áudio e permita o microfone.</p></div></div>
         {extensionFolder ? <>
           <p className="muted">No Chrome, abra <code>chrome://extensions</code>, habilite o <strong>Modo do desenvolvedor</strong> e escolha <strong>Carregar sem compactação</strong>. Selecione a pasta instalada com o Recall AI.</p>
           <label>Pasta da extensão instalada<input value={extensionFolder} readOnly onFocus={event => event.target.select()} /></label>

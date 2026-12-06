@@ -162,11 +162,21 @@ pub fn create(
     segments: &[SegmentInput],
     demo: bool,
 ) -> Result<String> {
+    create_with_id(db, id(), title, origin, segments, demo)
+}
+
+pub fn create_with_id(
+    db: &Connection,
+    conversation_id: String,
+    title: &str,
+    origin: &str,
+    segments: &[SegmentInput],
+    demo: bool,
+) -> Result<String> {
     validate(title, 1, 200, "Título")?;
     if !matches!(origin, "manual" | "empty" | "import" | "meet") || segments.len() > 4000 {
         return Err(Error::user("Origem ou quantidade de trechos inválida."));
     }
-    let conversation_id = id();
     db.execute(
         "INSERT INTO conversations(id,title,origin,demo) VALUES(?,?,?,?)",
         params![conversation_id, title.trim(), origin, demo],

@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Transcrição de áudio · Recall AI</title><link rel="stylesheet" href="audio.css"></head>
+<body><main>
+<header><img src="icon.png" alt="" width="42" height="42"><strong>Recall AI</strong></header>
+<h1>Transcrição de áudio</h1>
+<p>Abra a chamada do Meet ou do Click Life em outra aba do Chrome. Ao iniciar, selecione essa aba, compartilhe o áudio e permita o microfone. O Whisper processa a fala neste computador.</p>
+<section><label class="consent"><input id="consent" type="checkbox"> Informei os participantes e obtive autorização para transcrever.</label>
+<div class="actions"><button id="start" disabled>Iniciar transcrição</button><button id="stop" hidden>Pausar e revisar</button></div>
+<p id="state" role="status">Verificando o Whisper local…</p><p id="error" role="alert"></p></section>
+<section><label for="title">Título da conversa</label><input id="title" maxlength="120" value="Conversa transcrita">
+<label for="draft">Transcrição para revisão</label><textarea id="draft" rows="9" placeholder="Os trechos de fala aparecerão aqui."></textarea>
+<button id="save" disabled>Salvar texto no cofre</button></section>
+</main><script type="module" src="audio.js"></script></body></html>

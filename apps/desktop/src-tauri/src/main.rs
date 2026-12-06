@@ -22,6 +22,23 @@ fn bundled_chrome_extension(app: AppHandle) -> Option<String> {
     folder.to_str().map(str::to_owned)
 }
 
+#[tauri::command]
+fn open_audio_panel(app: State<'_, Arc<App>>) -> Result<(), String> {
+    let id = app
+        .paired_extension_id()
+        .map_err(|error| error.to_string())?;
+    let url = format!("chrome-extension://{id}/audio.html");
+    for base in ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"] {
+        if let Some(dir) = std::env::var_os(base) {
+            let chrome = std::path::PathBuf::from(dir).join("Google/Chrome/Application/chrome.exe");
+            if chrome.is_file() && std::process::Command::new(chrome).arg(&url).spawn().is_ok() {
+                return Ok(());
+            }
+        }
+    }
+    Err("Na extensão do Chrome, escolha Transcrever áudio de uma aba.".into())
+}
+
 fn main() {
     tauri::Builder::default()
         .setup(|handle| {
@@ -32,7 +49,11 @@ fn main() {
             tauri::async_runtime::spawn(recall_core::capture::serve(app));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![call, bundled_chrome_extension])
+        .invoke_handler(tauri::generate_handler![
+            call,
+            bundled_chrome_extension,
+            open_audio_panel
+        ])
         .run(tauri::generate_context!())
         .expect("Falha ao iniciar Recall AI");
 }

@@ -6,6 +6,7 @@ mod maps;
 mod model;
 mod skills;
 mod store;
+mod whisper;
 
 use model::{Command, Status};
 use rusqlite::{Connection, OptionalExtension, params};

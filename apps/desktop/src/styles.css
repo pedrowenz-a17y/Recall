@@ -170,6 +170,16 @@ input::placeholder,textarea::placeholder { color:var(--muted); opacity:1; }
 .segmented button { flex:1; display:flex; justify-content:center; gap:6px; align-items:center; background:none; border:1px solid transparent; border-radius:6px; padding:8px 4px; font-size:12px; white-space:nowrap; color:var(--muted); }
 .segmented button[aria-pressed=true] { color:var(--green-deep); font-weight:670; background:var(--surface); border-color:var(--border); }
 .settings-row p,.help-item p { font-size:12px; color:var(--muted); margin-top:4px; }
+.ollama-card { display:grid; gap:12px; padding:14px; border:1px solid var(--border); border-radius:12px; background:var(--bg); }
+.ollama-header { display:flex; align-items:center; gap:10px; }
+.ollama-icon { display:grid; place-items:center; width:38px; height:38px; flex-shrink:0; border-radius:9px; background:var(--soft); color:var(--green-deep); }
+.ollama-header h3 { font-size:14px; font-weight:670; }
+.ollama-address,.ollama-status,.model-field small { color:var(--muted); font-size:12px; }
+.ollama-status:empty { display:none; }
+.ollama-error,.ollama-command,.model-field { display:grid; gap:5px; overflow-wrap:anywhere; }
+.ollama-command code { font-size:13px; font-weight:650; }
+.ollama-card .button,.model-settings .button { min-height:44px; }
+.ollama-card .button[aria-disabled=true] { cursor:wait; color:var(--muted); background:var(--surface); }
 .help-item { display:flex; align-items:flex-start; gap:10px; }
 .help-item>svg { color:var(--green); }
 .toast { position:fixed; right:22px; bottom:22px; display:flex; gap:8px; align-items:center; z-index:6; background:var(--surface); color:var(--green-deep);
@@ -305,3 +315,11 @@ input::placeholder,textarea::placeholder { color:var(--muted); opacity:1; }
 .comparison-list legend { color:var(--muted); font-size:12px; }
 .comparison-list label { margin-bottom:5px; }
 @media (max-width:470px) { .section-header { flex-wrap:wrap; } }
+
+.hero { background:linear-gradient(120deg,var(--hero) 30%,var(--soft)); }
+.hero h1 { font-family:'DM Serif Text',Georgia,serif; font-weight:400; letter-spacing:-.052em; }
+.hero-actions { display:flex; flex-wrap:wrap; gap:9px; }
+.hero-actions .button { min-height:44px; }
+.hero-content { max-width:70%; }
+.quick-card:hover { border-color:var(--green); }
+@media(max-width:760px) { .hero-content { max-width:100%; } .hero-art { opacity:.16; } }

@@ -12,12 +12,13 @@ O Recall AI tem um fluxo utilizável de criação, importação, edição, consu
 | Histórico, pesquisa, organização e edição | Implementado e testado | Busca com FTS, revisão preservada, proteção contra edição em outra conversa, anotações e reabertura verificadas. |
 | TXT, Markdown, SRT, WebVTT e JSON | Implementado e testado | Importação em texto e testes de parsing e horários. Exportação de transcrição em TXT e JSON. |
 | Linha do tempo, mapas e Skills | Implementado parcialmente | Linha do tempo vinculada aos trechos, mapa editável persistente, consulta de fontes e importação declarativa de Skills. Geração de mapa por modelo real e exportações gráficas ainda precisam de validação ou implementação. |
-| Captura autorizada do Google Meet | Implementado parcialmente | A ponte passou em teste com dados fictícios, e o adaptador passou em teste DOM no Chromium. A extensão Manifest V3 foi incluída no instalador Windows. O carregamento da extensão foi bloqueado por política administrativa neste Chromium. Uma reunião real e compatibilidade com variantes de DOM ainda precisam de teste. |
-| Ollama, referências, resumos e comparação | Implementado parcialmente | Requisições HTTP testadas com um servidor de teste. Busca textual e embeddings opcionais têm escopo no backend. Resumos e saídas com referências são persistidos. Geração com modelos reais, qualidade das respostas, embeddings persistentes e texto incremental permanecem pendentes. |
+| Captura autorizada do Google Meet | Implementado parcialmente | A ponte passou em teste com dados fictícios. O Chromium verificou o adaptador de legendas e o painel de pareamento, que orienta onde encontrar o código e aceita colagens com espaços nas extremidades. A extensão Manifest V3 foi incluída no instalador Windows. O carregamento da extensão foi bloqueado por política administrativa neste Chromium. Uma reunião real e compatibilidade com variantes de DOM ainda precisam de teste. |
+| Ollama, referências, resumos e comparação | Implementado parcialmente | Requisições HTTP testadas com um servidor de teste. Em Configurações → Modelos, a interface indica o estado da conexão, orienta a instalação e permite consultar novamente pelo teclado. Busca textual e embeddings opcionais têm escopo no backend. Resumos e saídas com referências são persistidos. Geração com modelos reais, qualidade das respostas, embeddings persistentes e texto incremental permanecem pendentes. |
 | Backup e restauração | Implementado e testado | Geração e download validados, senha incorreta recusada, arquivo cifrado restaurado em cofre independente. Limite interativo de 12 MB. |
 | Tauri no Linux | Compilado; execução bloqueada | O binário com recursos da interface incorporados compilou. O WebKitGTK instalado no diretório de usuário exige processos auxiliares em caminhos de sistema que esta máquina não oferece. |
-| Instalador Windows | Gerado e inspecionado | NSIS 0.1.0 para Windows x64, compilado em Linux com MinGW. O pacote contém o executável, o carregador do WebView2, cinco Skills nativas e os sete arquivos da extensão. Execução em Windows limpo e assinatura permanecem pendentes. |
-| Áudio e vídeo, Whisper, documentos avançados, políticas de retenção e recuperação de senha | Pendente | Permanecem no roadmap. |
+| Instalador Windows | Gerado e inspecionado | NSIS 0.2.0 para Windows x64, compilado em Linux com MinGW. O instalador foi extraído e os arquivos do Whisper e da extensão foram comparados aos da compilação. O modelo Tiny passou pela verificação SHA-256. Execução em Windows limpo e assinatura permanecem pendentes. |
+| Transcrição de áudio local | Implementada para Windows x64 e extensão Chrome | Whisper Tiny multilíngue, painel de microfone e áudio de aba, pausa, revisão e salvamento no cofre. Inferência real exercitada no Linux com amostra pública. Captura das duas fontes testada no Chromium com mídia sintética. Chamadas em Windows com Meet e Click Life seguem pendentes de validação. |
+| Importação de vídeo, documentos avançados, retenção e recuperação de senha | Pendente | Permanecem no roadmap. |
 
 ## Testes e compilação
 
@@ -27,7 +28,7 @@ O Recall AI tem um fluxo utilizável de criação, importação, edição, consu
 | `cargo clippy --all-targets --locked -- -D warnings` | Núcleo Rust e servidor de desenvolvimento verificados. |
 | `cargo test --locked -p recall-core` | 9 testes aprovados, incluindo SQLCipher, restauração, versões, escopo, protocolo de IA e as cinco Skills nativas. |
 | `npm test` | 3 testes aprovados. |
-| `RECALL_CHROMIUM=/usr/bin/chromium npm run check:browser` | 4 testes aprovados. O teste ponta a ponta da extensão ficou de fora por política do navegador gerenciado. |
+| `RECALL_CHROMIUM=/usr/bin/chromium npm run check:browser` | 7 testes aprovados, incluindo o fluxo de áudio com mídia sintética, a orientação de pareamento e a recuperação da conexão com Ollama com respostas simuladas. O teste ponta a ponta da extensão ficou de fora por política do navegador gerenciado. |
 | `npm run build` | Interface compilada para `apps/desktop/dist`. |
 | `npm run extension:build` | Extensão MV3 compilada para `apps/browser-extension/dist`. |
 | `cargo build --locked -p recall-desktop --features tauri/custom-protocol` | Binário de desenvolvimento Linux x86_64 criado em `target/debug/recall-desktop`. |
@@ -36,6 +37,8 @@ O Recall AI tem um fluxo utilizável de criação, importação, edição, consu
 | `cargo audit` | Nenhuma vulnerabilidade relatada após atualizar `libsqlite3-sys` para 0.40.0. Permanece um aviso de manutenção sobre `chrono`, presente transitivamente no lockfile. |
 
 Ambiente da execução: Debian 13 x86_64, Rust 1.100.1, Node 24.22.3 e Chromium 156. Nenhuma credencial ou conversa real foi usada.
+
+O Whisper Tiny processou uma amostra de voz sintetizada em português. Reconheceu “teste de áudio”, mas errou várias palavras da mesma frase. A precisão para consultas continua pendente de avaliação com uma conversa fictícia de duas pessoas.
 
 ## Segurança e uso real
 
