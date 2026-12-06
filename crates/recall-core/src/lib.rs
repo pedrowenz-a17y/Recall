@@ -130,15 +130,26 @@ impl App {
                 request_id,
                 question,
                 skill,
+                segment_id,
             } => {
-                self.generate(&id, &request_id, &question, None, skill.as_deref())
-                    .await
+                self.generate(
+                    &id,
+                    &request_id,
+                    &question,
+                    None,
+                    skill.as_deref(),
+                    segment_id.as_deref(),
+                )
+                .await
             }
             Command::Summarize {
                 id,
                 request_id,
                 kind,
-            } => self.generate(&id, &request_id, "", Some(&kind), None).await,
+            } => {
+                self.generate(&id, &request_id, "", Some(&kind), None, None)
+                    .await
+            }
             other => tokio::task::block_in_place(|| self.local(other)),
         }
     }

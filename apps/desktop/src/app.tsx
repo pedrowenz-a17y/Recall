@@ -1,3 +1,4 @@
+import { SoundPrint } from './sound-print'
 import {
   ArrowDownToLine, ArrowLeft, ArrowRight, AudioLines, ChevronRight, CircleHelp, Command,
   Database, FileText, Folder, GitCompareArrows, HardDrive, House, LockKeyhole, MessageSquare, PanelLeft,
@@ -215,14 +216,7 @@ export function App() {
                 <p>Transcreva o áudio da chamada, revise suas anotações e encontre cada conversa no seu cofre local.</p>
                 <div className="hero-actions"><button className="button primary hero-button" onClick={() => void openAudio()}><AudioLines size={18} /> Transcrever áudio</button><button className="button secondary" onClick={() => start('manual')}><Plus size={16} /> Nova conversa</button></div>
               </div>
-              <div className="hero-art" aria-hidden="true">
-                <div className="art-ring ring-a" /><div className="art-ring ring-b" /><div className="art-ring ring-c" />
-                <div className="art-spark art-spark-one"><Sparkles size={25} strokeWidth={1.5} /></div>
-                <div className="art-spark art-spark-two"><Sparkles size={15} strokeWidth={1.5} /></div>
-                <div className="art-dot one"/><div className="art-dot two"/><div className="art-dot three"/>
-                <div className="art-paper"><div /><div /><div /></div>
-                <div className="art-bubble"><AudioLines size={57} strokeWidth={1.35} /></div>
-              </div>
+              <SoundPrint />
             </section>
             <section className="home-section" aria-labelledby="quick-label">
               <h2 id="quick-label">Acesso rápido</h2>

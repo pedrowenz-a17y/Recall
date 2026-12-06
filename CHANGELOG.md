@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+- Tela inicial e leitura de transcrições redesenhadas.
+- Skill nativa de revisão de transcrição com sugestões do Ollama e edição manual.
+
 ## 0.3.0
 
 - Transcrição local com Whisper Small multilíngue (Q5_1), preferência por pausas na fala e redução de distorção na mistura da aba com o microfone.

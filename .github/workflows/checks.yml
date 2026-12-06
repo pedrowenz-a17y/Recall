@@ -119,7 +119,7 @@ jobs:
           cat > notes.md <<'NOTES'
           ## Recall AI para Windows x64
 
-          O instalador inclui cinco Skills nativas, a extensão do Chrome e o Whisper Small multilíngue (Q5_1). O Recall transcreve o microfone e o áudio de uma aba do Chrome em português e permite revisar o texto antes de salvar no cofre local.
+          O instalador inclui seis Skills nativas, a extensão do Chrome e o Whisper Small multilíngue (Q5_1). O Recall transcreve o microfone e o áudio de uma aba do Chrome em português e permite revisar o texto antes de salvar no cofre local.
 
           Depois de instalar, abra **Configurações → Chamadas** para localizar a pasta da extensão e fazer o pareamento. Para transcrever uma chamada do Google Meet ou do Click Life no Chrome, escolha **Transcrever áudio**.
 

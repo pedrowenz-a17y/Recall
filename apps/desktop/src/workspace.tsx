@@ -23,6 +23,7 @@ type Props = {
 export function ConversationWorkspace(props: Props) {
   const { id, model, skills, skillLink, segmentLink, revision, onSettings, onBack, onChanged, onEdit, onDelete, onNotice } = props
   const [record, setRecord] = useState<Workspace>()
+  const [reviewSegment, setReviewSegment] = useState('')
   const [currentSkill, setCurrentSkill] = useState('conversation-assistant')
   const [tab, setTab] = useState<Tab>('assistant')
   const [usedMap, setUsedMap] = useState(false)
@@ -87,7 +88,7 @@ export function ConversationWorkspace(props: Props) {
     setJob(requestId); setError('')
     try {
       await call(kind ? 'summarize' : 'ask', kind
-        ? { id, request_id: requestId, kind } : { id, request_id: requestId, question, skill: currentSkill })
+        ? { id, request_id: requestId, kind } : { id, request_id: requestId, question, skill: currentSkill, segment_id: currentSkill === 'transcript-proofreader' && reviewSegment ? reviewSegment : undefined })
       if (!kind) setQuestion('')
       reload()
     } catch (error) { setError(errorText(error)) }
@@ -163,9 +164,9 @@ export function ConversationWorkspace(props: Props) {
         {tab === 'assistant' && <div className="assistant-panel">
           {!record.messages.length ? <div className="assistant-empty">
             <div className="assistant-mark"><Mark size={46} /></div>
-            <h2>Converse com sua transcrição</h2>
-            <p>Faça perguntas sobre esta conversa e consulte os trechos usados como referência.</p>
-            <div className="suggestions">{['Quais foram as decisões?', 'Quais tarefas ficaram pendentes?', 'Quais foram os pontos principais?'].map(text =>
+            <h2>{currentSkill === 'transcript-proofreader' ? 'Revise a sua transcrição' : 'Converse com sua transcrição'}</h2>
+            <p>{currentSkill === 'transcript-proofreader' ? 'Escolha um trecho abaixo. Confira as sugestões antes de editar o texto da conversa.' : 'Faça perguntas sobre esta conversa e consulte os trechos usados como referência.'}</p>
+            <div className="suggestions">{(currentSkill === 'transcript-proofreader' ? ['Revise a pontuação.', 'Quais palavras precisam de conferência?'] : ['Quais foram as decisões?', 'Quais tarefas ficaram pendentes?', 'Quais foram os pontos principais?']).map(text =>
               <button type="button" key={text} onClick={() => setQuestion(text)}><MessageSquare size={15} />{text}<ArrowRight size={14} /></button>)}</div>
           </div> : <div className="chat-history">{record.messages.map(message =>
             <article className={`message ${message.role}`} key={message.id}>
@@ -179,6 +180,12 @@ export function ConversationWorkspace(props: Props) {
               <Sparkles size={14} /> Skill<select aria-label="Skill ativa" value={currentSkill} onChange={event => setCurrentSkill(event.target.value)}>
                 {skills.filter(skill => skill.enabled && skill.action === 'assistant').map(skill => <option key={skill.id} value={skill.id}>{skill.name}</option>)}
               </select></label>}
+            {currentSkill === 'transcript-proofreader' && <label className="review-scope">
+              Revisar <select value={reviewSegment} onChange={event => setReviewSegment(event.target.value)}>
+                <option value="">Seleção de trechos da conversa</option>
+                {record.segments.map((segment, index) => <option key={segment.id} value={segment.id}>Trecho {index + 1} · {segment.text.slice(0, 46)}</option>)}
+              </select>
+            </label>}
             <div className="composer-field">
               <textarea aria-label="Pergunta sobre a conversa" rows={2} maxLength={3000} placeholder="Pergunte sobre esta conversa…" value={question} onChange={event => setQuestion(event.target.value)}
                 onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (record.segments.length) void generate() } }} />
@@ -192,6 +199,12 @@ export function ConversationWorkspace(props: Props) {
             <button className="button primary" onClick={() => setEdited('new')}><Plus size={16} /> Adicionar trecho</button></div>
           <div className="transcript-tools"><label className="find"><Search size={16} /><input aria-label="Buscar na transcrição" value={filter}
             onChange={e => setFilter(e.target.value)} placeholder="Buscar texto ou participante" /></label>
+            <button className="button secondary small" disabled={!record.segments.length || !!job} onClick={() => {
+              setReviewSegment(selected || '')
+              setCurrentSkill('transcript-proofreader')
+              if (!question.trim()) setQuestion('Revise a pontuação e indique palavras que merecem conferência nos trechos consultados.')
+              setTab('assistant')
+            }}><Sparkles size={15} /> Revisar com IA</button>
             <button className="button secondary small" aria-pressed={onlyMarked} onClick={() => setOnlyMarked(value => !value)}><Star size={15} /> Marcados</button></div>
           <div className="segment-list">
             {record.segments.filter(segment => (!onlyMarked || segment.marked) && `${segment.speaker} ${segment.text}`.toLocaleLowerCase().includes(filter.toLocaleLowerCase())).map(segment =>

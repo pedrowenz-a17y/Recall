@@ -4,6 +4,10 @@
 
 O Recall AI tem um fluxo utilizável de criação, importação, edição, consulta e reabertura de conversas. A interface em português usa React, TypeScript, Vite e React Flow. O núcleo Rust atende tanto a interface de desenvolvimento quanto a aplicação Tauri 2. O armazenamento usa SQLCipher com cinco migrações.
 
+## Revisão assistida e leitura · 0.3.1
+
+A biblioteca inclui a skill Revisão de transcrição. O assistente pode usar um trecho escolhido pelo identificador dentro da conversa aberta. Um teste com o protocolo do Ollama simulado confirmou a referência e a recusa de um trecho inexistente. A qualidade das sugestões depende do modelo instalado. A tela inicial foi inspecionada em 1366 px e conferida em 390 px.
+
 ## Qualidade da transcrição em português · 0.3.0
 
 Em 20 gravações públicas de um locutor brasileiro (148 palavras de referência), o Tiny teve 25 erros de palavra e o Small Q5_1 teve 11. Contamos substituições, omissões e inserções após converter para minúsculas e remover pontuação, preservando acentos. Usamos os áudios originais 1 a 20 de `audio/Esperado` e as referências publicadas pelo projeto, na ordem da página. Cada clipe foi convertido para PCM mono a 16 kHz e transcrito com whisper.cpp 1.9.2 e idioma pt. A amostra avalia fala lida por um locutor. A precisão com vozes sobrepostas e microfones de chamadas ainda precisa de validação. [TTS-Portuguese Corpus, Casanova e colaboradores](https://github.com/Edresson/TTS-Portuguese-Corpus/tree/6492e5a6b2d55db4060c7c36beb232e90c6d712b)

@@ -178,6 +178,8 @@ pub enum Command {
         question: String,
         #[serde(default)]
         skill: Option<String>,
+        #[serde(default)]
+        segment_id: Option<String>,
     },
     Summarize {
         id: String,

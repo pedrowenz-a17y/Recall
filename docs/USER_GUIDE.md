@@ -42,3 +42,7 @@ Instale a versão 0.3.0 x64. O instalador contém o Whisper Small multilíngue (
 5. Revise o rascunho, dê um título e clique em **Salvar texto no cofre**. Fechar a página descarta o rascunho. Se o processamento atrasar, a captura pausa e mostra um aviso.
 
 A captura exige uma chamada em aba com áudio compartilhável. O texto combina as duas fontes e pode conter omissões ou trocas de palavras. Revise nomes, negações e termos clínicos antes de usar qualquer trecho.
+
+### Revisão de transcrição com IA
+
+Na aba **Transcrição**, escolha **Revisar com IA**. Escolha um trecho específico ou mantenha a seleção de trechos da conversa. Confira a pergunta e envie com um modelo local configurado no Ollama. Confira as referências das sugestões e use o lápis no trecho para aplicar uma alteração.

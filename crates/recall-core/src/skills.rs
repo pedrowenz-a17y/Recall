@@ -24,13 +24,20 @@ pub struct SkillInput {
     pub enabled: bool,
 }
 
-const BUILTIN: [(&str, &str, &str, &str, &str); 5] = [
+const BUILTIN: [(&str, &str, &str, &str, &str); 6] = [
     (
         "conversation-assistant",
         "Assistente de conversa",
         "Responde perguntas com evidências desta conversa.",
         "assistant",
         include_str!("../../../skills/conversation-assistant/SKILL.md"),
+    ),
+    (
+        "transcript-proofreader",
+        "Revisão de transcrição",
+        "Sugere ajustes de pontuação e sinaliza palavras duvidosas nos trechos consultados.",
+        "assistant",
+        include_str!("../../../skills/transcript-proofreader/SKILL.md"),
     ),
     (
         "smart-summary",
@@ -161,9 +168,10 @@ mod tests {
     fn native_skills_are_embedded_with_their_supported_actions() {
         let connection = store::initialize(Connection::open_in_memory().unwrap(), "test").unwrap();
         let all = list(&connection).unwrap();
-        assert_eq!(all.len(), 5);
+        assert_eq!(all.len(), 6);
         for (id, action) in [
             ("conversation-assistant", "assistant"),
+            ("transcript-proofreader", "assistant"),
             ("smart-summary", "summary"),
             ("mind-map-generator", "map"),
             ("follow-up-assistant", "assistant"),

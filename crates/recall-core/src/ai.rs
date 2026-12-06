@@ -49,6 +49,7 @@ impl App {
         question: &str,
         kind: Option<&str>,
         skill_id: Option<&str>,
+        segment_id: Option<&str>,
     ) -> Result<Value> {
         if let Some(kind) = kind {
             if !matches!(kind, "breve" | "detalhado" | "decisoes") {
@@ -93,6 +94,7 @@ impl App {
         };
         let input = Generation {
             segments: &segments,
+            segment_id,
             model: &model,
             embedding: &embedding,
             question,
@@ -151,6 +153,7 @@ impl App {
     async fn infer(&self, input: Generation<'_>) -> Result<(String, Vec<Source>)> {
         let Generation {
             segments,
+            segment_id,
             model,
             embedding,
             question,
@@ -161,9 +164,15 @@ impl App {
         let broad = kind.is_some()
             || matches!(
                 skill.id.as_str(),
-                "follow-up-assistant" | "privacy-guardian"
+                "follow-up-assistant" | "privacy-guardian" | "transcript-proofreader"
             );
-        if broad {
+        if let Some(id) = segment_id {
+            let index = segments
+                .iter()
+                .position(|s| s.id == id)
+                .ok_or_else(|| Error::user("Trecho indisponível nesta conversa."))?;
+            chosen = vec![index];
+        } else if broad {
             let span = segments.len().div_ceil(12);
             chosen = (0..segments.len()).step_by(span).take(12).collect();
         } else if !embedding.is_empty() {
@@ -211,7 +220,7 @@ impl App {
         }
         chosen.sort_unstable();
         let evidence:Vec<_>=chosen.iter().map(|i|json!({"ref":i+1,"participant":segments[*i].speaker,
-            "transcript":segments[*i].text.chars().take(if kind.is_some(){560}else{760}).collect::<String>()})).collect();
+            "transcript":segments[*i].text.chars().take(if segment_id.is_some(){6000}else if kind.is_some(){560}else{760}).collect::<String>()})).collect();
         let intent = match kind {
             Some("breve") => "Produza um resumo curto do material fornecido.",
             Some("detalhado") => "Produza um resumo detalhado e organizado do material fornecido.",
@@ -258,6 +267,7 @@ impl App {
 
 struct Generation<'a> {
     segments: &'a [Segment],
+    segment_id: Option<&'a str>,
     model: &'a str,
     embedding: &'a str,
     question: &'a str,
@@ -544,6 +554,15 @@ mod protocol_tests {
             workspace["messages"][1]["sources"][0]["segment_id"],
             workspace["segments"][0]["id"]
         );
+        let review = json!({"op":"ask","id":a,"request_id":store::id(),"question":"Revise este trecho.","skill":"transcript-proofreader","segment_id":workspace["segments"][0]["id"]});
+        let reviewed = app.call(review.clone()).await.unwrap();
+        assert_eq!(
+            reviewed["sources"][0]["segment_id"],
+            workspace["segments"][0]["id"]
+        );
+        let mut missing = review;
+        missing["segment_id"] = json!(store::id());
+        assert!(app.call(missing).await.is_err());
         endpoint.abort();
     }
 }

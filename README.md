@@ -30,7 +30,7 @@ Para criar o instalador Windows em um runner Windows x64 com a toolchain MSVC:
 npm run desktop -- build --target x86_64-pc-windows-msvc --bundles nsis -- --locked
 ```
 
-O build Windows incorpora as cinco Skills nativas e copia a extensão compilada para a pasta `chrome-extension` da instalação. O NSIS escreve o instalador em `target/x86_64-pc-windows-msvc/release/bundle/nsis/`. O pipeline do repositório inclui uma etapa para empacotar e arquivar esse artefato. Consulte [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) para ver o que foi efetivamente gerado.
+O build Windows incorpora as seis Skills nativas e copia a extensão compilada para a pasta `chrome-extension` da instalação. O NSIS escreve o instalador em `target/x86_64-pc-windows-msvc/release/bundle/nsis/`. O pipeline do repositório inclui uma etapa para empacotar e arquivar esse artefato. Consulte [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) para ver o que foi efetivamente gerado.
 
 ### Interface em navegador para desenvolvimento
 

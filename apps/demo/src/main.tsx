@@ -1,8 +1,10 @@
+import { SoundPrint } from '../../desktop/src/sound-print'
+import '@fontsource/dm-serif-text/latin-400.css'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  ArrowLeft, ArrowRight, AudioLines, BookOpen, ChevronRight, Clock3, FileText,
-  House, MessageSquare, PanelLeft, Search, Sparkles, StickyNote,
+  ArrowLeft, ArrowRight, BookOpen, ChevronRight, Clock3, FileText,
+  House, MessageSquare, PanelLeft, Search, StickyNote,
 } from 'lucide-react'
 import '@fontsource-variable/inter'
 import '../../desktop/src/styles.css'
@@ -84,14 +86,7 @@ function App() {
             <p>Explore conversas fictícias e encontre o trecho exato usando a busca ou a linha do tempo.</p>
             <button className="button primary hero-button" onClick={() => open(examples[0])}><BookOpen size={18} /> Explorar demonstração <ArrowRight size={16} /></button>
           </div>
-          <div className="hero-art" aria-hidden="true">
-            <div className="art-ring ring-a" /><div className="art-ring ring-b" /><div className="art-ring ring-c" />
-            <div className="art-spark art-spark-one"><Sparkles size={25} strokeWidth={1.5} /></div>
-            <div className="art-spark art-spark-two"><Sparkles size={15} strokeWidth={1.5} /></div>
-            <div className="art-dot one" /><div className="art-dot two" /><div className="art-dot three" />
-            <div className="art-paper"><div /><div /><div /></div>
-            <div className="art-bubble"><AudioLines size={57} strokeWidth={1.35} /></div>
-          </div>
+          <SoundPrint />
         </section>
         <section className="home-section">
           <div className="section-header"><h2>Conversas de exemplo</h2><span className="quiet-pill">Dados fictícios</span></div>
