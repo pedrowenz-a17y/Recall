@@ -12,9 +12,14 @@ jobs:
         with:
           persist-credentials: false
       - name: Conferir arquivos
-        shell: bash
+        shell: pwsh
         working-directory: release-assets
-        run: sha256sum -c SHA256SUMS.txt
+        run: |
+          foreach ($line in Get-Content SHA256SUMS.txt) {
+            $expected, $file = $line -split '  ', 2
+            $actual = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+            if ($actual -ne $expected) { Write-Output "::error::Hash inválido para $file ($actual)"; exit 1 }
+          }
       - name: Instalar o Recall e verificar a transcrição pelo núcleo real
         shell: pwsh
         run: |
