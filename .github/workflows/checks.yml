@@ -56,6 +56,14 @@ jobs:
           if ((Get-FileHash (Join-Path $motor 'ggml-tiny.bin')).Hash.ToLowerInvariant() -ne 'be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21') { throw 'Modelo Whisper inválido.' }
           & (Join-Path $motor 'whisper-cli.exe') --version
           if ($LASTEXITCODE -ne 0) { throw 'Whisper não iniciou.' }
+          $testBuild = cargo test --locked -p recall-core --lib --no-run --message-format=json
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao compilar o teste de transcrição.' }
+          $testExe = $testBuild | ForEach-Object { $_ | ConvertFrom-Json } | Where-Object { $_.target.name -eq 'recall_core' -and $_.executable } | Select-Object -Last 1 -ExpandProperty executable
+          $probe = Join-Path $folder 'whisper-regression.exe'
+          Copy-Item $testExe $probe
+          & $probe --exact --ignored whisper::tests::transcribes_synthetic_portuguese_through_pipes
+          if ($LASTEXITCODE -ne 0) { throw 'O Recall não recebeu a transcrição do Whisper.' }
+          Remove-Item $probe
           $manifest = Get-Content (Join-Path $extension 'manifest.json') -Raw | ConvertFrom-Json
           if ($manifest.manifest_version -ne 3) { throw 'O manifesto instalado precisa ser Manifest V3.' }
           $executables = Get-ChildItem $folder -Filter '*.exe' | Where-Object Name -NotLike 'uninstall*'

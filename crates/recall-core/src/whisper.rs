@@ -63,7 +63,11 @@ pub(crate) async fn transcribe(pcm: &[u8]) -> Result<String, &'static str> {
     let mut child = cmd
         .arg("-m")
         .arg(model)
-        .args(["-l", "pt", "-nt", "-np", "-otxt", "-of", "-", "-f", "-"])
+        // With stdin, whisper.cpp defaults the output name to "-". In v1.9.2
+        // the text exporter then opens CON on Windows instead of the stdout pipe.
+        // A distinct basename enables the stdout callback. With no exporter
+        // selected, whisper.cpp never creates a file for this basename.
+        .args(["-l", "pt", "-nt", "-np", "-of", "recall", "-f", "-"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -86,4 +90,17 @@ pub(crate) async fn transcribe(pcm: &[u8]) -> Result<String, &'static str> {
     })
     .await
     .map_err(|_| "Tempo de transcrição excedido.")?
+}
+
+#[cfg(test)]
+mod tests {
+    #[tokio::test]
+    #[ignore = "requires the packaged Whisper engine next to the test executable"]
+    async fn transcribes_synthetic_portuguese_through_pipes() {
+        // Synthetic pt-BR speech, mono 16 kHz signed 16-bit little-endian PCM.
+        let pcm = include_bytes!("../../../tests/fixtures/whisper-pt.pcm");
+        let text = super::transcribe(pcm).await.expect("Whisper must run");
+        let text = text.to_lowercase();
+        assert!(text.contains("teste") || text.contains("áudio"));
+    }
 }

@@ -4,6 +4,10 @@
 
 O Recall AI tem um fluxo utilizável de criação, importação, edição, consulta e reabertura de conversas. A interface em português usa React, TypeScript, Vite e React Flow. O núcleo Rust atende tanto a interface de desenvolvimento quanto a aplicação Tauri 2. O armazenamento usa SQLCipher com cinco migrações.
 
+## Correção 0.2.1
+
+O Whisper 1.9.2 abre o dispositivo CON no Windows com a opção de exportar texto para “-”. O Recall agora coleta os segmentos pelo stdout do processo. O teste de regressão usa fala sintética em português e exige palavras reconhecidas pela mesma função usada pela extensão. O fluxo local de transcrição, revisão e salvamento passou com o motor real.
+
 ## Funcionalidades
 
 | Recurso | Estado | Evidência ou limitação |

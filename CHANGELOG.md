@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Corrige o rascunho vazio no Windows quando o Whisper recebe áudio da extensão.
+
 ## 0.2.0
 
 - Transcrição local em português da aba do Chrome e do microfone com Whisper Tiny.
