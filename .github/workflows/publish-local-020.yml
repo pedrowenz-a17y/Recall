@@ -1,0 +1,31 @@
+name: Anexar instalador 0.2.0 verificado
+on:
+  push:
+    branches: [recall-v0.2.0-release-assets]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: release-assets
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verificar e publicar os arquivos
+        shell: bash
+        run: |
+          sha256sum -c SHA256SUMS.txt
+          if gh release view v0.2.0 --json isDraft --jq .isDraft | grep -qx false; then
+            exit 0
+          fi
+          if ! gh release view v0.2.0 >/dev/null 2>&1; then
+            gh release create v0.2.0 --verify-tag --draft --prerelease --title 'Recall AI 0.2.0 para Windows x64' --notes-file notes.md
+          fi
+          gh release upload v0.2.0 --clobber Recall-AI-0.2.0-Windows-x64.exe Recall-AI-0.2.0-Extensao-Chrome.zip SHA256SUMS.txt
+          gh release edit v0.2.0 --draft=false --prerelease --notes-file notes.md
