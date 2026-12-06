@@ -1,0 +1,37 @@
+name: Verificar transcrição 0.2.1 no Windows
+on:
+  push:
+    branches: [recall-v0.2.1-release-assets]
+permissions:
+  contents: write
+jobs:
+  verify-and-release:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Conferir arquivos
+        shell: bash
+        working-directory: release-assets
+        run: sha256sum -c SHA256SUMS.txt
+      - name: Instalar o Recall e verificar a transcrição pelo núcleo real
+        shell: pwsh
+        run: |
+          $folder = Join-Path $env:RUNNER_TEMP 'recall-021'
+          $setup = Start-Process -FilePath release-assets/Recall-AI-0.2.1-Windows-x64.exe -ArgumentList @('/S', "/D=$folder") -PassThru -Wait
+          if ($setup.ExitCode -ne 0) { throw "Falha no instalador ($($setup.ExitCode))." }
+          $probe = Join-Path $folder 'whisper-regression.exe'
+          Copy-Item whisper-regression.exe $probe
+          $test = 'whisper::tests::transcribes_synthetic_portuguese_through_pipes'
+          $tests = & $probe --list
+          if ($tests -notcontains ("${test}: test")) { throw 'Teste de transcrição ausente.' }
+          & $probe --exact --ignored $test
+          if ($LASTEXITCODE -ne 0) { throw 'O Whisper não devolveu as palavras esperadas.' }
+      - name: Publicar versão testada
+        shell: bash
+        working-directory: release-assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.2.1 --target "fbf9aeca20e3a1956d16927b654feae6e7510459" --prerelease --title 'Recall AI 0.2.1 para Windows x64' --notes-file notes.md Recall-AI-0.2.1-Windows-x64.exe Recall-AI-0.2.1-Extensao-Chrome.zip SHA256SUMS.txt
