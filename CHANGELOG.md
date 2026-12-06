@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- Captura da aba e do microfone com AudioWorklet e envio do último trecho ao pausar.
+
 ## 0.2.1
 
 - Corrige o rascunho vazio no Windows quando o Whisper recebe áudio da extensão.

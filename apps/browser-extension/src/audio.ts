@@ -12,7 +12,8 @@ const endpoint = 'http://127.0.0.1:47642/v1/audio'
 const { token } = await chrome.storage.session.get('token')
 let context: AudioContext | undefined
 let streams: MediaStream[] = []
-let processor: ScriptProcessorNode | undefined
+let processor: AudioWorkletNode | undefined
+let stopping = false
 const samples = new Int16Array(16000 * 12)
 let used = 0
 let pending = 0
@@ -25,6 +26,7 @@ let recording = false
 function render() {
   start.hidden = recording
   start.disabled = !ready || busy || pending > 0 || !consent.checked
+  stop.disabled = stopping
   stop.hidden = !recording
   consent.disabled = busy || recording || pending > 0
   draft.readOnly = recording || busy || pending > 0
@@ -45,7 +47,13 @@ function explain(reason: unknown) {
 }
 function release() {
   recording = false
-  if (processor) { processor.onaudioprocess = null; processor.disconnect(); processor = undefined }
+  stopping = false
+  if (processor) {
+    processor.port.onmessage = null
+    processor.port.close()
+    processor.disconnect()
+    processor = undefined
+  }
   streams.forEach(stream => stream.getTracks().forEach(track => track.stop()))
   streams = []
   if (context) { void context.close(); context = undefined }
@@ -67,6 +75,13 @@ function flush() {
   }).finally(() => { pending--; render() })
 }
 function pause() {
+  if (!recording || stopping || !processor) return
+  stopping = true
+  stop.disabled = true
+  streams.forEach(stream => stream.getTracks().forEach(track => track.stop()))
+  processor.port.postMessage('stop')
+}
+function finishPause() {
   release()
   flush()
   state.textContent = 'Captura pausada. Revise o texto assim que os últimos trechos aparecerem.'
@@ -91,23 +106,29 @@ start.onclick = async () => {
     if (shared.getAudioTracks()[0].readyState !== 'live') throw new Error('A aba encerrou o compartilhamento de áudio.')
     context = new AudioContext({ sampleRate: 16000 })
     await context.resume()
-    processor = context.createScriptProcessor(4096, 1, 1)
+    await context.audioWorklet.addModule('./audio-worklet.js')
+    processor = new AudioWorkletNode(context, 'recall-capture', {
+      channelCount: 1, channelCountMode: 'explicit', outputChannelCount: [1],
+    })
+    processor.onprocessorerror = () => {
+      finishPause()
+      error.textContent = 'O Chrome interrompeu o processamento do áudio. Retome a captura para continuar.'
+    }
     for (const stream of streams) {
       context.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(processor)
       stream.getAudioTracks()[0].onended = () => { if (recording) pause() }
     }
     processor.connect(context.destination)
     recording = true
-    processor.onaudioprocess = event => {
-      const frame = event.inputBuffer.getChannelData(0)
+    processor.port.onmessage = ({ data: frame }: MessageEvent<Float32Array | 'stopped'>) => {
+      if (frame === 'stopped') { finishPause(); return }
       for (const value of frame) {
         samples[used++] = Math.round(Math.max(-1, Math.min(1, value)) * 32767)
         if (used === samples.length) {
           flush()
-          if (pending >= 3) {
+          if (!stopping && pending >= 3) {
             pause()
             error.textContent = 'O Whisper está processando os trechos acumulados. Retome quando o botão estiver disponível.'
-            return
           }
         }
       }
