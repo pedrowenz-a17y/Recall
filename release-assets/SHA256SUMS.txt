@@ -1,0 +1,2 @@
+d5d9cfd68ed9621f34485f19f182b1da7c584377f73f962de8fc4fc2b73f8371  Recall-AI-0.2.2-Extensao-Chrome.zip
+adb3d0ad1d5cbe88a67aa0d2b63f8703c080de496f05b5282da2ef5e49b27855  Recall-AI-0.2.2-Windows-x64.exe
