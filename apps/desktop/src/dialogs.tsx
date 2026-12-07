@@ -1,6 +1,6 @@
 import { Check, Database, Download, FileText, FolderOpen, KeyRound, LoaderCircle, Monitor, Moon, Plus, ShieldCheck, Sun, Video } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { bundledChromeExtension, call, errorText } from './api'
+import { bundledChromeExtension, openExtensionsPage, call, errorText } from './api'
 import { parseTranscript, readTranscript } from './import'
 import type { Conversation, SegmentInput, Settings, Status } from './types'
 import { PatientField } from './session'
@@ -137,7 +137,8 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [savingModels, setSavingModels] = useState(false)
-  const [extension, setExtension] = useState('')
+  const [pairBusy, setPairBusy] = useState(false)
+  const [expires, setExpires] = useState(0)
   const [extensionFolder, setExtensionFolder] = useState<string>()
   const [token, setToken] = useState('')
   useEffect(() => {
@@ -154,6 +155,23 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
       .catch(error => { if (active) setError(errorText(error)) })
     return () => { active = false }
   }, [view])
+  useEffect(() => {
+    if (!token || !status.unlocked || view !== 'meet') return
+    let active = true
+    const timer = window.setInterval(async () => {
+      try {
+        const next = await call<Settings>('settings')
+        if (!active) return
+        if (next.paired) {
+          setSettings(next); setToken(''); setNotice('Extensão conectada. A captura está disponível.'); onChanged()
+        } else if (Date.now() >= expires) {
+          setToken(''); setNotice('O código expirou. Gere outro para conectar.')
+        }
+      } catch (e) { if (active) { setToken(''); setError(errorText(e)) } }
+    }, 1200)
+    return () => { active = false; window.clearInterval(timer) }
+  }, [token, expires, view, status.unlocked, onChanged])
+
   async function refreshModels() {
     if (ollama.state === 'checking') return
     setOllama({ state: 'checking' })
@@ -228,30 +246,35 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
         </form> : <p className="muted">Abra o cofre para salvar os modelos.</p>}
       </>}
       {view === 'meet' && <>
-        <div className="callout"><Video size={20} /><div><strong>Áudio do Meet ou do Click Life</strong><p>Após parear, abra a extensão no Chrome e escolha <b>Transcrever áudio de uma aba</b>. Selecione a aba da chamada com áudio e permita o microfone.</p></div></div>
-        {extensionFolder ? <>
-          <p className="muted">No Chrome, abra <code>chrome://extensions</code>, habilite o <strong>Modo do desenvolvedor</strong> e escolha <strong>Carregar sem compactação</strong>. Selecione a pasta instalada com o Recall AI.</p>
-          <label>Pasta da extensão instalada<input value={extensionFolder} readOnly onFocus={event => event.target.select()} /></label>
-        </> : <p className="muted">No Chrome, abra <code>chrome://extensions</code> e carregue a pasta da extensão Recall AI com <strong>Carregar sem compactação</strong>.</p>}
-        <p className="muted">Copie o ID exibido no Chrome. Depois de gerar o código de pareamento abaixo, cole-o no painel da extensão.</p>
-        {status.unlocked && settings?.capture_ready ? <form className="stack" onSubmit={async event => {
-          event.preventDefault(); setError(''); setNotice('')
-          try {
-            setToken((await call<{ token: string }>('pair', { extension_id: extension.trim() })).token)
-            setSettings({ ...settings, paired: true })
-            setNotice('Código criado. O bloqueio do cofre encerra o pareamento.')
-          } catch (error) { setError(errorText(error)) }
-        }}>
-          <label>ID da extensão<input value={extension} onChange={event => setExtension(event.target.value)} placeholder="32 letras de a a p" pattern="[a-p]{32}" required /></label>
-          {token && <label>Código de pareamento<input value={token} readOnly onFocus={event => event.target.select()} /></label>}
-          <div className="dialog-actions">
-            {settings.paired && <button type="button" className="button secondary" onClick={async () => {
-              try { await call('revoke_pairing'); setSettings({ ...settings, paired: false }); setToken(''); setNotice('Pareamento revogado.') }
-              catch (error) { setError(errorText(error)) }
-            }}>Revogar pareamento</button>}
-            <button className="button primary">Gerar código</button>
-          </div>
-        </form> : <p className="muted">{status.unlocked ? 'Ponte local indisponível.' : 'Abra o cofre para habilitar o pareamento.'}</p>}
+        <section className="link-console"><Video size={24}/><h3>{settings?.paired ? 'Extensão conectada' : 'Conectar extensão'}</h3>
+          <p>{settings?.paired ? 'Abra a extensão no Chrome para transcrever sua chamada.' : 'Gere um código e digite os oito números no painel do Recall AI no Chrome.'}</p>
+          {token && <div className="pin-display"><output aria-label="Código de pareamento">{token}</output>
+            <button className="button secondary small" onClick={async () => {
+              try { await navigator.clipboard.writeText(token); setNotice('Código copiado.') }
+              catch { setNotice('Selecione o código e copie com Ctrl+C.') }
+            }}>Copiar código</button><small>Válido por 2 minutos · Uso único</small></div>}
+          {status.unlocked && settings?.capture_ready ? <button className="button primary" disabled={pairBusy} onClick={async () => {
+            setPairBusy(true); setError(''); setNotice('')
+            try {
+              if (settings.paired) {
+                await call('revoke_pairing'); setSettings({ ...settings, paired:false }); setToken(''); onChanged()
+              } else {
+                const result = await call<{pin:string}>('begin_pairing')
+                setToken(result.pin); setExpires(Date.now() + 120000)
+              }
+            } catch (e) { setError(errorText(e)) } finally { setPairBusy(false) }
+          }}>{settings.paired ? 'Desconectar extensão' : token ? 'Gerar outro código' : 'Gerar código'}</button> :
+            <p>{status.unlocked ? 'Aguardando a ponte local do Recall.' : 'Abra o cofre para conectar a extensão.'}</p>}
+        </section>
+        <details className="extension-install"><summary>Instalar a extensão no Chrome</summary>
+          <p>Abra <code>chrome://extensions</code>, ative o <b>Modo do desenvolvedor</b> e escolha <b>Carregar sem compactação</b>.</p>
+          {extensionFolder ? <><label>Pasta da extensão instalada<input value={extensionFolder} readOnly onFocus={event => event.target.select()}/></label>
+            <div className="extension-tools"><button className="button secondary" onClick={async () => {
+              try { await navigator.clipboard.writeText(extensionFolder); setNotice('Caminho da pasta copiado.') } catch { setNotice('Selecione o caminho e copie com Ctrl+C.') }
+            }}>Copiar caminho</button><button className="button secondary" onClick={async () => {
+              try { await openExtensionsPage() } catch { setError('Abra chrome://extensions no Chrome para continuar.') }
+            }}>Abrir extensões no Chrome</button></div></> : <p>Selecione a pasta da extensão do Recall AI.</p>}
+        </details>
       </>}
       {notice && <p className="callout" role="status"><Check size={17} />{notice}</p>}
       {error && <p className="form-error" role="alert">{error}</p>}

@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>Recall AI · Google Meet</title><link rel="stylesheet" href="popup.css"></head>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Recall AI · Conexão</title><link rel="stylesheet" href="popup.css"></head>
 <body><header><img src="icon.png" alt=""><div><strong>Recall AI</strong><small>Áudio e legendas</small></div></header>
 <div id="status" role="status">Verificando conexão…</div>
 <form id="pair">
-<label>Código de pareamento<input id="token" required autocomplete="off" type="password" aria-describedby="pair-help pair-error"></label>
+<label>Código de pareamento<input placeholder="00000000" inputmode="numeric" id="token" required autocomplete="off" type="text" aria-describedby="pair-help pair-error"></label>
 <p id="pair-error" role="alert"></p>
-<small id="pair-help">No Recall, vá a <strong>Configurações → Chamadas</strong> e copie o valor de <strong>Gerar código</strong>.</small>
-<button id="pair-submit">Parear com Recall</button>
+<small id="pair-help">No Recall, vá a <strong>Conectar extensão</strong> e selecione <strong>Gerar código</strong>.</small>
+<button id="pair-submit">Conectar ao Recall</button>
 </form>
 <div id="controls" hidden><button id="audio">Transcrever áudio de uma aba</button><p id="meeting"></p><label id="consent"><input type="checkbox" id="authorized"> Informei os participantes e confirmo que a captura de legendas está autorizada.</label>
 <div id="actions"><button id="start" disabled>Iniciar</button><button id="pause" hidden>Pausar</button><button id="resume" hidden>Retomar</button><button id="finish" hidden>Finalizar</button></div>

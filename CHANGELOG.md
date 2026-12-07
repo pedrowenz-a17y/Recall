@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0
+
+- Conexão da extensão com código temporário de oito dígitos e confirmação no aplicativo.
+- Interface monocromática com nova forma de onda, tema escuro inicial e controles de instalação no Windows.
+
 ## 0.4.1
 
 - Cadastro local de clientes particulares com contatos opcionais, busca e acesso aos atendimentos pelo código da ficha.

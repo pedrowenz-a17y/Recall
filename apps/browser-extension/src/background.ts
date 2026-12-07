@@ -55,10 +55,23 @@ chrome.runtime.onMessage.addListener((input: Input, sender, sendReply) => {
   void enqueue(async () => {
     const { token, capture } = await load()
     if (fromPopup && input.kind === 'pair') {
-      if (!isPairingCode(input.token)) throw new Error('Código de pareamento inválido.')
+      let credential = input.token
+      if (typeof credential === 'string' && /^\d{8}$/.test(credential)) {
+        let response: Response
+        try {
+          response = await fetch('http://127.0.0.1:47642/v1/pair', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ pin: credential }), cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5000),
+          })
+        } catch { throw new Error('Abra o Recall neste computador, desbloqueie o cofre e tente novamente.') }
+        const reply = await response.json()
+        if (!response.ok) throw new Error(reply.error || 'Gere outro código no Recall.')
+        credential = reply.token
+      }
+      if (!isPairingCode(credential)) throw new Error('Código de pareamento inválido.')
+      await post(credential, { kind: 'hello' })
       if (capture) await markInterrupted(capture.tab)
-      await post(input.token, { kind: 'hello' })
-      await chrome.storage.session.set({ token: input.token })
+      await chrome.storage.session.set({ token: credential })
       return {}
     }
     if (fromPopup && input.kind === 'status') {

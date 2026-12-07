@@ -234,6 +234,7 @@ pub enum Command {
     Cancel {
         request_id: String,
     },
+    BeginPairing,
     Pair {
         extension_id: String,
     },

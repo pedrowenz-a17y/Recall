@@ -16,3 +16,10 @@ button:disabled{opacity:.5;cursor:default}
 button:focus-visible,input:focus-visible{outline:2px solid #2f6b58;outline-offset:2px}
 #actions{display:flex;gap:5px;margin:11px 0}
 [hidden]{display:none!important}
+:root{color-scheme:dark;color:#f5f5f5;background:#101010}
+body{width:320px}header{border-bottom:1px solid #3b3b3b;padding-bottom:14px}
+img{filter:grayscale(1)}header>div>strong{font-size:19px;letter-spacing:-.06em}
+small{color:#c4c4c4}#status{background:#212121;color:#eee;border:1px solid #4a4a4a;font:12px/1.5 ui-monospace,monospace}
+input:not([type=checkbox]){background:#151515;color:#fff;border-color:#666;font:600 20px ui-monospace,monospace;letter-spacing:.1em;padding:10px}
+button{border-color:#fff;background:#fff;color:#111;border-radius:5px;padding:9px 12px}
+#pair-submit,#audio{width:100%}#pair-error{color:#fff}#token[aria-invalid=true]{border:2px dashed #ccc}button:focus-visible,input:focus-visible{outline-color:#fff}

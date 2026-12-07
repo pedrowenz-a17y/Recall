@@ -50,8 +50,8 @@ pair.addEventListener('submit', event => {
   event.preventDefault()
   if (busy) return
   const token = pairInput.value.trim()
-  if (!isPairingCode(token)) {
-    pairError.textContent = 'Cole os 64 caracteres do código gerado no Recall.'
+  if (!/^\d{8}$/.test(token) && !isPairingCode(token)) {
+    pairError.textContent = 'Informe os oito dígitos exibidos no Recall.'
     pairInput.setAttribute('aria-invalid', 'true')
     pairInput.focus()
     return

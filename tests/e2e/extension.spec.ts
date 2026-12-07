@@ -17,9 +17,9 @@ test('a extensão envia legendas autorizadas de uma página de teste ao cofre', 
     await expect((await post({ op: 'demo' })).ok()).toBeTruthy()
     const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker', { timeout: 7000 })
     const extensionId = new URL(worker.url()).hostname
-    const binding = await post({ op: 'pair', extension_id: extensionId })
+    const binding = await post({ op: 'begin_pairing' })
     expect(binding.ok()).toBeTruthy()
-    const { token } = await binding.json()
+    const { pin } = await binding.json()
     const meeting = await context.newPage()
     const meetingUrl = 'https://meet.google.com/abc-defg-hij'
     await meeting.route(meetingUrl, route => route.fulfill({
@@ -29,8 +29,8 @@ test('a extensão envia legendas autorizadas de uma página de teste ao cofre', 
     await meeting.goto(meetingUrl, { waitUntil: 'load' })
     const popup = await context.newPage()
     await popup.goto(`chrome-extension://${extensionId}/popup.html`)
-    await popup.locator('#token').fill(token)
-    await popup.getByRole('button', { name: 'Parear com Recall' }).click()
+    await popup.locator('#token').fill(pin)
+    await popup.getByRole('button', { name: 'Conectar ao Recall' }).click()
     await expect(popup.getByText('Recall conectado', { exact: true })).toBeVisible()
     const tab = await worker.evaluate(async url => (await chrome.tabs.query({ url }))[0].id!, meetingUrl)
     const send = (kind: string, extra: Record<string, unknown> = {}) => popup.evaluate(

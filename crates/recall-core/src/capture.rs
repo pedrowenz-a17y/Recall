@@ -19,6 +19,12 @@ use zeroize::Zeroizing;
 const HOST: &str = "127.0.0.1:47642";
 const AUTHORIZATION_VERSION: &str = "pt-BR-1";
 
+pub(crate) struct Invitation {
+    pin: Zeroizing<String>,
+    issued: Instant,
+    attempts: u8,
+}
+
 pub(crate) struct Pairing {
     extension_id: String,
     token: Zeroizing<String>,
@@ -79,6 +85,47 @@ impl App {
             .ok_or_else(|| Error::user("Pareie a extensão no Chrome."))
     }
 
+    pub(crate) fn begin_pairing(&self, state: &mut Session) -> Result<Value> {
+        state.db()?;
+        if !self.capture_ready.load(Ordering::Relaxed) {
+            return Err(Error::user(
+                "A ponte local está indisponível. Reinicie o Recall.",
+            ));
+        }
+        // The first four bytes of a v4 UUID are entirely random.
+        let uuid = uuid::Uuid::new_v4();
+        let random = u32::from_be_bytes(uuid.as_bytes()[..4].try_into().unwrap());
+        let pin = Zeroizing::new(format!("{:08}", random % 100_000_000));
+        let result = json!({"pin":pin.as_str()});
+        state.invitation = Some(Invitation {
+            pin,
+            issued: Instant::now(),
+            attempts: 5,
+        });
+        Ok(result)
+    }
+
+    fn redeem(&self, extension_id: &str, pin: &str) -> Result<Value> {
+        let mut state = self.session()?;
+        let invalid = || {
+            Error::user(
+                "Código inválido ou expirado. Confira os oito dígitos ou gere outro código no Recall.",
+            )
+        };
+        let mut invitation = state.invitation.take().ok_or_else(invalid)?;
+        if invitation.issued.elapsed() >= Duration::from_secs(120) {
+            return Err(invalid());
+        }
+        if !bool::from(invitation.pin.as_bytes().ct_eq(pin.as_bytes())) {
+            invitation.attempts -= 1;
+            if invitation.attempts > 0 {
+                state.invitation = Some(invitation);
+            }
+            return Err(invalid());
+        }
+        self.pair(&mut state, extension_id)
+    }
+
     pub(crate) fn pair(&self, state: &mut Session, extension_id: &str) -> Result<Value> {
         if extension_id.len() != 32
             || !extension_id
@@ -100,6 +147,7 @@ impl App {
             store::id().replace('-', "")
         ));
         let response = value(json!({"token":token.as_str()}))?;
+        state.invitation = None;
         state.pair = Some(Pairing {
             extension_id: extension_id.into(),
             token,
@@ -345,6 +393,58 @@ fn check_origin(headers: &HeaderMap, pair: Option<&Pairing>) -> Result<String> {
     }
     Ok(expected)
 }
+fn pairing_origin(headers: &HeaderMap) -> Option<(&str, &str)> {
+    if headers.get("host")?.to_str().ok()? != HOST {
+        return None;
+    }
+    let origin = headers.get("origin")?.to_str().ok()?;
+    let id = origin.strip_prefix("chrome-extension://")?;
+    (id.len() == 32 && id.bytes().all(|b| (b'a'..=b'p').contains(&b))).then_some((origin, id))
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Redeem {
+    pin: String,
+}
+
+async fn redeem(
+    State(app): State<Arc<App>>,
+    headers: HeaderMap,
+    Json(input): Json<Redeem>,
+) -> impl IntoResponse {
+    let Some((origin, id)) = pairing_origin(&headers) else {
+        return StatusCode::FORBIDDEN.into_response();
+    };
+    let (status, body) = match app.redeem(id, &input.pin) {
+        Ok(data) => (StatusCode::OK, data),
+        Err(error) => (StatusCode::BAD_REQUEST, json!({"error":error.to_string()})),
+    };
+    (
+        status,
+        [
+            ("access-control-allow-origin", origin),
+            ("cache-control", "no-store"),
+        ],
+        Json(body),
+    )
+        .into_response()
+}
+
+async fn pairing_preflight(headers: HeaderMap) -> impl IntoResponse {
+    let Some((origin, _)) = pairing_origin(&headers) else {
+        return StatusCode::FORBIDDEN.into_response();
+    };
+    (
+        StatusCode::NO_CONTENT,
+        [
+            ("access-control-allow-origin", origin),
+            ("access-control-allow-methods", "POST"),
+            ("access-control-allow-headers", "content-type"),
+        ],
+    )
+        .into_response()
+}
+
 async fn receive(
     State(app): State<Arc<App>>,
     headers: HeaderMap,
@@ -439,6 +539,7 @@ pub async fn serve(app: Arc<App>) {
     if let Ok(listener) = tokio::net::TcpListener::bind(HOST).await {
         app.capture_ready.store(true, Ordering::Relaxed);
         let router = Router::new()
+            .route("/v1/pair", post(redeem).options(pairing_preflight))
             .route("/v1/capture", post(receive).options(preflight))
             .layer(DefaultBodyLimit::max(32_768))
             .route(
@@ -462,6 +563,44 @@ pub async fn serve(app: Arc<App>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn pairing_invitation_expires_and_can_be_redeemed_only_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = App::new(dir.path().join("vault.sqlite")).unwrap();
+        let issue = || app.call(json!({"op":"begin_pairing"}));
+        assert!(issue().await.is_err());
+        app.call(json!({"op":"demo"})).await.unwrap();
+        app.capture_ready.store(true, Ordering::Relaxed);
+        let id = "b".repeat(32);
+        let mut headers = HeaderMap::new();
+        headers.insert("host", HOST.parse().unwrap());
+        headers.insert("origin", "https://example.test".parse().unwrap());
+        assert!(pairing_origin(&headers).is_none());
+        headers.insert(
+            "origin",
+            format!("chrome-extension://{id}").parse().unwrap(),
+        );
+        assert_eq!(pairing_origin(&headers).unwrap().1, id);
+        let first = issue().await.unwrap();
+        let pin = first["pin"].as_str().unwrap();
+        assert_eq!(pin.len(), 8);
+        for _ in 0..5 {
+            assert!(app.redeem(&id, "invalid").is_err());
+        }
+        assert!(app.redeem(&id, pin).is_err());
+        let next = issue().await.unwrap();
+        app.session().unwrap().invitation.as_mut().unwrap().issued =
+            Instant::now() - Duration::from_secs(121);
+        assert!(app.redeem(&id, next["pin"].as_str().unwrap()).is_err());
+        let last = issue().await.unwrap();
+        let pin = last["pin"].as_str().unwrap();
+        assert!(app.redeem(&id, pin).unwrap()["token"].as_str().is_some());
+        assert!(app.redeem(&id, pin).is_err());
+        let pending = issue().await.unwrap();
+        app.call(json!({"op":"lock"})).await.unwrap();
+        assert!(app.redeem(&id, pending["pin"].as_str().unwrap()).is_err());
+    }
 
     #[tokio::test(flavor = "multi_thread")]
     async fn authorization_sequence_idempotence_pause_and_scope() {

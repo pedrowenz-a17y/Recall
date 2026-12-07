@@ -69,7 +69,7 @@ O script de navegador inicia processos próprios, monta a extensão e usa um cof
 
 No aplicativo instalado, abra **Configurações → Chamadas** para ver e copiar o caminho da pasta da extensão. Em `chrome://extensions`, habilite o **Modo do desenvolvedor**, selecione **Carregar sem compactação** e abra essa pasta. Se estiver testando o código-fonte, execute `npm run extension:build` e selecione `apps/browser-extension/dist`.
 
-Copie o ID mostrado no Chrome, desbloqueie o cofre e cole o ID nas configurações do Google Meet do Recall. Gere o código de pareamento e cole-o no painel da extensão. Use uma reunião fictícia autorizada para testar.
+Com o cofre aberto, escolha **Conectar extensão → Gerar código**. Digite os oito números na extensão Recall AI do Chrome e clique em **Conectar ao Recall**. O aplicativo confirma a conexão. Ao bloquear o cofre, gere outro código depois de desbloquear.
 
 ## Ollama
 

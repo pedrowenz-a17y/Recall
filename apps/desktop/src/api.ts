@@ -35,3 +35,7 @@ export async function openAudioPanel(): Promise<boolean> {
   await invoke('open_audio_panel')
   return true
 }
+
+export async function openExtensionsPage() {
+  await invoke('open_extensions_page')
+}

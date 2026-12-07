@@ -56,6 +56,7 @@ struct Session {
     epoch: u64,
     jobs: HashMap<String, CancellationToken>,
     pair: Option<capture::Pairing>,
+    invitation: Option<capture::Invitation>,
 }
 impl Session {
     fn db(&self) -> Result<&Connection> {
@@ -73,6 +74,7 @@ impl Session {
             job.cancel();
         }
         self.pair = None;
+        self.invitation = None;
         self.epoch = self.epoch.wrapping_add(1);
         self.db = db;
         self.demo = demo;
@@ -108,6 +110,7 @@ impl App {
                 epoch: 0,
                 jobs: HashMap::new(),
                 pair: None,
+                invitation: None,
             }),
         })
     }
@@ -436,6 +439,7 @@ impl App {
                 }
                 value(true)
             }
+            Command::BeginPairing => self.begin_pairing(&mut session),
             Command::Pair { extension_id } => self.pair(&mut session, &extension_id),
             Command::RevokePairing => {
                 session.db()?.execute(
@@ -443,6 +447,7 @@ impl App {
                     [],
                 )?;
                 session.pair = None;
+                session.invitation = None;
                 value(true)
             }
             _ => Err(Error::user("Comando indisponível.")),

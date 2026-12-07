@@ -225,3 +225,21 @@ test('cadastra cliente particular antes do primeiro atendimento e inicia sessão
   await dialog.getByRole('button', {name:'Fechar'}).click()
   await page.getByRole('button', {name:/Sair da demonstração/}).click()
 })
+
+test('conecta o Chrome com código curto e confirma a conexão no aplicativo', async ({ page, request }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name:'Explorar demonstração' }).click()
+  await page.getByRole('button', { name:'Conectar extensão' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name:'Gerar código', exact:true }).click()
+  const pin = await dialog.getByLabel('Código de pareamento').textContent()
+  expect(pin).toMatch(/^\d{8}$/)
+  const headers = { origin:'chrome-extension://' + 'b'.repeat(32) }
+  const result = await request.post('http://127.0.0.1:47642/v1/pair', { headers, data:{ pin } })
+  expect(result.ok()).toBeTruthy()
+  await expect(dialog.getByRole('heading', { name:'Extensão conectada' })).toBeVisible()
+  await dialog.getByRole('button', { name:'Desconectar extensão' }).click()
+  await expect(dialog.getByRole('button', { name:'Gerar código', exact:true })).toBeVisible()
+  await dialog.getByRole('button', { name:'Fechar' }).click()
+  await page.getByRole('button', { name:/Sair da demonstração/ }).click()
+})

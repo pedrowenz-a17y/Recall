@@ -21,7 +21,7 @@ const initialStatus: Status = { exists: false, unlocked: false, demo: false }
 
 function storedTheme(): Theme {
   const theme = localStorage.getItem('recall-theme')
-  return theme === 'dark' || theme === 'light' ? theme : 'system'
+  return theme === 'light' || theme === 'system' ? theme : 'dark'
 }
 
 export function App() {
@@ -203,7 +203,7 @@ export function App() {
           <button onClick={home} className="breadcrumb-home"><House size={16} /> <span>Espaço de trabalho</span></button>
           <ChevronRight size={14} className="muted" /><span>{id ? 'Conversa' : 'Início'}</span>
         </div>
-        <button className="status-chip" onClick={() => setDialog('settings')}><span />{status.demo ? 'Demonstração local' : 'Ambiente local'}</button>
+        <button className="status-chip" onClick={() => start('meet')}><Video size={15}/>{settings?.paired && status.unlocked ? 'Extensão conectada' : 'Conectar extensão'}</button>
       </header>
       {error && <div className="global-error" role="alert">{error}<button className="button secondary small" onClick={() => initialized ? setError('') : void boot()}>{initialized ? 'Dispensar' : 'Tentar novamente'}</button></div>}
       {status.unlocked && id ? <ConversationWorkspace key={id} id={id}

@@ -33,9 +33,9 @@ Em **Configurações → Geral**, baixe uma cópia criptografada de até 12 MB. 
 
 ### Transcrição de áudio com Whisper no Windows
 
-Instale a versão 0.3.0 x64. O instalador contém o Whisper Small multilíngue (Q5_1). O motor usa o Microsoft Visual C++ Redistributable x64. No Chrome, carregue a extensão incluída ou recarregue a sua cópia atualizada em chrome://extensions.
+Instale a versão 0.5.0 x64. O instalador contém o Whisper Small multilíngue (Q5_1). O motor usa o Microsoft Visual C++ Redistributable x64. No Chrome, carregue a extensão incluída ou recarregue a sua cópia atualizada em chrome://extensions.
 
-1. Abra o cofre e escolha **Transcrever áudio** na tela inicial. Faça o pareamento em **Configurações → Chamadas**.
+1. Abra o cofre, clique em **Conectar extensão → Gerar código** e digite os oito números na extensão Recall AI do Chrome. O código é de uso único e vale por dois minutos. Ao bloquear o cofre, a conexão é encerrada. Para reconectar, gere outro código.
 2. Abra o Meet ou o Click Life em uma aba do Chrome. Na extensão, escolha **Transcrever áudio de uma aba**.
 3. Confirme a autorização dos participantes. Clique em **Iniciar transcrição**, selecione a aba da chamada com o áudio habilitado e permita o microfone. Use fones para reduzir eco.
 4. O Whisper procura uma pausa na fala entre 8 e 12 segundos para fechar cada trecho em português. O tempo até o texto aparecer depende da velocidade do computador. **Pausar e revisar** libera o microfone e a aba e processa o último bloco. Para retomar, selecione novamente a aba.

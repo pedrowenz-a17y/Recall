@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { build } from 'esbuild'
 
-const code = '0123abcd'.repeat(8)
+const code = '01234567'
 
 test('o painel distingue o ID do Chrome e aceita o código completo colado com espaços', async ({ page }) => {
   const popup = await build({
@@ -19,13 +19,13 @@ test('o painel distingue o ID do Chrome e aceita o código completo colado com e
   }, code)
   await page.goto('/pairing-fixture/popup.html')
   const input = page.getByLabel('Código de pareamento')
-  const submit = page.getByRole('button', { name: 'Parear com Recall' })
+  const submit = page.getByRole('button', { name: 'Conectar ao Recall' })
   await expect(page.getByRole('status')).toHaveText('Pareie a extensão com o Recall.')
 
   const extensionId = 'a'.repeat(32)
   await input.fill(extensionId)
   await submit.click()
-  await expect(page.getByRole('alert')).toHaveText('Cole os 64 caracteres do código gerado no Recall.')
+  await expect(page.getByRole('alert')).toHaveText('Informe os oito dígitos exibidos no Recall.')
   await expect(input).toHaveAttribute('aria-invalid', 'true')
   await expect(input).toBeFocused()
   await expect(input).toHaveValue(extensionId)
