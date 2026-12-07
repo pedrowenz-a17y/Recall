@@ -1,0 +1,73 @@
+name: Validar sessões 0.4.0 no Windows
+on:
+  push:
+    branches: [recall-v0.4.0-release-assets]
+permissions:
+  contents: write
+jobs:
+  verify-and-release:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run build:desktop
+      - name: Preparar os recursos e gerar o instalador
+        shell: pwsh
+        run: |
+          $target = New-Item -ItemType Directory -Force target/x86_64-pc-windows-gnu/release
+          Copy-Item packaging/recall-desktop.exe,packaging/WebView2Loader.dll $target
+          $cache = New-Item -ItemType Directory -Force target/whisper-downloads
+          curl.exe -fL --retry 3 'https://github.com/Yumi-Lab/whisper-models/releases/download/v1/ggml-small-q5_1.bin' -o "$cache/ggml-small-q5_1.bin"
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao obter os pesos do modelo.' }
+          python scripts/prepare-whisper.py
+          if ($LASTEXITCODE -ne 0) { throw 'Falha na verificação dos recursos.' }
+          npm run desktop -- bundle --target x86_64-pc-windows-gnu --bundles nsis --ci
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao gerar o instalador.' }
+          Copy-Item "$target/bundle/nsis/*_x64-setup.exe" release-assets/Recall-AI-0.4.0-Windows-x64.exe
+          Compress-Archive -Path 'apps/browser-extension/dist/*' -DestinationPath release-assets/Recall-AI-0.4.0-Extensao-Chrome.zip
+          $hashes = Get-ChildItem release-assets -Include *.exe,*.zip -Recurse | ForEach-Object {
+            "$((Get-FileHash $_.FullName).Hash.ToLowerInvariant())  $($_.Name)"
+          }
+          $hashes | Set-Content -Encoding ascii release-assets/SHA256SUMS.txt
+      - name: Instalar o Recall e verificar a transcrição pelo núcleo real
+        shell: pwsh
+        run: |
+          $folder = Join-Path $env:RUNNER_TEMP 'recall-040'
+          $setup = Start-Process -FilePath release-assets/Recall-AI-0.4.0-Windows-x64.exe -ArgumentList @('/S', "/D=$folder") -PassThru -Wait
+          if ($setup.ExitCode -ne 0) { throw "Falha no instalador ($($setup.ExitCode))." }
+          $module = Join-Path $folder 'chrome-extension/audio-worklet.js'
+          if (!(Test-Path -LiteralPath $module)) { throw 'Módulo de áudio ausente no instalador.' }
+          $capture = Get-Content -Raw (Join-Path $folder 'chrome-extension/audio.js')
+          if (!$capture.Contains('AudioWorkletNode') -or $capture.Contains('createScriptProcessor')) { throw 'Extensão incorreta.' }
+          $model = Join-Path $folder 'whisper/ggml-small-q5_1.bin'
+          if ((Get-FileHash $model).Hash -ne 'ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb') { throw 'Modelo incorreto.' }
+          $probe = Join-Path $folder 'whisper-regression.exe'
+          Copy-Item whisper-regression.exe $probe
+          & $probe --exact skills::tests::native_skills_are_embedded_with_their_supported_actions
+          if ($LASTEXITCODE -ne 0) { throw 'Falha na biblioteca de skills.' }
+          & $probe --exact ai::protocol_tests::requests_scoped_evidence_and_records_validated_response
+          if ($LASTEXITCODE -ne 0) { throw 'Falha na revisão por trecho.' }
+          $sessionTests = @('care::tests::tasks_follow_only_the_same_patient','capture::tests::authorization_sequence_idempotence_pause_and_scope','backup::tests::restores_an_older_vault_and_migrates_it_on_open')
+          $listed = & $probe --list
+          foreach ($case in $sessionTests) {
+            if ($listed -notcontains ("${case}: test")) { throw 'Teste de sessão ausente.' }
+            & $probe --exact $case
+            if ($LASTEXITCODE -ne 0) { throw 'Falha no teste de acompanhamento das sessões.' }
+          }
+          $test = 'whisper::tests::transcribes_synthetic_portuguese_through_pipes'
+          $tests = & $probe --list
+          if ($tests -notcontains ("${test}: test")) { throw 'Teste de transcrição ausente.' }
+          & $probe --exact --ignored $test
+          if ($LASTEXITCODE -ne 0) { throw 'O Whisper não devolveu as palavras esperadas.' }
+      - name: Publicar versão testada
+        shell: bash
+        working-directory: release-assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.4.0 --target "3d49e6efdb3bb6af20ed121a2aa9781ebeed8ead" --prerelease --title 'Recall AI 0.4.0 para Windows x64' --notes-file notes.md Recall-AI-0.4.0-Windows-x64.exe Recall-AI-0.4.0-Extensao-Chrome.zip Recall-AI-0.4.0-Encerramento.png SHA256SUMS.txt
