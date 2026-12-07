@@ -87,7 +87,7 @@ jobs:
               } catch { Start-Sleep 1 }
             }
             if (!$ready) { throw 'Núcleo de teste indisponível.' }
-            npx playwright test tests/e2e/extension.spec.ts tests/e2e/audio.spec.ts
+            npx playwright test tests/e2e/extension.spec.ts tests/e2e/audio.spec.ts --reporter=github
             if ($LASTEXITCODE -ne 0) { throw 'Falha no fluxo de conexão real da extensão.' }
           } finally {
             Stop-Process -Id $ui.Id,$core.Id -Force -ErrorAction SilentlyContinue
