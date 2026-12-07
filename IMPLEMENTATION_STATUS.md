@@ -4,6 +4,14 @@
 
 O Recall AI tem um fluxo utilizável de criação, importação, edição, consulta e reabertura de conversas. A interface em português usa React, TypeScript, Vite e React Flow. O núcleo Rust atende tanto a interface de desenvolvimento quanto a aplicação Tauri 2. O armazenamento usa SQLCipher com sete migrações.
 
+## Captação e reconhecimento de voz · 0.5.1
+
+O AudioWorklet entrega o microfone e a aba em canais separados, com o mesmo relógio. Cada fonte usa blocos de até 12 segundos, mede a energia em janelas de 20 ms, prefere pausas ou quedas de volume e preserva as amostras após o corte. O ganho por trecho é limitado a 6×. O Silero VAD 6.2 verifica se há voz antes da decodificação e encaminha o bloco inteiro ao Whisper quando encontra fala. Se o detector falhar, o Recall tenta transcrever o bloco com o Whisper.
+
+**Comparação com a 0.5.0.** Usamos os áudios públicos 1 a 12 de um locutor brasileiro, reunidos em seis pares consecutivos. Simulamos duas fontes a 16 kHz, com a primeira a 18% de amplitude e a segunda começando 800 ms depois. Com o mesmo Whisper Small Q5_1 e idioma pt, a mistura da versão anterior recuperou 38 das 91 palavras de referência. As fontes separadas recuperaram 85. Contamos as ocorrências em comum em cada par, após normalizar caixa e pontuação, sem exigir ordem entre falas simultâneas. Houve cinco palavras excedentes na mistura e três nas fontes separadas. Com cada fala isolada, a distância de edição total foi de sete palavras nas duas versões. O detector aceitou os 12 trechos e rejeitou três blocos sintéticos de quatro segundos (silêncio, ruído branco e zumbido de 60 Hz). A amostra avalia uma sobreposição simulada. A precisão em consultas reais continua por medir. [Corpus e referências em português](https://github.com/Edresson/TTS-Portuguese-Corpus/tree/6492e5a6b2d55db4060c7c36beb232e90c6d712b)
+
+O teste do Chromium verificou que os sinais de 440 Hz e 660 Hz foram enviados em requisições diferentes e que salvar a revisão conservou as duas origens e os horários. O teste do buffer verificou uma resposta curta e baixa depois de um silêncio e a continuidade das amostras ao dividir um trecho.
+
 ## Conexão da extensão e interface monocromática · 0.5.0
 
 O app gera um código de oito dígitos por dois minutos. A extensão o troca uma única vez pela credencial da sessão. A ponte verifica host e origem, limita cada convite a cinco tentativas e invalida o convite ao bloquear o cofre ou revogar a conexão. O teste do núcleo cobriu expiração, limite de tentativas, reuso e bloqueio. O teste da interface confirmou o indicador de conexão e a desconexão. O painel de conexão em 390 px e a página inicial em 1.366 px foram inspecionados.
@@ -63,7 +71,7 @@ O Whisper 1.9.2 abre o dispositivo CON no Windows com a opção de exportar text
 | `cargo fmt --all -- --check` | Formatação verificada. |
 | `cargo clippy --all-targets --locked -- -D warnings` | Núcleo Rust e servidor de desenvolvimento verificados. |
 | `cargo test --locked -p recall-core` | 13 testes aprovados, incluindo cadastro de cliente, restauração de um cofre anterior, escopo das pendências, marcas ao vivo e Skills nativas. O teste do motor Whisper requer o pacote Windows. |
-| `npm test` | 4 testes aprovados, incluindo correspondências literais do glossário. |
+| `npm test` | 6 testes aprovados, incluindo correspondências do glossário e recortes de áudio. |
 | `RECALL_CHROMIUM=/usr/bin/chromium npm run check:browser` | 10 testes aprovados, incluindo cadastro, edição e abertura de atendimento pela ficha, a revisão de grafias, o histórico por paciente e a marcação com transcrição atrasada. Na execução opcional com carregamento da extensão, o navegador gerenciado bloqueou o registro do service worker. |
 | `npm run build` | Interface compilada para `apps/desktop/dist`. |
 | `npm run extension:build` | Extensão MV3 compilada para `apps/browser-extension/dist`. |

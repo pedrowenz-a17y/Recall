@@ -70,8 +70,10 @@ export function SessionPanel({ record, notes, onChanged, onJump, onOpen }: Props
   }
 
   const marked = record.segments.filter(s => s.marked)
-  const momentSegment = (ms: number) => record.segments.find(s => s.start_ms != null && s.end_ms != null && s.start_ms <= ms && ms < s.end_ms)
-  const markers = (data?.moments ?? []).map(ms => ({ ms, segment: momentSegment(ms) }))
+  const markers = (data?.moments ?? []).flatMap<{ ms: number; segment?: Segment }>(ms => {
+    const hits = record.segments.filter(s => s.start_ms != null && s.end_ms != null && s.start_ms <= ms && ms < s.end_ms)
+    return hits.length ? hits.map(segment => ({ ms, segment })) : [{ ms, segment: undefined }]
+  })
   const timedSegments = new Set(markers.map(m => m.segment?.id))
   const onlyManual = marked.filter(s => !timedSegments.has(s.id))
   const openTasks = data?.tasks.filter(t => !t.done).length ?? 0
@@ -105,7 +107,7 @@ export function SessionPanel({ record, notes, onChanged, onJump, onOpen }: Props
       </section>
       <section className="session-card"><h3><Bookmark/>Momentos marcados</h3>
         {markers.length + onlyManual.length === 0 ? <p className="muted">Use “Marcar momento” durante a captura ou marque um trecho ao revisar a transcrição.</p> :
-          <ul className="moment-list">{markers.map(m => excerpt(m.segment, timestamp(m.ms), String(m.ms)))}
+          <ul className="moment-list">{markers.map(m => excerpt(m.segment, [timestamp(m.ms), m.segment?.speaker].filter(Boolean).join(' · '), m.ms + ':' + (m.segment?.id ?? '')))}
           {onlyManual.map(s => excerpt(s, s.start_ms == null ? 'Trecho ' + (record.segments.indexOf(s) + 1) : timestamp(s.start_ms), s.id))}</ul>}
       </section>
       <section className="session-card"><h3><NotebookPen/>Anotações da sessão</h3>{notes}</section>

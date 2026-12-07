@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1
+
+- Transcrição independente do microfone e do áudio da aba, com horários e origem de cada trecho.
+- Seleção de microfone, indicadores de nível e ajuste limitado de volume para fala baixa.
+- Detecção de voz local com Silero VAD para descartar blocos sem fala antes de acionar o Whisper.
+
 ## 0.5.0
 
 - Conexão da extensão com código temporário de oito dígitos e confirmação no aplicativo.

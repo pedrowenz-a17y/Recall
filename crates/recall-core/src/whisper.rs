@@ -1,4 +1,8 @@
-use std::{path::PathBuf, process::Stdio, time::Duration};
+use std::{
+    path::{Path, PathBuf},
+    process::{Output, Stdio},
+    time::Duration,
+};
 use tokio::{io::AsyncWriteExt, process::Command, sync::Semaphore};
 
 static WORKER: Semaphore = Semaphore::const_new(1);
@@ -25,12 +29,7 @@ pub(crate) async fn transcribe(pcm: &[u8]) -> Result<String, &'static str> {
     let _guard = WORKER
         .try_acquire()
         .map_err(|_| "Já existe uma transcrição em andamento.")?;
-    let mut cmd = Command::new(cli);
-    #[cfg(windows)]
-    cmd.creation_flags(0x08000000);
-    cmd.current_dir(&dir)
-        .kill_on_drop(true)
-        .stderr(Stdio::null());
+    let mut cmd = local_command(&dir, &cli);
     if pcm.is_empty() {
         let result = tokio::time::timeout(
             Duration::from_secs(10),
@@ -44,6 +43,25 @@ pub(crate) async fn transcribe(pcm: &[u8]) -> Result<String, &'static str> {
         }
         return Ok(String::new());
     }
+    let wav = pcm_wav(pcm);
+    // A negative decision skips decoding. For speech, preserve the full block
+    // (including initial consonants and short pauses) as input to Whisper.
+    if matches!(contains_voice(&dir, &wav).await, Ok(false)) {
+        return Ok(String::new());
+    }
+
+    cmd.arg("-m")
+        .arg(model)
+        // With stdin, whisper.cpp defaults the output name to "-". In v1.9.2
+        // the text exporter then opens CON on Windows instead of the stdout pipe.
+        // A distinct basename enables the stdout callback. With no exporter
+        // selected, whisper.cpp never creates a file for this basename.
+        .args(["-l", "pt", "-nt", "-np", "-of", "recall", "-f", "-"]);
+    let output = pipe_audio(cmd, &wav, Duration::from_secs(120)).await?;
+    Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+}
+
+fn pcm_wav(pcm: &[u8]) -> Vec<u8> {
     let len = pcm.len() as u32;
     let mut wav = Vec::with_capacity(44 + pcm.len());
     wav.extend(b"RIFF");
@@ -60,40 +78,87 @@ pub(crate) async fn transcribe(pcm: &[u8]) -> Result<String, &'static str> {
     wav.extend(len.to_le_bytes());
     wav.extend(pcm);
 
+    wav
+}
+
+fn local_command(dir: &Path, executable: &Path) -> Command {
+    let mut cmd = Command::new(executable);
+    #[cfg(windows)]
+    cmd.creation_flags(0x08000000);
+    cmd.current_dir(dir)
+        .kill_on_drop(true)
+        .stderr(Stdio::null());
+    cmd
+}
+
+async fn pipe_audio(
+    mut cmd: Command,
+    wav: &[u8],
+    timeout: Duration,
+) -> Result<Output, &'static str> {
     let mut child = cmd
-        .arg("-m")
-        .arg(model)
-        // With stdin, whisper.cpp defaults the output name to "-". In v1.9.2
-        // the text exporter then opens CON on Windows instead of the stdout pipe.
-        // A distinct basename enables the stdout callback. With no exporter
-        // selected, whisper.cpp never creates a file for this basename.
-        .args(["-l", "pt", "-nt", "-np", "-of", "recall", "-f", "-"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
-        .map_err(|_| "Falha ao iniciar o Whisper.")?;
-    tokio::time::timeout(Duration::from_secs(120), async {
+        .map_err(|_| "Falha ao iniciar o motor de áudio.")?;
+    tokio::time::timeout(timeout, async {
         let mut stdin = child.stdin.take().ok_or("Entrada de áudio indisponível.")?;
         stdin
-            .write_all(&wav)
+            .write_all(wav)
             .await
-            .map_err(|_| "Whisper recusou o áudio.")?;
+            .map_err(|_| "O motor recusou o áudio.")?;
         drop(stdin);
         let output = child
             .wait_with_output()
             .await
-            .map_err(|_| "Falha ao ler a transcrição.")?;
+            .map_err(|_| "Falha ao ler a resposta do motor de áudio.")?;
         if !output.status.success() {
-            return Err("O Whisper interrompeu a transcrição.");
+            return Err("O motor de áudio interrompeu a operação.");
         }
-        Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+        Ok(output)
     })
     .await
     .map_err(|_| "Tempo de transcrição excedido.")?
 }
 
+async fn contains_voice(dir: &Path, wav: &[u8]) -> Result<bool, &'static str> {
+    let exe = dir.join(format!(
+        "whisper-vad-speech-segments{}",
+        std::env::consts::EXE_SUFFIX
+    ));
+    let mut cmd = local_command(dir, &exe);
+    cmd.arg("-vm")
+        .arg(dir.join("silero-v6.2.0-ggml.bin"))
+        .args(["-np", "-t", "1", "-vt", "0.35", "-vspd", "80", "-f", "-"]);
+    let output = pipe_audio(cmd, wav, Duration::from_secs(8)).await?;
+    // Fall through to recognition for unrecognized output, including changed CLI formats.
+    Ok(!String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .any(|s| s.trim() == "Detected 0 speech segments:"))
+}
+
 #[cfg(test)]
 mod tests {
+    use super::pcm_wav;
+    #[tokio::test]
+    #[ignore = "requires the packaged voice detector next to the test executable"]
+    async fn packaged_detector_distinguishes_speech_from_background() {
+        let dir = std::env::current_exe()
+            .unwrap()
+            .parent()
+            .unwrap()
+            .join("whisper");
+        let pcm = include_bytes!("../../../tests/fixtures/whisper-pt.pcm");
+        let wav = pcm_wav(pcm);
+        assert!(super::contains_voice(&dir, &wav).await.unwrap());
+        let mut hum = Vec::new();
+        for i in 0..64000 {
+            let sample = (600.0 * (std::f32::consts::TAU * 60.0 * i as f32 / 16000.0).sin()) as i16;
+            hum.extend_from_slice(&sample.to_le_bytes());
+        }
+        assert!(!super::contains_voice(&dir, &pcm_wav(&hum)).await.unwrap());
+    }
+
     #[tokio::test]
     #[ignore = "requires the packaged Whisper engine next to the test executable"]
     async fn transcribes_synthetic_portuguese_through_pipes() {

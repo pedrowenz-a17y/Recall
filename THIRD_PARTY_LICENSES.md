@@ -13,6 +13,7 @@ A relação completa de versões fica em `Cargo.lock` e `package-lock.json`. As 
 | SQLCipher Community Edition | BSD-3-Clause | Banco criptografado |
 | OpenSSL 3 | Apache-2.0 | Criptografia do SQLCipher |
 | Ollama | MIT | Serviço instalado separadamente |
+| Silero VAD 6.2 | MIT | Detecção local de voz antes da transcrição |
 | whisper.cpp e Whisper Small multilíngue (Q5_1) | MIT | Transcrição local no Windows |
 
 A arquitetura observou o repositório [google-meet-captions-exporter](https://github.com/nikooo777/google-meet-captions-exporter) em `ae70f8a`. O checkout consultado não apresentou um arquivo de licença. O Recall implementa seu próprio adaptador e não incorpora código ou recursos gráficos daquele repositório.

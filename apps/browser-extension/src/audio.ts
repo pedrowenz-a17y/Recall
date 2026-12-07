@@ -1,3 +1,4 @@
+import { SpeechBuffer, type SpeechBlock } from './speech-buffer'
 // This page runs in its own tab so closing the extension popup does not stop capture.
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const consent = element<HTMLInputElement>('consent')
@@ -8,7 +9,7 @@ const mark = element<HTMLButtonElement>('mark')
 const markers = element('markers')
 const empty = element('empty')
 const moments: number[] = []
-const chunks: { start_ms: number; end_ms: number; field: HTMLTextAreaElement }[] = []
+const chunks: { start_ms: number; end_ms: number; speaker: string; field: HTMLTextAreaElement }[] = []
 let frames = 0
 const start = element<HTMLButtonElement>('start')
 const stop = element<HTMLButtonElement>('stop')
@@ -21,9 +22,21 @@ let context: AudioContext | undefined
 let streams: MediaStream[] = []
 let processor: AudioWorkletNode | undefined
 let stopping = false
-const samples = new Int16Array(16000 * 12)
-let used = 0
-let quietFrames = 0
+const microphone = element<HTMLSelectElement>('microphone')
+const micLevel = element<HTMLMeterElement>('mic-level')
+const tabLevel = element<HTMLMeterElement>('tab-level')
+let buffers: SpeechBuffer[] = []
+async function listMicrophones() {
+  const selected = microphone.value
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices()
+    microphone.replaceChildren(new Option('Padrão do Chrome', ''))
+    for (const device of devices.filter(d => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default')) {
+      microphone.add(new Option(device.label || 'Microfone ' + microphone.options.length, device.deviceId))
+    }
+    if (Array.from(microphone.options).some(o => o.value === selected)) microphone.value = selected
+  } catch { /* The default device is still available through the permission prompt. */ }
+}
 let pending = 0
 let sequence = Promise.resolve()
 let draftId = crypto.randomUUID()
@@ -34,6 +47,7 @@ let recording = false
 function render() {
   start.hidden = recording
   start.disabled = !ready || busy || pending > 0 || !consent.checked
+  microphone.disabled = recording || busy || pending > 0
   stop.disabled = stopping
   stop.hidden = !recording
   consent.disabled = busy || recording || pending > 0
@@ -59,6 +73,7 @@ function explain(reason: unknown) {
 }
 function release() {
   recording = false
+  micLevel.value = tabLevel.value = -60
   stopping = false
   if (processor) {
     processor.port.onmessage = null
@@ -77,48 +92,45 @@ function clock(ms: number) {
 function showMarkers() {
   markers.replaceChildren()
   for (const ms of moments) {
-    const chunk = chunks.find(c => c.start_ms <= ms && ms < c.end_ms && c.field.value.trim())
+    const hits = chunks.filter(c => c.start_ms <= ms && ms < c.end_ms && c.field.value.trim())
     const entry = document.createElement('li')
-    if (chunk) {
-      const link = document.createElement('button')
-      link.type = 'button'
-      link.textContent = clock(ms) + ' · Ver trecho'
-      link.onclick = () => chunk.field.focus()
-      entry.append(link)
+    if (hits.length) {
+      for (const chunk of hits) {
+        const link = document.createElement('button')
+        link.type = 'button'
+        link.textContent = clock(ms) + ' · ' + chunk.speaker
+        link.onclick = () => chunk.field.focus()
+        entry.append(link)
+      }
     } else {
       entry.textContent = clock(ms) + (recording || pending ? ' · Aguardando trecho' : ' · Sem fala transcrita')
     }
     markers.append(entry)
   }
 }
-function appendChunk(text: string, start_ms: number, end_ms: number) {
+function appendChunk(text: string, start_ms: number, end_ms: number, speaker: string) {
   const label = document.createElement('label')
-  label.textContent = clock(start_ms) + ' – ' + clock(end_ms)
+  label.textContent = speaker + ' · ' + clock(start_ms) + ' – ' + clock(end_ms)
   const field = document.createElement('textarea')
   field.rows = 2
-  field.setAttribute('aria-label', 'Revisar trecho ' + (chunks.length + 1))
+  field.setAttribute('aria-label', 'Revisar ' + speaker + ' em ' + clock(start_ms))
   field.value = text
   field.oninput = () => { render(); showMarkers() }
-  chunks.push({ start_ms, end_ms, field })
+  let index = chunks.findIndex(c => c.start_ms > start_ms)
+  if (index < 0) index = chunks.length
+  draft.insertBefore(label, draft.children[index] ?? null)
   label.append(field)
-  draft.append(label)
+  chunks.splice(index, 0, { start_ms, end_ms, field, speaker })
   empty.hidden = true
 }
-function flush() {
-  if (!used) return
-  const pcm = samples.slice(0, used)
-  const startMs = Math.floor((frames - used) / 16)
-  const endMs = Math.floor(frames / 16)
-  used = 0
-  quietFrames = 0
-  if (!pcm.some(value => Math.abs(value) > 32)) return
+function transcribeBlock({ pcm, start_ms, end_ms }: SpeechBlock, speaker: string) {
   pending++
   sequence = sequence.then(async () => {
     const { text } = await request('', pcm.buffer, 'application/octet-stream')
-    if (typeof text === 'string' && text.trim()) appendChunk(text.trim(), startMs, endMs)
+    if (typeof text === 'string' && text.trim()) appendChunk(text.trim(), start_ms, end_ms, speaker)
   }).catch(reason => {
     release()
-    used = 0
+    buffers = []
     explain(reason)
     state.textContent = 'Captura interrompida. Um trecho pode estar ausente.'
   }).finally(() => { pending--; render(); showMarkers() })
@@ -132,7 +144,8 @@ function pause() {
 }
 function finishPause() {
   release()
-  flush()
+  for (const buffer of buffers) buffer.flush()
+  buffers = []
   state.textContent = 'Captura pausada. Revise o texto assim que os últimos trechos aparecerem.'
   showMarkers()
   start.textContent = 'Retomar captura'
@@ -151,26 +164,31 @@ start.onclick = async () => {
       throw new Error('Escolha uma aba do Chrome e marque Compartilhar áudio da aba.')
     }
     video.stop()
-    const mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true }, video: false })
+    const mic = await navigator.mediaDevices.getUserMedia({ audio: {
+      echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: { ideal: 1 },
+      ...(microphone.value ? { deviceId: { exact: microphone.value } } : {}),
+    }, video: false })
     streams.push(mic)
+    void listMicrophones()
     if (shared.getAudioTracks()[0].readyState !== 'live') throw new Error('A aba encerrou o compartilhamento de áudio.')
     context = new AudioContext({ sampleRate: 16000 })
     await context.resume()
     await context.audioWorklet.addModule('./audio-worklet.js')
     processor = new AudioWorkletNode(context, 'recall-capture', {
-      channelCount: 1, channelCountMode: 'explicit', outputChannelCount: [1],
+      numberOfInputs: 2, channelCount: 1, channelCountMode: 'explicit', outputChannelCount: [1],
     })
     processor.onprocessorerror = () => {
       finishPause()
       error.textContent = 'O Chrome interrompeu o processamento do áudio. Retome a captura para continuar.'
     }
-    for (const stream of streams) {
-      context.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(processor)
+    for (const [index, stream] of streams.entries()) {
+      context.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(processor, 0, index)
       stream.getAudioTracks()[0].onended = () => { if (recording) pause() }
     }
     processor.connect(context.destination)
+    buffers = ['Áudio da aba', 'Microfone'].map(speaker => new SpeechBuffer(frames, block => transcribeBlock(block, speaker)))
     recording = true
-    processor.port.onmessage = ({ data: frame }: MessageEvent<Float32Array | 'stopped' | 'marked'>) => {
+    processor.port.onmessage = ({ data: frame }: MessageEvent<[Float32Array, Float32Array] | 'stopped' | 'marked'>) => {
       if (frame === 'stopped') { finishPause(); return }
       if (frame === 'marked') {
         const ms = Math.floor(frames / 16)
@@ -179,19 +197,18 @@ start.onclick = async () => {
         render()
         return
       }
-      for (const value of frame) {
-        frames++
-        // Reserve headroom for the two mixed tracks to avoid hard clipping.
-        const mono = value * 0.5
-        quietFrames = Math.abs(mono) < 0.004 ? quietFrames + 1 : 0
-        samples[used++] = Math.round(Math.max(-1, Math.min(1, mono)) * 32767)
-        if (used === samples.length || (used >= 16000 * 8 && quietFrames >= 16000 * 0.32)) {
-          flush()
-          if (!stopping && pending >= 3) {
-            pause()
-            error.textContent = 'O Whisper está processando os trechos acumulados. Retome quando o botão estiver disponível.'
-          }
-        }
+      frames += frame[0].length
+      for (const [index, samples] of frame.entries()) {
+        buffers[index].push(samples)
+        let sum = 0
+        for (const sample of samples) sum += sample * sample
+        const db = 10 * Math.log10(sum / samples.length || 1e-10)
+        const meter = index === 0 ? tabLevel : micLevel
+        meter.value = Math.max(-60, Math.min(0, db))
+      }
+      if (!stopping && pending >= 6) {
+        pause()
+        error.textContent = 'O Whisper está processando os trechos acumulados. Retome quando o botão estiver disponível.'
       }
     }
     state.textContent = 'Captando microfone e áudio da aba. Nenhum arquivo de áudio é gravado.'
@@ -209,7 +226,7 @@ save.onclick = async () => {
   render()
   try {
     const segments = chunks.filter(c => c.field.value.trim()).map(c => ({
-      text: c.field.value.trim(), start_ms: c.start_ms, end_ms: c.end_ms,
+      text: c.field.value.trim(), speaker: c.speaker, start_ms: c.start_ms, end_ms: c.end_ms,
     }))
     await request('/review', JSON.stringify({ version: 1, kind: 'audio_review', draft_id: draftId, title: title.value.trim(), patient: patient.value.trim(), moments, segments }), 'application/json')
     draft.replaceChildren()
@@ -229,6 +246,7 @@ save.onclick = async () => {
 window.addEventListener('pagehide', release)
 try {
   await request('', new Uint8Array(), 'application/octet-stream')
+  await listMicrophones()
   ready = true
   state.textContent = 'Whisper pronto. A transcrição prioriza pausas na fala em blocos de até 12 segundos.'
 } catch (reason) { explain(reason); state.textContent = 'Confira o Recall e recarregue esta página.' }
