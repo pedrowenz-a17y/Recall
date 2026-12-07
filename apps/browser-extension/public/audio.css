@@ -7,3 +7,9 @@ button,input,textarea{font:inherit}input:not([type=checkbox]),textarea{width:100
 button{background:#255d47;color:white;padding:10px 18px;border:0;border-radius:8px;cursor:pointer;font-weight:650}button:disabled{opacity:.55;cursor:default}.actions{margin-top:16px}
 #state{color:#405f4e;margin-bottom:0}#error:not(:empty){color:#883d31;background:#f9e9e5;padding:10px;border-radius:6px}#error:empty{margin:0}
 :focus-visible{outline:3px solid #418363;outline-offset:3px}[hidden]{display:none!important}
+.actions{flex-wrap:wrap}.mark,#markers button{color:#204e3b;background:#e2efe5;border:1px solid #abc5b2}
+h2{font:400 29px/1.2 'DM Serif Text',Georgia,serif;margin:12px 0}
+#markers{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;color:#405f4e}
+#markers button{padding:4px 10px;font-size:14px}
+#draft label{border-left:3px solid #bacfbf;padding-left:12px;font-variant-numeric:tabular-nums;color:#3e6552;font-size:14px}
+#draft textarea{font-size:16px;color:#20372c;font-weight:400}

@@ -46,3 +46,13 @@ A captura exige uma chamada em aba com áudio compartilhável. O texto combina a
 ### Revisão de transcrição com IA
 
 Na aba **Transcrição**, escolha **Revisar com IA**. Escolha um trecho específico ou mantenha a seleção de trechos da conversa. Confira a pergunta e envie com um modelo local configurado no Ollama. Confira as referências das sugestões e use o lápis no trecho para aplicar uma alteração.
+
+## Acompanhamento das sessões
+
+Ao criar ou importar uma conversa, informe um código ou apelido para o paciente, se desejar. Use o mesmo código nas sessões seguintes. **Histórico por paciente**, na barra lateral, reúne os encontros por data. Para vincular uma conversa antiga ou corrigir o código, abra **Encerramento → Histórico do paciente**. As pendências acompanham a conversa de origem quando o vínculo muda.
+
+Durante a transcrição de áudio, use **Marcar momento** ao ouvir uma fala que queira rever. Depois que o Whisper devolver o bloco, clique no horário para revisar o texto. Uma marca feita em um intervalo sem fala transcrita continua visível com o seu horário. O tempo acompanha apenas os períodos de captura.
+
+Em **Encerramento**, abra um momento para ler a fala na transcrição, salve suas anotações e adicione pendências para retomar. No encontro seguinte, clique no código do paciente para ver as pendências em aberto. Marque a caixa ao concluir ou desmarque para reabrir.
+
+Em **Encerramento → Glossário pessoal**, cadastre a forma que costuma aparecer na transcrição e a grafia que você usa. Confira a sugestão no contexto e escolha **Aplicar neste trecho**. A grafia fica disponível em outras sessões do mesmo cofre. O texto anterior pode ser consultado em **Transcrição → Editar trecho → Original e revisões**.

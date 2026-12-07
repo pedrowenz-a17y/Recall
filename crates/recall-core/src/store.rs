@@ -42,6 +42,15 @@ pub fn connect(path: &Path, password: &str, create: bool) -> Result<Connection> 
     initialize(db, password)
 }
 
+pub const MIGRATIONS: &[&str] = &[
+    include_str!("../migrations/001-core.sql"),
+    include_str!("../migrations/002-capture.sql"),
+    include_str!("../migrations/003-maps.sql"),
+    include_str!("../migrations/004-skills.sql"),
+    include_str!("../migrations/005-comparisons.sql"),
+    include_str!("../migrations/006-sessions.sql"),
+];
+
 pub fn initialize(mut db: Connection, password: &str) -> Result<Connection> {
     db.pragma_update(None, "key", password)?;
     let cipher: Option<String> = db
@@ -60,19 +69,12 @@ pub fn initialize(mut db: Connection, password: &str) -> Result<Connection> {
     db.execute_batch("PRAGMA foreign_keys=ON; PRAGMA temp_store=MEMORY; PRAGMA secure_delete=ON; PRAGMA cipher_memory_security=ON;")?;
     let version = db.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))?;
     let version = usize::try_from(version).map_err(|_| Error::user("Versão do cofre inválida."))?;
-    let migrations = [
-        include_str!("../migrations/001-core.sql"),
-        include_str!("../migrations/002-capture.sql"),
-        include_str!("../migrations/003-maps.sql"),
-        include_str!("../migrations/004-skills.sql"),
-        include_str!("../migrations/005-comparisons.sql"),
-    ];
-    if version > migrations.len() {
+    if version > MIGRATIONS.len() {
         return Err(Error::user(
             "O cofre foi criado com uma versão mais recente do Recall AI.",
         ));
     }
-    for sql in &migrations[version..] {
+    for sql in &MIGRATIONS[version..] {
         let tx = db.transaction()?;
         tx.execute_batch(sql)?;
         tx.commit()?;
@@ -80,7 +82,7 @@ pub fn initialize(mut db: Connection, password: &str) -> Result<Connection> {
     Ok(db)
 }
 
-const COLUMNS: &str = "c.id,c.title,c.origin,c.created_at,c.updated_at,c.pinned,c.archived,c.demo,c.folder,c.tags,(SELECT count(*) FROM segments WHERE conversation_id=c.id)";
+const COLUMNS: &str = "c.id,c.title,c.origin,c.created_at,c.updated_at,c.pinned,c.archived,c.demo,c.folder,c.tags,(SELECT count(*) FROM segments WHERE conversation_id=c.id),c.patient";
 fn conversation(row: &Row<'_>) -> rusqlite::Result<Conversation> {
     let tags: String = row.get(9)?;
     Ok(Conversation {
@@ -95,6 +97,7 @@ fn conversation(row: &Row<'_>) -> rusqlite::Result<Conversation> {
         folder: row.get(8)?,
         tags: serde_json::from_str(&tags).map_err(json_column)?,
         segment_count: row.get(10)?,
+        patient: row.get(11)?,
     })
 }
 fn json_column(error: serde_json::Error) -> rusqlite::Error {
@@ -122,7 +125,7 @@ pub fn list(db: &Connection, query: &str) -> Result<Vec<Conversation>> {
     let fts = fts_query(query);
     let mut stmt = db.prepare(&format!("SELECT {COLUMNS} FROM conversations c
         WHERE ?1='' OR instr(lower(c.title), lower(?1))>0 OR instr(lower(c.folder),lower(?1))>0
-        OR instr(lower(c.tags),lower(?1))>0 OR c.id IN (SELECT conversation_id FROM segment_search WHERE segment_search MATCH ?2)
+        OR instr(lower(c.patient),lower(?1))>0 OR instr(lower(c.tags),lower(?1))>0 OR c.id IN (SELECT conversation_id FROM segment_search WHERE segment_search MATCH ?2)
         ORDER BY c.pinned DESC,c.updated_at DESC,c.rowid DESC LIMIT 1000"))?;
     Ok(stmt
         .query_map(params![query.trim(), fts], conversation)?
@@ -223,7 +226,9 @@ pub fn workspace(db: &Connection, id: &str) -> Result<Workspace> {
         "SELECT id,role,text,sources,model FROM messages WHERE conversation_id=? ORDER BY id",
     )?;
     let mut summaries = db.prepare("SELECT id,kind,text,sources,model,created_at FROM summaries WHERE conversation_id=? ORDER BY id DESC")?;
+    let pending_followups = db.query_row("SELECT count(*) FROM followups f JOIN conversations c ON c.id=f.conversation_id WHERE f.done=0 AND (c.id=? OR (c.patient<>'' AND c.patient=?))",params![id,conversation.patient],|r| r.get(0))?;
     Ok(Workspace {
+        pending_followups,
         conversation,
         notes,
         capture_state,

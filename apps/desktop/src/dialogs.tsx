@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { bundledChromeExtension, call, errorText } from './api'
 import { parseTranscript, readTranscript } from './import'
 import type { Conversation, SegmentInput, Settings, Status } from './types'
+import { PatientField } from './session'
 import { Mark, Modal } from './ui'
 
 export type Theme = 'light' | 'dark' | 'system'
@@ -48,6 +49,7 @@ export function CreateDialog({ initial, onClose, onCreate }: {
   initial: 'manual' | 'empty' | 'import'; onClose: () => void; onCreate: (id: string) => void
 }) {
   const [origin, setOrigin] = useState(initial)
+  const [patient, setPatient] = useState('')
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
   const [segments, setSegments] = useState<SegmentInput[]>([])
@@ -72,7 +74,7 @@ export function CreateDialog({ initial, onClose, onCreate }: {
     try {
       const data = origin === 'import' ? segments : origin === 'manual' ? parseTranscript(content) : []
       if (origin !== 'empty' && !data.length) throw new Error('Adicione conteúdo ou selecione Conversa vazia.')
-      onCreate(await call<string>('create', { title, origin, segments: data }))
+      onCreate(await call<string>('create', { title, origin, patient, segments: data }))
     } catch (error) { setError(errorText(error)) }
     finally { setBusy(false) }
   }
@@ -83,6 +85,7 @@ export function CreateDialog({ initial, onClose, onCreate }: {
       ] as const).map(([key, label, Icon]) => <button key={key} type="button" aria-pressed={origin === key} disabled={busy || reading}
         onClick={() => { setOrigin(key); setError('') }}><Icon size={15} />{label}</button>)}</div>
       <label>Título<input value={title} onChange={event => setTitle(event.target.value)} autoFocus required maxLength={120} placeholder="Ex. Alinhamento do projeto" /></label>
+      <PatientField value={patient} onChange={setPatient} />
       {origin === 'manual' && <label>Transcrição<textarea rows={6} value={content} onChange={event => setContent(event.target.value)}
         placeholder="Cole ou digite a conversa. Separe os trechos com uma linha em branco." /></label>}
       {origin === 'import' && <>

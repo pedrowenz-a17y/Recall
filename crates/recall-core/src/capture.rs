@@ -41,6 +41,10 @@ enum Event {
         draft_id: String,
         title: String,
         segments: Vec<SegmentInput>,
+        #[serde(default)]
+        patient: String,
+        #[serde(default)]
+        moments: Vec<i64>,
     },
     Start {
         meeting_code: String,
@@ -140,6 +144,8 @@ impl App {
         let tx = session.db_mut()?.transaction()?;
         if let Event::AudioReview {
             draft_id,
+            patient,
+            moments,
             title,
             segments,
         } = &request.event
@@ -158,10 +164,14 @@ impl App {
             if let Some(previous_title) = existing {
                 let previous = store::segments(&tx, &id)?;
                 if previous_title != title.trim()
+                    || store::get_conversation(&tx, &id)?.patient != patient.trim()
+                    || crate::care::moments(&tx, &id)? != *moments
                     || !previous
                         .iter()
-                        .map(|s| s.text.as_str())
-                        .eq(segments.iter().map(|s| s.text.trim()))
+                        .map(|s| (s.text.as_str(), s.speaker.as_str(), s.start_ms, s.end_ms))
+                        .eq(segments
+                            .iter()
+                            .map(|s| (s.text.trim(), s.speaker.trim(), s.start_ms, s.end_ms)))
                 {
                     return Err(Error::user(
                         "Este rascunho já foi salvo. Confira a conversa no histórico.",
@@ -169,6 +179,8 @@ impl App {
                 }
             } else {
                 store::create_with_id(&tx, id.clone(), title, "import", segments, demo)?;
+                crate::care::set_patient(&tx, &id, patient)?;
+                crate::care::save_moments(&tx, &id, moments)?;
             }
             tx.commit()?;
             return Ok(json!({"conversation_id":id}));
@@ -520,6 +532,21 @@ mod tests {
         assert_eq!(workspace["segments"].as_array().unwrap().len(), 1);
         assert_eq!(workspace["segments"][0]["text"], "Um dois");
         assert_eq!(workspace["capture_state"], "finished");
+        let audio_id = store::id();
+        let review = json!({"version":1,"kind":"audio_review","draft_id":audio_id,"title":"Fictícia","patient":"P-007","moments":[42,2050,2500],"segments":[{"text":"Um","start_ms":0,"end_ms":2000},{"text":"Dois","start_ms":2500,"end_ms":3000}]});
+        capture(&headers, review.clone()).unwrap();
+        capture(&headers, review.clone()).unwrap();
+        let mut conflict = review;
+        conflict["patient"] = "P-008".into();
+        assert!(capture(&headers, conflict).is_err());
+        let detail = app.call(json!({"op":"get","id":audio_id})).await.unwrap();
+        assert_eq!(detail["segments"][0]["marked"], true);
+        assert_eq!(detail["segments"][1]["marked"], true);
+        let care = app
+            .call(json!({"op":"session_care","id":audio_id}))
+            .await
+            .unwrap();
+        assert_eq!(care["moments"], json!([42, 2050, 2500]));
         app.call(json!({"op":"revoke_pairing"})).await.unwrap();
         assert!(capture(&headers, json!({"version":1,"kind":"hello"})).is_err());
     }

@@ -1,6 +1,7 @@
 mod ai;
 mod backup;
 pub mod capture;
+mod care;
 mod compare;
 mod maps;
 mod model;
@@ -234,7 +235,37 @@ impl App {
             }
             Command::List { query } => value(store::list(session.db()?, &query)?),
             Command::Get { id } => value(store::workspace(session.db()?, &id)?),
+            Command::PatientHistory { patient } => value(care::history(session.db()?, &patient)?),
+            Command::EditFollowup { id, task_id, text } => value(care::update_task(
+                session.db()?,
+                &id,
+                &task_id,
+                None,
+                Some(&text),
+            )?),
+            Command::Patients => value(care::patients(session.db()?)?),
+            Command::SessionCare { id } => care::session(session.db()?, &id),
+            Command::SetPatient { id, patient } => {
+                value(care::set_patient(session.db()?, &id, &patient)?)
+            }
+            Command::AddFollowup { id, text } => value(care::add_task(session.db()?, &id, &text)?),
+            Command::CheckFollowup { id, task_id, done } => value(care::update_task(
+                session.db()?,
+                &id,
+                &task_id,
+                Some(done),
+                None,
+            )?),
+            Command::SaveTerm { heard, preferred } => {
+                value(care::save_term(session.db()?, &heard, &preferred)?)
+            }
+            Command::DeleteTerm { heard } => value(
+                session
+                    .db()?
+                    .execute("DELETE FROM glossary WHERE heard=?", [heard])?,
+            ),
             Command::Create {
+                patient,
                 title,
                 origin,
                 segments,
@@ -245,6 +276,7 @@ impl App {
                 let demo = session.demo;
                 let tx = session.db_mut()?.transaction()?;
                 let id = store::create(&tx, &title, &origin, &segments, demo)?;
+                care::set_patient(&tx, &id, &patient)?;
                 tx.commit()?;
                 value(id)
             }

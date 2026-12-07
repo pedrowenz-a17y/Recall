@@ -6,6 +6,11 @@ class RecallCapture extends AudioWorkletProcessor {
     this.used = 0
     this.stopped = false
     this.port.onmessage = ({ data }) => {
+      if (data === 'mark' && !this.stopped) {
+        if (this.used) this.send()
+        this.port.postMessage('marked')
+        return
+      }
       if (data !== 'stop') return
       this.stopped = true
       if (this.used) this.send()

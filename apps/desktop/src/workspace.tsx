@@ -1,23 +1,24 @@
 import {
   Archive, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUp, BookOpen, Check, ChevronRight, Clock3,
   FileText, History, List, LoaderCircle, MessageSquare, MoreHorizontal, PanelRight,
-  Network, Pencil, Pin, Plus, Search, Settings2, Sparkles, Star, StickyNote, Trash2, X,
+  ClipboardCheck, Network, Pencil, Pin, Plus, Search, Settings2, Sparkles, Star, StickyNote, Trash2, X,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { call, errorText } from './api'
+import { SessionPanel } from './session'
 import { MindMap } from './map'
 import type { Conversation, Revision, Segment, Skill, Source, Summary, Tab, Workspace } from './types'
 import { dateLabel, Mark, Modal, originName, timestamp } from './ui'
 
 const tabs = [
-  ['assistant', 'Assistente', Sparkles], ['transcript', 'Transcrição', FileText], ['summary', 'Resumo', List],
+  ['assistant', 'Assistente', Sparkles], ['closing', 'Encerramento', ClipboardCheck], ['transcript', 'Transcrição', FileText], ['summary', 'Resumo', List],
   ['map', 'Mapa mental', Network], ['timeline', 'Linha do tempo', Clock3], ['notes', 'Anotações', StickyNote],
 ] as const
 const summaryLabels: Record<string, string> = { breve: 'Resumido', detalhado: 'Detalhado', decisoes: 'Decisões e tarefas' }
 const captureLabels = { active: 'Capturando', paused: 'Captura pausada', finished: 'Captura finalizada', gap: 'Captura com lacunas' }
 type Props = {
   id: string; model: string; skills: Skill[]; segmentLink?: string; skillLink?: { tab: Tab; skill: string }; revision: number; onSettings: () => void; onBack: () => void
-  onChanged: () => void; onEdit: () => void; onDelete: () => void; onNotice: (text: string) => void
+  onOpen: (id: string) => void; onChanged: () => void; onEdit: () => void; onDelete: () => void; onNotice: (text: string) => void
 }
 
 export function ConversationWorkspace(props: Props) {
@@ -117,13 +118,24 @@ export function ConversationWorkspace(props: Props) {
   const segmentLabel = (segment: Segment) => segment.start_ms == null
     ? `Trecho ${record.segments.findIndex(item => item.id === segment.id) + 1}` : timestamp(segment.start_ms)
 
+  const notesForm = <form className="stack" onSubmit={async event => {
+            event.preventDefault(); setError(''); setSavingNotes(true)
+            try { await call('notes', { id, text: notesDraft ?? record.notes }); reload(); onNotice('Anotações salvas.') }
+            catch (error) { setError(errorText(error)) }
+            finally { setSavingNotes(false) }
+          }}><textarea className="notes-field" rows={tab === 'closing' ? 4 : 12} maxLength={48_000} aria-label="Anotações" placeholder="Escreva suas anotações…"
+            value={notesDraft ?? record.notes} onChange={event => setNotesDraft(event.target.value)} />
+            <div className="dialog-actions"><button className="button primary" disabled={savingNotes || notesDraft === undefined || notesDraft === record.notes}><Check size={16} /> Salvar anotações</button></div>
+          </form>
+
   return <div className="workspace">
     <div className="conversation-head">
       <div className="conversation-top">
         <button className="icon-button back-button" aria-label="Voltar ao início" title="Voltar ao início" onClick={onBack}><ArrowLeft size={19} /></button>
         <div className="conversation-heading"><h1>{conversation.title}</h1>
           <div className="conversation-meta"><span>{dateLabel(conversation.created_at)}</span><i /><span>{originName[conversation.origin]}</span><i />
-            <span>{record.segments.length} trechos</span>{participants.length > 0 && <><i /><span>{participants.length} participantes</span></>}
+            <span>{record.segments.length} {record.segments.length === 1 ? 'trecho' : 'trechos'}</span>{participants.length > 0 && <><i /><span>{participants.length} {participants.length === 1 ? 'participante' : 'participantes'}</span></>}
+            {conversation.patient && <button className="patient-chip" onClick={() => setTab('closing')} title="Abrir encerramento e histórico">{conversation.patient}{record.pending_followups > 0 && (' · ' + record.pending_followups + (record.pending_followups === 1 ? ' pendência' : ' pendências'))}</button>}
             {conversation.demo && <span className="quiet-pill">Dados fictícios</span>}
             {record.capture_state && <span className="quiet-pill">{captureLabels[record.capture_state]}</span>}
           </div>
@@ -247,17 +259,11 @@ export function ConversationWorkspace(props: Props) {
             </button></li>)}</ol>
           {!record.segments.length && <div className="panel-empty"><Clock3 size={25} /><p>Adicione trechos para preencher a linha do tempo.</p></div>}
         </div>}
+        {tab === 'closing' && <SessionPanel record={record} notes={notesForm} onOpen={props.onOpen} onChanged={reload}
+          onJump={segment => { setFilter(''); setOnlyMarked(false); setSelected(segment); setTab('transcript') }} />}
         {tab === 'notes' && <div className="text-panel">
           <div className="panel-title"><div><h2>Anotações</h2><p>Registre observações sobre esta conversa.</p></div></div>
-          <form className="stack" onSubmit={async event => {
-            event.preventDefault(); setError(''); setSavingNotes(true)
-            try { await call('notes', { id, text: notesDraft ?? record.notes }); reload(); onNotice('Anotações salvas.') }
-            catch (error) { setError(errorText(error)) }
-            finally { setSavingNotes(false) }
-          }}><textarea className="notes-field" rows={12} maxLength={48_000} aria-label="Anotações" placeholder="Escreva suas anotações…"
-            value={notesDraft ?? record.notes} onChange={event => setNotesDraft(event.target.value)} />
-            <div className="dialog-actions"><button className="button primary" disabled={savingNotes || notesDraft === undefined || notesDraft === record.notes}><Check size={16} /> Salvar anotações</button></div>
-          </form>
+          {notesForm}
         </div>}
       </section>
       {inspector && <aside className="inspector" aria-label="Contexto da conversa">

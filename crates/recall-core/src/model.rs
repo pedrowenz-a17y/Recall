@@ -12,6 +12,7 @@ pub struct Conversation {
     pub demo: bool,
     pub folder: String,
     pub tags: Vec<String>,
+    pub patient: String,
     pub segment_count: i64,
 }
 
@@ -66,6 +67,7 @@ pub struct Summary {
 
 #[derive(Serialize)]
 pub struct Workspace {
+    pub pending_followups: i64,
     pub conversation: Conversation,
     pub segments: Vec<Segment>,
     pub notes: String,
@@ -105,7 +107,41 @@ pub enum Command {
     Get {
         id: String,
     },
+    Patients,
+    PatientHistory {
+        patient: String,
+    },
+    EditFollowup {
+        id: String,
+        task_id: String,
+        text: String,
+    },
+    SessionCare {
+        id: String,
+    },
+    SetPatient {
+        id: String,
+        patient: String,
+    },
+    AddFollowup {
+        id: String,
+        text: String,
+    },
+    CheckFollowup {
+        id: String,
+        task_id: String,
+        done: bool,
+    },
+    SaveTerm {
+        heard: String,
+        preferred: String,
+    },
+    DeleteTerm {
+        heard: String,
+    },
     Create {
+        #[serde(default)]
+        patient: String,
         title: String,
         origin: String,
         #[serde(default)]

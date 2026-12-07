@@ -61,10 +61,15 @@ fn verify(path: &Path, password: &str) -> Result<()> {
         .pragma_query_value(None, "integrity_check", |row| row.get::<_, String>(0))
         .map_err(|_| Error::user("Senha do backup incorreta ou arquivo corrompido."))?;
     let version = db.pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))?;
-    let reference = store::initialize(Connection::open_in_memory()?, &store::id())?;
-    let expected_version =
-        reference.pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))?;
-    if integrity != "ok" || version != expected_version || schema(&db)? != schema(&reference)? {
+    let migrations = usize::try_from(version)
+        .ok()
+        .filter(|v| (1..=store::MIGRATIONS.len()).contains(v))
+        .ok_or_else(|| Error::user("Versão de backup incompatível."))?;
+    let reference = Connection::open_in_memory()?;
+    for sql in &store::MIGRATIONS[..migrations] {
+        reference.execute_batch(sql)?;
+    }
+    if integrity != "ok" || schema(&db)? != schema(&reference)? {
         return Err(Error::user(
             "Backup não corresponde à versão atual do Recall.",
         ));
@@ -90,6 +95,28 @@ mod tests {
     use super::*;
     use crate::App;
     use serde_json::json;
+
+    #[test]
+    fn restores_an_older_vault_and_migrates_it_on_open() {
+        let temp = tempfile::tempdir().unwrap();
+        let old = temp.path().join("old.sqlite");
+        let new = temp.path().join("restored.sqlite");
+        let db = Connection::open(&old).unwrap();
+        let password = "senha-ficticia-original";
+        db.pragma_update(None, "key", password).unwrap();
+        for sql in &store::MIGRATIONS[..5] {
+            db.execute_batch(sql).unwrap();
+        }
+        let id = store::create(&db, "Sessão anterior", "empty", &[], false).unwrap();
+        drop(db);
+        restore(&new, password, &STANDARD.encode(fs::read(old).unwrap())).unwrap();
+        let upgraded = store::connect(&new, password, false).unwrap();
+        assert_eq!(store::get_conversation(&upgraded, &id).unwrap().patient, "");
+        assert_eq!(
+            crate::care::session(&upgraded, &id).unwrap()["tasks"],
+            json!([])
+        );
+    }
 
     #[tokio::test(flavor = "multi_thread")]
     async fn encrypted_backup_restores_to_a_new_path_only() {

@@ -5,9 +5,11 @@
 <h1>Transcrição de áudio</h1>
 <p>Abra a chamada do Meet ou do Click Life em outra aba do Chrome. Ao iniciar, selecione essa aba, compartilhe o áudio e permita o microfone. O Whisper processa a fala neste computador.</p>
 <section><label class="consent"><input id="consent" type="checkbox"> Informei os participantes e obtive autorização para transcrever.</label>
-<div class="actions"><button id="start" disabled>Iniciar transcrição</button><button id="stop" hidden>Pausar e revisar</button></div>
+<div class="actions"><button id="start" disabled>Iniciar transcrição</button><button id="mark" class="mark" hidden>Marcar momento</button><button id="stop" hidden>Pausar e revisar</button></div>
 <p id="state" role="status">Verificando o Whisper local…</p><p id="error" role="alert"></p></section>
 <section><label for="title">Título da conversa</label><input id="title" maxlength="120" value="Conversa transcrita">
-<label for="draft">Transcrição para revisão</label><textarea id="draft" rows="9" placeholder="Os trechos de fala aparecerão aqui."></textarea>
+<label for="patient">Código ou apelido do paciente (opcional)</label><input id="patient" maxlength="80" autocomplete="off" placeholder="Ex. P-014">
+<h2>Revisão da sessão</h2><p id="empty">Os trechos de fala aparecerão aqui durante a captura.</p>
+<ul id="markers" aria-label="Momentos marcados" aria-live="polite"></ul><div id="draft"></div>
 <button id="save" disabled>Salvar texto no cofre</button></section>
 </main><script type="module" src="audio.js"></script></body></html>

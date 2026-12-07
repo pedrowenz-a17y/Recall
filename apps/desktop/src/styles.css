@@ -335,3 +335,35 @@ input::placeholder,textarea::placeholder { color:var(--muted); opacity:1; }
 
 .review-scope { display:flex; align-items:center; gap:8px; flex-wrap:wrap; color:var(--muted); margin:3px 0 10px; }
 .review-scope select { width:auto; max-width:100%; color:var(--ink); }
+
+.patient-chip { background:var(--soft); color:var(--green-deep); border:1px solid var(--border); border-radius:20px; padding:2px 9px; font-size:12px; }
+.session-page { max-width:900px; padding:24px clamp(12px,3vw,38px) 48px; margin:auto; display:grid; gap:13px; }
+.session-cover { background:var(--hero); color:var(--green-deep); border:1px solid var(--border); border-radius:18px; padding:clamp(18px,3vw,30px); display:flex; align-items:center; justify-content:space-between; gap:12px; overflow:hidden; }
+.session-cover h2 { font:400 clamp(28px,3.1vw,42px)/1.1 'DM Serif Text',Georgia,serif; letter-spacing:-.035em; margin:10px 0 6px; }
+.session-cover p,.session-card p { margin:6px 0 12px; line-height:1.55; }
+.session-date,.session-card h3,.session-disclosure summary,.session-inline,.excerpt-link,.session-history button,.glossary-terms li { display:flex; align-items:center; gap:9px; }
+.session-date { font-size:12px; color:var(--muted); }
+.session-emblem { display:grid; place-items:center; width:70px; height:75px; flex:none; border:1px solid var(--green); border-radius:36px 36px 14px 14px; transform:rotate(6deg); }
+.session-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:clamp(14px,2vw,22px); min-width:0; overflow-wrap:anywhere; }
+.session-card h3,.session-disclosure summary { color:var(--ink); font-size:16px; line-height:1.4; font-weight:650; margin:0 0 14px; }
+.session-card h3 > svg,.session-disclosure summary > svg { width:19px; height:19px; color:var(--green); flex:none; }
+.session-count { margin-left:auto; background:var(--soft); border-radius:18px; color:var(--green-deep); padding:3px 8px; font-size:11px; font-weight:600; white-space:nowrap; }
+.session-inline { align-items:stretch; }.session-inline input,.glossary-form > * { min-width:0; }
+.session-tasks,.moment-list,.session-history,.glossary-terms { list-style:none; margin:0; padding:0; }
+.session-tasks li { margin-bottom:10px; }.session-tasks label { display:flex; gap:9px; align-items:baseline; }.session-tasks input[type=checkbox] { width:16px; flex:none; accent-color:var(--green); }
+.session-tasks small { margin-left:29px; color:var(--muted); }.task-done { color:var(--muted); text-decoration:line-through; }
+.moment-list li,.session-history li { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:baseline; gap:12px; padding:9px 0; border-top:1px solid var(--border); }
+.session-time,.session-history time { color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
+.excerpt-link,.session-history button { padding:0; justify-content:space-between; text-align:left; color:var(--green-deep); background:none; border:0; font:inherit; }
+.excerpt-link svg,.session-history button svg { flex:none; }.excerpt-link:hover,.session-history button:hover { text-decoration:underline; }
+.session-disclosure summary { cursor:pointer; margin:0; list-style:none; }.session-disclosure summary::-webkit-details-marker { display:none; }
+.session-disclosure summary > svg:last-child { margin-left:auto; width:16px; }.session-disclosure .session-count + svg:last-child { margin-left:0; }
+.session-disclosure[open] summary { margin-bottom:16px; }.session-disclosure[open] summary > svg:last-child { transform:rotate(180deg); }
+.session-disclosure .stack .button { justify-self:start; }.session-history { margin-top:16px; }
+.glossary-form { grid-template-columns:1fr 1fr; }.glossary-terms li { flex-wrap:wrap; border-top:1px solid var(--border); padding:5px 0; }.glossary-terms { margin-top:12px; }.glossary-terms button { margin-left:auto; }
+.glossary-review { background:var(--bg); margin-top:10px; padding:14px; border-radius:10px; }.glossary-review h4 { margin:0 0 6px; }.session-card .notes-field { min-height:100px; }
+@media (max-width:540px) { .session-cover { gap:4px; }.session-emblem { width:48px;height:56px; }.session-emblem svg { width:29px; }.session-page { padding-top:14px; }.glossary-form { grid-template-columns:1fr; } }
+.task-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.session-inline { flex-wrap:wrap; }
+.session-inline input { flex:1 1 130px; width:auto; }
+.session-inline .button { flex:none; white-space:nowrap; }

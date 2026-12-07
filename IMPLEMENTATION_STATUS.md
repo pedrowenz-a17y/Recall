@@ -2,7 +2,13 @@
 
 ## Visão geral
 
-O Recall AI tem um fluxo utilizável de criação, importação, edição, consulta e reabertura de conversas. A interface em português usa React, TypeScript, Vite e React Flow. O núcleo Rust atende tanto a interface de desenvolvimento quanto a aplicação Tauri 2. O armazenamento usa SQLCipher com cinco migrações.
+O Recall AI tem um fluxo utilizável de criação, importação, edição, consulta e reabertura de conversas. A interface em português usa React, TypeScript, Vite e React Flow. O núcleo Rust atende tanto a interface de desenvolvimento quanto a aplicação Tauri 2. O armazenamento usa SQLCipher com seis migrações.
+
+## Acompanhamento das sessões · 0.4.0
+
+O cofre associa as conversas a um código opcional de paciente. A aba Encerramento reúne marcas, anotações e pendências que podem ser reabertas em outra sessão do mesmo paciente. O glossário pessoal sugere grafias no texto revisado e registra a confirmação no histórico do trecho.
+
+Os testes do núcleo verificaram o isolamento entre pacientes, marcas em blocos de fala e em silêncio, reenvio do mesmo rascunho e restauração de um backup da versão anterior. No teste de áudio do Chromium, uma marca feita com resposta do Whisper atrasada abriu o segundo bloco de fala. A captura foi exercitada com sinais sintéticos e resposta de texto simulada. O painel foi inspecionado a 1.366 e 390 pixels. A validação de ponta a ponta em chamadas reais do Meet e do Click Life segue pendente.
 
 ## Revisão assistida e leitura · 0.3.1
 

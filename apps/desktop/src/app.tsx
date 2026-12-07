@@ -2,10 +2,11 @@ import { SoundPrint } from './sound-print'
 import {
   ArrowDownToLine, ArrowLeft, ArrowRight, AudioLines, ChevronRight, CircleHelp, Command,
   Database, FileText, Folder, GitCompareArrows, HardDrive, House, LockKeyhole, MessageSquare, PanelLeft,
-  Pin, Plus, Search, Settings2, ShieldCheck, Sparkles, Video,
+  BookOpen, Pin, Plus, Search, Settings2, ShieldCheck, Sparkles, Video,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { call, errorText, openAudioPanel } from './api'
+import { PatientHistory } from './session'
 import { ComparisonDialog } from './comparison'
 import { BackupDialog, ConversationDialog, CreateDialog, SettingsDialog, VaultDialog, type Theme } from './dialogs'
 import { dateLabel, Mark, Modal, originName } from './ui'
@@ -13,7 +14,7 @@ import { ConversationWorkspace } from './workspace'
 import { SkillLibrary } from './skills'
 import type { Conversation, Settings, Skill, Status, Tab } from './types'
 
-type Dialog = 'vault' | 'manual' | 'import' | 'settings' | 'models' | 'meet' | 'edit' | 'delete' | 'help' | 'backup' | 'restore' | 'skills' | 'compare'
+type Dialog = 'vault' | 'manual' | 'import' | 'settings' | 'models' | 'meet' | 'edit' | 'delete' | 'help' | 'backup' | 'restore' | 'skills' | 'compare' | 'patients'
 type Pending = 'manual' | 'import' | 'meet'
 const initialStatus: Status = { exists: false, unlocked: false, demo: false }
 
@@ -162,6 +163,7 @@ export function App() {
         <button className={`nav-item ${!id && filter === 'active' && !query ? 'selected' : ''}`} onClick={home}><House size={17} /><span>Início</span></button>
         {status.demo && <p className="demo-sidebar">DADOS FICTÍCIOS</p>}
         {status.unlocked && <>
+          <button className="nav-item" onClick={() => setDialog('patients')}><BookOpen size={17}/><span>Histórico por paciente</span></button>
           {pinned.length > 0 && <section className="nav-group"><h2>Fixadas</h2>{pinned.map(c => <button className={`nav-item ${id === c.id ? 'selected' : ''}`}
             key={c.id} title={c.title} onClick={() => openConversation(c.id)}><Pin size={15} /><span>{c.title}</span></button>)}</section>}
           <section className="nav-group"><h2>{query ? 'Resultados' : filter === 'archive' ? 'Arquivadas' : filter === 'active' ? 'Conversas' : filter}</h2>
@@ -201,7 +203,7 @@ export function App() {
       </header>
       {error && <div className="global-error" role="alert">{error}<button className="button secondary small" onClick={() => initialized ? setError('') : void boot()}>{initialized ? 'Dispensar' : 'Tentar novamente'}</button></div>}
       {status.unlocked && id ? <ConversationWorkspace key={id} id={id}
-        onBack={home} segmentLink={segmentLink} skillLink={skillLink} skills={skills} revision={refresh} onChanged={reload} onSettings={() => setDialog('models')} model={settings?.model ?? ''}
+        onBack={home} onOpen={openConversation} segmentLink={segmentLink} skillLink={skillLink} skills={skills} revision={refresh} onChanged={reload} onSettings={() => setDialog('models')} model={settings?.model ?? ''}
         onEdit={() => setDialog('edit')} onDelete={() => setDialog('delete')} onNotice={setNotice} />
         : <div className="home">
           {query.trim() && status.unlocked ? <>
@@ -259,6 +261,7 @@ export function App() {
     {(dialog === 'backup' || dialog === 'restore') && <BackupDialog restore={dialog === 'restore'} onClose={() => setDialog(undefined)}
       onRestored={data => { setStatus(data); setDialog('vault'); setNotice('Backup restaurado. Desbloqueie o cofre para continuar.') }}
       onExported={() => { setDialog(undefined); setNotice('Backup criptografado gerado.') }} />}
+    {dialog === 'patients' && <PatientHistory onClose={() => setDialog(undefined)} onOpen={session => { setDialog(undefined); openConversation(session); setSkillLink({ tab: 'closing', skill: '' }) }}/>}
     {dialog === 'compare' && <ComparisonDialog conversations={conversations} model={settings?.model ?? ''} onClose={() => setDialog(undefined)}
       onSource={(conversation, segment) => { openConversation(conversation); setSegmentLink(segment); setDialog(undefined) }} />}
     {dialog === 'skills' && <SkillLibrary skills={skills} onClose={() => setDialog(undefined)} onChanged={reload}
@@ -284,7 +287,7 @@ export function App() {
 function ConversationRow({ conversation, onOpen }: { conversation: Conversation; onOpen: () => void }) {
   return <button className="recent-row" onClick={onOpen}>
     <span className="recent-icon"><MessageSquare size={18} /></span>
-    <span className="recent-name"><strong>{conversation.title}</strong><small>{originName[conversation.origin]} · {conversation.segment_count} trechos</small></span>
+    <span className="recent-name"><strong>{conversation.title}</strong><small>{conversation.patient && conversation.patient + ' · '}{originName[conversation.origin]} · {conversation.segment_count} {conversation.segment_count === 1 ? 'trecho' : 'trechos'}</small></span>
     <span className="recent-date">{dateLabel(conversation.created_at)}</span><ChevronRight size={17} />
   </button>
 }

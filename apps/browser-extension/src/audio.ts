@@ -2,7 +2,14 @@
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const consent = element<HTMLInputElement>('consent')
 const title = element<HTMLInputElement>('title')
-const draft = element<HTMLTextAreaElement>('draft')
+const draft = element('draft')
+const patient = element<HTMLInputElement>('patient')
+const mark = element<HTMLButtonElement>('mark')
+const markers = element('markers')
+const empty = element('empty')
+const moments: number[] = []
+const chunks: { start_ms: number; end_ms: number; field: HTMLTextAreaElement }[] = []
+let frames = 0
 const start = element<HTMLButtonElement>('start')
 const stop = element<HTMLButtonElement>('stop')
 const save = element<HTMLButtonElement>('save')
@@ -30,8 +37,12 @@ function render() {
   stop.disabled = stopping
   stop.hidden = !recording
   consent.disabled = busy || recording || pending > 0
-  draft.readOnly = recording || busy || pending > 0
-  save.disabled = draft.readOnly || !title.value.trim() || !draft.value.trim() || !ready
+  mark.hidden = !recording
+  mark.disabled = stopping || moments.length >= 1000
+  const locked = recording || busy || pending > 0
+  for (const chunk of chunks) chunk.field.readOnly = locked
+  patient.disabled = title.disabled = busy
+  save.disabled = locked || !title.value.trim() || !chunks.some(c => c.field.value.trim()) || !ready
 }
 
 async function request(path: string, body: BodyInit, contentType: string) {
@@ -59,22 +70,58 @@ function release() {
   streams = []
   if (context) { void context.close(); context = undefined }
 }
+function clock(ms: number) {
+  const sec = Math.floor(ms / 1000)
+  return Math.floor(sec / 60).toString().padStart(2, '0') + ':' + (sec % 60).toString().padStart(2, '0')
+}
+function showMarkers() {
+  markers.replaceChildren()
+  for (const ms of moments) {
+    const chunk = chunks.find(c => c.start_ms <= ms && ms < c.end_ms && c.field.value.trim())
+    const entry = document.createElement('li')
+    if (chunk) {
+      const link = document.createElement('button')
+      link.type = 'button'
+      link.textContent = clock(ms) + ' · Ver trecho'
+      link.onclick = () => chunk.field.focus()
+      entry.append(link)
+    } else {
+      entry.textContent = clock(ms) + (recording || pending ? ' · Aguardando trecho' : ' · Sem fala transcrita')
+    }
+    markers.append(entry)
+  }
+}
+function appendChunk(text: string, start_ms: number, end_ms: number) {
+  const label = document.createElement('label')
+  label.textContent = clock(start_ms) + ' – ' + clock(end_ms)
+  const field = document.createElement('textarea')
+  field.rows = 2
+  field.setAttribute('aria-label', 'Revisar trecho ' + (chunks.length + 1))
+  field.value = text
+  field.oninput = () => { render(); showMarkers() }
+  chunks.push({ start_ms, end_ms, field })
+  label.append(field)
+  draft.append(label)
+  empty.hidden = true
+}
 function flush() {
   if (!used) return
   const pcm = samples.slice(0, used)
+  const startMs = Math.floor((frames - used) / 16)
+  const endMs = Math.floor(frames / 16)
   used = 0
   quietFrames = 0
   if (!pcm.some(value => Math.abs(value) > 32)) return
   pending++
   sequence = sequence.then(async () => {
     const { text } = await request('', pcm.buffer, 'application/octet-stream')
-    if (typeof text === 'string' && text.trim()) draft.value += (draft.value ? '\n\n' : '') + text.trim()
+    if (typeof text === 'string' && text.trim()) appendChunk(text.trim(), startMs, endMs)
   }).catch(reason => {
     release()
     used = 0
     explain(reason)
     state.textContent = 'Captura interrompida. Um trecho pode estar ausente.'
-  }).finally(() => { pending--; render() })
+  }).finally(() => { pending--; render(); showMarkers() })
 }
 function pause() {
   if (!recording || stopping || !processor) return
@@ -87,6 +134,7 @@ function finishPause() {
   release()
   flush()
   state.textContent = 'Captura pausada. Revise o texto assim que os últimos trechos aparecerem.'
+  showMarkers()
   start.textContent = 'Retomar captura'
   render()
 }
@@ -122,9 +170,17 @@ start.onclick = async () => {
     }
     processor.connect(context.destination)
     recording = true
-    processor.port.onmessage = ({ data: frame }: MessageEvent<Float32Array | 'stopped'>) => {
+    processor.port.onmessage = ({ data: frame }: MessageEvent<Float32Array | 'stopped' | 'marked'>) => {
       if (frame === 'stopped') { finishPause(); return }
+      if (frame === 'marked') {
+        const ms = Math.floor(frames / 16)
+        if (moments.length < 1000 && moments.at(-1) !== ms) moments.push(ms)
+        showMarkers()
+        render()
+        return
+      }
       for (const value of frame) {
+        frames++
         // Reserve headroom for the two mixed tracks to avoid hard clipping.
         const mono = value * 0.5
         quietFrames = Math.abs(mono) < 0.004 ? quietFrames + 1 : 0
@@ -145,15 +201,24 @@ start.onclick = async () => {
   } finally { busy = false; render() }
 }
 stop.onclick = pause
-consent.onchange = title.oninput = draft.oninput = render
+mark.onclick = () => { if (recording && !mark.disabled) processor?.port.postMessage('mark') }
+consent.onchange = title.oninput = render
 save.onclick = async () => {
   if (save.disabled) return
   busy = true
   render()
   try {
-    const segments = draft.value.split(/\n+/).filter(line => line.trim()).map(text => ({ text }))
-    await request('/review', JSON.stringify({ version: 1, kind: 'audio_review', draft_id: draftId, title: title.value.trim(), segments }), 'application/json')
-    draft.value = ''
+    const segments = chunks.filter(c => c.field.value.trim()).map(c => ({
+      text: c.field.value.trim(), start_ms: c.start_ms, end_ms: c.end_ms,
+    }))
+    await request('/review', JSON.stringify({ version: 1, kind: 'audio_review', draft_id: draftId, title: title.value.trim(), patient: patient.value.trim(), moments, segments }), 'application/json')
+    draft.replaceChildren()
+    chunks.length = moments.length = 0
+    frames = 0
+    patient.value = ''
+    title.value = 'Conversa transcrita'
+    empty.hidden = false
+    showMarkers()
     draftId = crypto.randomUUID()
     error.textContent = ''
     state.textContent = 'Conversa salva. Abra o histórico no Recall.'

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- Histórico de sessões por código ou apelido e pendências que podem ser retomadas no próximo encontro.
+- Marcação de momentos ao vivo e revisão dos trechos com os horários da captura.
+- Aba Encerramento com anotações, trechos marcados e próximos passos.
+- Glossário pessoal com sugestões por trecho, confirmação manual e histórico de revisões.
+
 ## 0.3.1
 
 - Tela inicial e leitura de transcrições redesenhadas.
