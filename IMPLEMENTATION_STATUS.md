@@ -10,6 +10,8 @@ O cofre associa as conversas a um código opcional de paciente. A aba Encerramen
 
 Os testes do núcleo verificaram o isolamento entre pacientes, marcas em blocos de fala e em silêncio, reenvio do mesmo rascunho e restauração de um backup da versão anterior. No teste de áudio do Chromium, uma marca feita com resposta do Whisper atrasada abriu o segundo bloco de fala. A captura foi exercitada com sinais sintéticos e resposta de texto simulada. O painel foi inspecionado a 1.366 e 390 pixels. A validação de ponta a ponta em chamadas reais do Meet e do Click Life segue pendente.
 
+O instalador 0.4.0 foi exercitado em Windows x64 com a extensão empacotada e o modelo Small Q5_1. O runner confirmou os testes de sessão, a migração de backup e a transcrição de voz sintética pelo Whisper instalado. [Verificação no Windows](https://github.com/pedrowenz-a17y/Recall/actions/runs/47721185852)
+
 ## Revisão assistida e leitura · 0.3.1
 
 A biblioteca inclui a skill Revisão de transcrição. O assistente pode usar um trecho escolhido pelo identificador dentro da conversa aberta. Um teste com o protocolo do Ollama simulado confirmou a referência e a recusa de um trecho inexistente. A qualidade das sugestões depende do modelo instalado. A tela inicial foi inspecionada em 1366 px e conferida em 390 px.
@@ -50,9 +52,9 @@ O Whisper 1.9.2 abre o dispositivo CON no Windows com a opção de exportar text
 | --- | --- |
 | `cargo fmt --all -- --check` | Formatação verificada. |
 | `cargo clippy --all-targets --locked -- -D warnings` | Núcleo Rust e servidor de desenvolvimento verificados. |
-| `cargo test --locked -p recall-core` | 9 testes aprovados, incluindo SQLCipher, restauração, versões, escopo, protocolo de IA e as cinco Skills nativas. |
-| `npm test` | 3 testes aprovados. |
-| `RECALL_CHROMIUM=/usr/bin/chromium npm run check:browser` | 7 testes aprovados, incluindo o fluxo de áudio com mídia sintética, a orientação de pareamento e a recuperação da conexão com Ollama com respostas simuladas. O teste ponta a ponta da extensão ficou de fora por política do navegador gerenciado. |
+| `cargo test --locked -p recall-core` | 11 testes aprovados, incluindo restauração de um cofre anterior, escopo das pendências, marcas ao vivo e Skills nativas. O teste do motor Whisper requer o pacote Windows. |
+| `npm test` | 4 testes aprovados, incluindo correspondências literais do glossário. |
+| `RECALL_CHROMIUM=/usr/bin/chromium npm run check:browser` | 8 testes aprovados, incluindo a revisão de grafias, o histórico por paciente e a marcação com transcrição atrasada. Na execução opcional com carregamento da extensão, o navegador gerenciado bloqueou o registro do service worker. |
 | `npm run build` | Interface compilada para `apps/desktop/dist`. |
 | `npm run extension:build` | Extensão MV3 compilada para `apps/browser-extension/dist`. |
 | `cargo build --locked -p recall-desktop --features tauri/custom-protocol` | Binário de desenvolvimento Linux x86_64 criado em `target/debug/recall-desktop`. |
