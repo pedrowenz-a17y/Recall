@@ -8,6 +8,8 @@ O Recall AI tem um fluxo utilizável de criação, importação, edição, consu
 
 O app gera um código de oito dígitos por dois minutos. A extensão o troca uma única vez pela credencial da sessão. A ponte verifica host e origem, limita cada convite a cinco tentativas e invalida o convite ao bloquear o cofre ou revogar a conexão. O teste do núcleo cobriu expiração, limite de tentativas, reuso e bloqueio. O teste da interface confirmou o indicador de conexão e a desconexão. O painel de conexão em 390 px e a página inicial em 1.366 px foram inspecionados.
 
+O runner Windows instalou o pacote, executou o Whisper e carregou a extensão no Chromium. A extensão validou o PIN, iniciou a captura autorizada em uma página fictícia do Meet e persistiu a legenda no cofre local. [Teste do instalador e do pareamento](https://github.com/pedrowenz-a17y/Recall/actions/runs/47890647225)
+
 ## Clientes particulares · 0.4.1
 
 O cadastro usa o código da sessão para associar atendimentos anteriores. O nome ou apelido e os contatos opcionais ficam no cofre. O teste do núcleo confirmou o cadastro antes da primeira sessão, a preservação do histórico, a recusa de códigos duplicados e a proteção contra edições desatualizadas.
