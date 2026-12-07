@@ -45,11 +45,11 @@ export function VaultDialog({ status, onClose, onOpened, onRestore }: { status?:
   </Modal>
 }
 
-export function CreateDialog({ initial, onClose, onCreate }: {
-  initial: 'manual' | 'empty' | 'import'; onClose: () => void; onCreate: (id: string) => void
+export function CreateDialog({ initial, initialPatient, onClose, onCreate }: {
+  initialPatient: string; initial: 'manual' | 'empty' | 'import'; onClose: () => void; onCreate: (id: string) => void
 }) {
   const [origin, setOrigin] = useState(initial)
-  const [patient, setPatient] = useState('')
+  const [patient, setPatient] = useState(initialPatient)
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
   const [segments, setSegments] = useState<SegmentInput[]>([])

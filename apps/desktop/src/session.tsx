@@ -134,17 +134,17 @@ export function SessionPanel({ record, notes, onChanged, onJump, onOpen }: Props
   </div>
 }
 
-export function PatientHistory({ onClose, onOpen }: { onClose: () => void; onOpen: (id: string) => void }) {
+export function PatientHistory({ initialCode, onClose, onOpen }: { initialCode: string; onClose: () => void; onOpen: (id: string) => void }) {
   const [codes, setCodes] = useState<string[]>()
   const [code, setCode] = useState('')
   const [sessions, setSessions] = useState<Care['history']>()
   const [error, setError] = useState('')
   useEffect(() => {
     let active = true
-    call<string[]>('patients').then(list => { if (active) { setCodes(list); setCode(list[0] ?? '') } })
+    call<string[]>('patients').then(list => { if (active) { setCodes(list); setCode(list.includes(initialCode) ? initialCode : list[0] ?? '') } })
       .catch(e => { if (active) setError(errorText(e)) })
     return () => { active = false }
-  }, [])
+  }, [initialCode])
   useEffect(() => {
     if (!code) return
     let active = true
@@ -157,6 +157,7 @@ export function PatientHistory({ onClose, onOpen }: { onClose: () => void; onOpe
     {codes?.length === 0 ? <p>Informe um código ou apelido ao criar uma sessão. Para vincular uma conversa existente, abra Encerramento e escolha Histórico do paciente.</p> :
       codes && <><label>Paciente<select value={code} onChange={e => { setError(''); setSessions(undefined); setCode(e.target.value) }}>
         {codes.map(c => <option key={c}>{c}</option>)}</select></label>
+        {sessions?.length === 0 && <p className="muted">Este cliente ainda não tem atendimentos registrados.</p>}
         <ol className="session-history">{sessions?.map(s => <li key={s.id}><time>{dateLabel(s.created_at)}</time>
           <button onClick={() => onOpen(s.id)}>{s.title}<ArrowRight size={15}/></button></li>)}</ol></>}
   </div></Modal>

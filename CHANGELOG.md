@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Cadastro local de clientes particulares com contatos opcionais, busca e acesso aos atendimentos pelo código da ficha.
+
 ## 0.4.0
 
 - Histórico de sessões por código ou apelido e pendências que podem ser retomadas no próximo encontro.

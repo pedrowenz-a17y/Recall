@@ -107,6 +107,10 @@ pub enum Command {
     Get {
         id: String,
     },
+    Clients,
+    SaveClient {
+        client: crate::care::Client,
+    },
     Patients,
     PatientHistory {
         patient: String,

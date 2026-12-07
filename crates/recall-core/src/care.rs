@@ -15,7 +15,7 @@ pub fn set_patient(db: &Connection, id: &str, patient: &str) -> Result<()> {
 }
 
 pub fn patients(db: &Connection) -> Result<Vec<String>> {
-    Ok(db.prepare("SELECT DISTINCT patient FROM conversations WHERE patient<>'' ORDER BY patient COLLATE NOCASE")?
+    Ok(db.prepare("SELECT patient FROM conversations WHERE patient<>'' UNION SELECT code AS patient FROM clients ORDER BY patient COLLATE NOCASE")?
         .query_map([], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?)
 }
 
@@ -105,9 +105,88 @@ pub fn save_term(db: &Connection, heard: &str, preferred: &str) -> Result<()> {
     Ok(())
 }
 
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Client {
+    pub code: String,
+    pub name: String,
+    pub phone: String,
+    pub email: String,
+    pub revision: i64,
+}
+
+pub fn clients(db: &Connection) -> Result<Vec<Client>> {
+    Ok(db
+        .prepare(
+            "SELECT code,name,phone,email,revision FROM clients ORDER BY name COLLATE NOCASE,code",
+        )?
+        .query_map([], |r| {
+            Ok(Client {
+                code: r.get(0)?,
+                name: r.get(1)?,
+                phone: r.get(2)?,
+                email: r.get(3)?,
+                revision: r.get(4)?,
+            })
+        })?
+        .collect::<rusqlite::Result<_>>()?)
+}
+
+pub fn save_client(db: &Connection, client: &Client) -> Result<()> {
+    let code = client.code.trim();
+    let name = client.name.trim();
+    let phone = client.phone.trim();
+    let email = client.email.trim();
+    store::validate(code, 1, 160, "Código do paciente")?;
+    store::validate(name, 1, 320, "Nome ou apelido")?;
+    store::validate(phone, 0, 64, "Telefone")?;
+    store::validate(email, 0, 254, "E-mail")?;
+    if client.revision == 0 {
+        if db.execute("INSERT INTO clients(code,name,phone,email) VALUES(?,?,?,?) ON CONFLICT(code) DO NOTHING",params![code,name,phone,email])? == 0 {
+            return Err(Error::user("Este código já possui uma ficha. Abra o cadastro existente."));
+        }
+    } else if db.execute(
+        "UPDATE clients SET name=?,phone=?,email=?,revision=revision+1 WHERE code=? AND revision=?",
+        params![name, phone, email, code, client.revision],
+    )? == 0
+    {
+        return Err(Error::user(
+            "A ficha mudou. Reabra o cadastro para editar a versão atual.",
+        ));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn client_registration_preserves_history_and_rejects_conflicts() {
+        let db = store::initialize(Connection::open_in_memory().unwrap(), "ficticio").unwrap();
+        let previous = store::create(&db, "Sessão fictícia", "empty", &[], true).unwrap();
+        set_patient(&db, &previous, "P-014").unwrap();
+        let mut form = Client {
+            code: "P-014".into(),
+            name: "Pessoa fictícia".into(),
+            email: String::new(),
+            phone: String::new(),
+            revision: 0,
+        };
+        save_client(&db, &form).unwrap();
+        assert!(save_client(&db, &form).is_err());
+        form.revision = 1;
+        form.name = "Nome atualizado".into();
+        save_client(&db, &form).unwrap();
+        assert!(save_client(&db, &form).is_err());
+        assert_eq!(clients(&db).unwrap()[0].name, form.name);
+        assert_eq!(history(&db, "P-014").unwrap()[0]["id"], previous);
+        form.code = "P-015".into();
+        form.revision = 0;
+        save_client(&db, &form).unwrap();
+        assert_eq!(patients(&db).unwrap(), vec!["P-014", "P-015"]);
+        assert!(history(&db, "P-015").unwrap().is_empty());
+    }
+
     #[test]
     fn tasks_follow_only_the_same_patient() {
         let db = store::initialize(Connection::open_in_memory().unwrap(), "ficticia").unwrap();

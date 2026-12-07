@@ -243,6 +243,8 @@ impl App {
                 None,
                 Some(&text),
             )?),
+            Command::Clients => value(care::clients(session.db()?)?),
+            Command::SaveClient { client } => value(care::save_client(session.db()?, &client)?),
             Command::Patients => value(care::patients(session.db()?)?),
             Command::SessionCare { id } => care::session(session.db()?, &id),
             Command::SetPatient { id, patient } => {

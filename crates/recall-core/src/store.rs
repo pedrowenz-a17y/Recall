@@ -49,6 +49,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/004-skills.sql"),
     include_str!("../migrations/005-comparisons.sql"),
     include_str!("../migrations/006-sessions.sql"),
+    include_str!("../migrations/007-clients.sql"),
 ];
 
 pub fn initialize(mut db: Connection, password: &str) -> Result<Connection> {

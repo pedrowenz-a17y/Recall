@@ -56,3 +56,7 @@ Durante a transcrição de áudio, use **Marcar momento** ao ouvir uma fala que 
 Em **Encerramento**, abra um momento para ler a fala na transcrição, salve suas anotações e adicione pendências para retomar. No encontro seguinte, clique no código do paciente para ver as pendências em aberto. Marque a caixa ao concluir ou desmarque para reabrir.
 
 Em **Encerramento → Glossário pessoal**, cadastre a forma que costuma aparecer na transcrição e a grafia que você usa. Confira a sugestão no contexto e escolha **Aplicar neste trecho**. A grafia fica disponível em outras sessões do mesmo cofre. O texto anterior pode ser consultado em **Transcrição → Editar trecho → Original e revisões**.
+
+### Clientes particulares
+
+No cofre aberto, escolha **Clientes particulares → Cadastrar cliente**. Preencha nome ou apelido e um código único. Telefone e e-mail são opcionais. Para reunir consultas antigas, informe o mesmo código usado nelas. A lupa localiza uma ficha por nome ou código. Na ficha, use o lápis para atualizar o contato, **Nova sessão** para começar um atendimento com o código preenchido ou **Ver histórico** para abrir uma consulta anterior.

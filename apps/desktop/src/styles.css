@@ -367,3 +367,11 @@ input::placeholder,textarea::placeholder { color:var(--muted); opacity:1; }
 .session-inline { flex-wrap:wrap; }
 .session-inline input { flex:1 1 130px; width:auto; }
 .session-inline .button { flex:none; white-space:nowrap; }
+.client-toolbar,.client-toolbar label,.client-card header,.client-card footer {display:flex; align-items:center; gap:10px}
+.client-toolbar,.client-card footer {flex-wrap:wrap}
+.client-toolbar label {flex:1 1 180px}
+.client-card {padding:16px; border-radius:14px; border:1px solid var(--border); background:var(--bg); overflow-wrap:anywhere}
+.client-card header>svg {color:var(--green)}
+.client-card header .icon-button {margin-left:auto}
+.client-card small {display:block;color:var(--muted)}
+.client-card footer {margin-top:12px}

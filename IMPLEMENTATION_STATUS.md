@@ -2,7 +2,11 @@
 
 ## Visão geral
 
-O Recall AI tem um fluxo utilizável de criação, importação, edição, consulta e reabertura de conversas. A interface em português usa React, TypeScript, Vite e React Flow. O núcleo Rust atende tanto a interface de desenvolvimento quanto a aplicação Tauri 2. O armazenamento usa SQLCipher com seis migrações.
+O Recall AI tem um fluxo utilizável de criação, importação, edição, consulta e reabertura de conversas. A interface em português usa React, TypeScript, Vite e React Flow. O núcleo Rust atende tanto a interface de desenvolvimento quanto a aplicação Tauri 2. O armazenamento usa SQLCipher com sete migrações.
+
+## Clientes particulares · 0.4.1
+
+O cadastro usa o código da sessão para associar atendimentos anteriores. O nome ou apelido e os contatos opcionais ficam no cofre. O teste do núcleo confirmou o cadastro antes da primeira sessão, a preservação do histórico, a recusa de códigos duplicados e a proteção contra edições desatualizadas.
 
 ## Acompanhamento das sessões · 0.4.0
 
@@ -52,9 +56,9 @@ O Whisper 1.9.2 abre o dispositivo CON no Windows com a opção de exportar text
 | --- | --- |
 | `cargo fmt --all -- --check` | Formatação verificada. |
 | `cargo clippy --all-targets --locked -- -D warnings` | Núcleo Rust e servidor de desenvolvimento verificados. |
-| `cargo test --locked -p recall-core` | 11 testes aprovados, incluindo restauração de um cofre anterior, escopo das pendências, marcas ao vivo e Skills nativas. O teste do motor Whisper requer o pacote Windows. |
+| `cargo test --locked -p recall-core` | 12 testes aprovados, incluindo cadastro de cliente, restauração de um cofre anterior, escopo das pendências, marcas ao vivo e Skills nativas. O teste do motor Whisper requer o pacote Windows. |
 | `npm test` | 4 testes aprovados, incluindo correspondências literais do glossário. |
-| `RECALL_CHROMIUM=/usr/bin/chromium npm run check:browser` | 8 testes aprovados, incluindo a revisão de grafias, o histórico por paciente e a marcação com transcrição atrasada. Na execução opcional com carregamento da extensão, o navegador gerenciado bloqueou o registro do service worker. |
+| `RECALL_CHROMIUM=/usr/bin/chromium npm run check:browser` | 9 testes aprovados, incluindo cadastro, edição e abertura de atendimento pela ficha, a revisão de grafias, o histórico por paciente e a marcação com transcrição atrasada. Na execução opcional com carregamento da extensão, o navegador gerenciado bloqueou o registro do service worker. |
 | `npm run build` | Interface compilada para `apps/desktop/dist`. |
 | `npm run extension:build` | Extensão MV3 compilada para `apps/browser-extension/dist`. |
 | `cargo build --locked -p recall-desktop --features tauri/custom-protocol` | Binário de desenvolvimento Linux x86_64 criado em `target/debug/recall-desktop`. |
