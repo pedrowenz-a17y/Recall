@@ -1,0 +1,1 @@
+O Recall abre na tela de entrada. Crie uma conta local com e-mail e senha ou use a senha de um cofre antigo. Para encerrar a sessão, use **Sair da conta** na barra lateral. A abertura completa dura 3,6 segundos e o painel usa o cursor padrão. O instalador x64 é distribuído sem assinatura digital.
