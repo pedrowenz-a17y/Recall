@@ -1,0 +1,114 @@
+name: Validar interface e instalador 0.5.6 no Windows
+on:
+  push:
+    branches: [recall-v0.5.6-release-assets]
+permissions:
+  contents: write
+jobs:
+  verify-and-release:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run build:desktop
+      - run: npm run build:auth
+      - name: Empacotar a página do Firebase Hosting
+        shell: pwsh
+        run: |
+          python -c "from pathlib import Path; from zipfile import ZipFile, ZIP_DEFLATED; root=Path('apps/auth/dist'); files=[Path('firebase.json'), *[p for p in root.rglob('*') if p.is_file()]]; z=ZipFile('release-assets/Recall-AI-0.5.6-Firebase-Hosting.zip','w',ZIP_DEFLATED); [z.write(p,p.as_posix()) for p in files]; z.close(); assert root.joinpath('index.html').is_file()"
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao empacotar a página de login.' }
+      - name: Preparar os recursos e gerar o instalador
+        shell: pwsh
+        run: |
+          $target = New-Item -ItemType Directory -Force target/x86_64-pc-windows-gnu/release
+          Copy-Item packaging/recall-desktop.exe,packaging/WebView2Loader.dll $target
+          $cache = New-Item -ItemType Directory -Force target/whisper-downloads
+          curl.exe -fL --retry 3 'https://github.com/Yumi-Lab/whisper-models/releases/download/v1/ggml-small-q5_1.bin' -o "$cache/ggml-small-q5_1.bin"
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao obter os pesos do modelo.' }
+          python scripts/prepare-whisper.py
+          if ($LASTEXITCODE -ne 0) { throw 'Falha na verificação dos recursos.' }
+          npm run desktop -- bundle --target x86_64-pc-windows-gnu --bundles nsis --ci
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao gerar o instalador.' }
+          Copy-Item "$target/bundle/nsis/*_x64-setup.exe" release-assets/Recall-AI-0.5.6-Windows-x64.exe
+          Compress-Archive -Path 'apps/browser-extension/dist/*' -DestinationPath release-assets/Recall-AI-0.5.1-Extensao-Chrome.zip
+          $hashes = Get-ChildItem release-assets -Include *.exe,*.zip,*.mp4,*.png -Recurse | ForEach-Object {
+            "$((Get-FileHash $_.FullName).Hash.ToLowerInvariant())  $($_.Name)"
+          }
+          $hashes | Set-Content -Encoding ascii release-assets/SHA256SUMS.txt
+      - name: Instalar o Recall e verificar a transcrição pelo núcleo real
+        shell: pwsh
+        run: |
+          $folder = Join-Path $env:RUNNER_TEMP 'recall-056'
+          $setup = Start-Process -FilePath release-assets/Recall-AI-0.5.6-Windows-x64.exe -ArgumentList @('/S', "/D=$folder") -PassThru -Wait
+          if ($setup.ExitCode -ne 0) { throw "Falha no instalador ($($setup.ExitCode))." }
+          $module = Join-Path $folder 'chrome-extension/audio-worklet.js'
+          if (!(Test-Path -LiteralPath $module)) { throw 'Módulo de áudio ausente no instalador.' }
+          $capture = Get-Content -Raw (Join-Path $folder 'chrome-extension/audio.js')
+          if (!$capture.Contains('AudioWorkletNode') -or $capture.Contains('createScriptProcessor')) { throw 'Extensão incorreta.' }
+          $model = Join-Path $folder 'whisper/ggml-small-q5_1.bin'
+          if ((Get-FileHash $model).Hash -ne 'ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb') { throw 'Modelo incorreto.' }
+          $probe = Join-Path $folder 'whisper-regression.exe'
+          Copy-Item whisper-regression.exe $probe
+          & $probe --exact skills::tests::native_skills_are_embedded_with_their_supported_actions
+          if ($LASTEXITCODE -ne 0) { throw 'Falha na biblioteca de skills.' }
+          & $probe --exact ai::protocol_tests::requests_scoped_evidence_and_records_validated_response
+          if ($LASTEXITCODE -ne 0) { throw 'Falha na revisão por trecho.' }
+          $sessionTests = @('capture::tests::pairing_invitation_expires_and_can_be_redeemed_only_once','care::tests::client_registration_preserves_history_and_rejects_conflicts','care::tests::tasks_follow_only_the_same_patient','capture::tests::authorization_sequence_idempotence_pause_and_scope','backup::tests::restores_an_older_vault_and_migrates_it_on_open')
+          $listed = & $probe --list
+          foreach ($case in $sessionTests) {
+            if ($listed -notcontains ("${case}: test")) { throw 'Teste de sessão ausente.' }
+            & $probe --exact $case
+            if ($LASTEXITCODE -ne 0) { throw 'Falha no teste de acompanhamento das sessões.' }
+          }
+          $test = 'whisper::tests::transcribes_synthetic_portuguese_through_pipes'
+          $tests = & $probe --list
+          if ($tests -notcontains ("${test}: test")) { throw 'Teste de transcrição ausente.' }
+          foreach ($authTest in @('firebase::tests::callback_accepts_only_the_expected_origin_and_path','firebase::tests::linked_vault_requires_the_same_identity_and_the_vault_password','firebase::tests::protected_vault_backup_can_be_recovered_with_its_own_password')) {
+            if ($tests -notcontains ("${authTest}: test")) { throw 'Teste Firebase ausente.' }
+            & $probe --exact $authTest
+            if ($LASTEXITCODE -ne 0) { throw 'Falha no teste local do Firebase.' }
+          }
+          $detector = 'whisper::tests::packaged_detector_distinguishes_speech_from_background'
+          if ($tests -notcontains ("${detector}: test")) { throw 'Teste do detector ausente.' }
+          & $probe --exact --ignored $detector
+          if ($LASTEXITCODE -ne 0) { throw 'Falha no detector local de voz.' }
+          & $probe --exact --ignored $test
+          if ($LASTEXITCODE -ne 0) { throw 'O Whisper não devolveu as palavras esperadas.' }
+      - name: Parear a extensão carregada no Chromium com o núcleo local
+        shell: pwsh
+        run: |
+          npx playwright install chromium
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao preparar o Chromium de teste.' }
+          $env:RECALL_TEST_EXTENSION = '1'
+          $env:RECALL_DEV_VAULT = Join-Path $env:RUNNER_TEMP 'recall-e2e.sqlite'
+          $core = Start-Process packaging/recall-preview.exe -PassThru
+          $ui = Start-Process node -ArgumentList 'node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','5173','--strictPort' -PassThru
+          try {
+            $ready = $false
+            for ($i=0; $i -lt 30; $i++) {
+              try {
+                $null = Invoke-RestMethod -Uri 'http://127.0.0.1:5173/api/call' -Method Post -Body '{"op":"status"}' -ContentType 'application/json'
+                $ready = $true
+                break
+              } catch { Start-Sleep 1 }
+            }
+            if (!$ready) { throw 'Núcleo de teste indisponível.' }
+            npx playwright test tests/e2e/appearance.spec.ts tests/e2e/workspace.spec.ts --grep 'a abertura permite|o painel usa o cursor|cria o cofre|a entrada Firebase pede' --reporter=github
+            if ($LASTEXITCODE -ne 0) { throw 'Falha na revisão de grafia e reabertura do cofre.' }
+            npx playwright test tests/e2e/extension.spec.ts tests/e2e/audio.spec.ts --reporter=github
+            if ($LASTEXITCODE -ne 0) { throw 'Falha no fluxo de conexão real da extensão.' }
+          } finally {
+            Stop-Process -Id $ui.Id,$core.Id -Force -ErrorAction SilentlyContinue
+          }
+      - name: Publicar versão testada
+        shell: bash
+        working-directory: release-assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.5.6 --target "c3996ca5cf4de76a9019d8f37fc8002cf29f339c" --prerelease --title 'Recall AI 0.5.6 para Windows x64' --notes-file notes.md Recall-AI-0.5.6-Windows-x64.exe Recall-AI-0.5.1-Extensao-Chrome.zip Recall-AI-0.5.6-Firebase-Hosting.zip SHA256SUMS.txt
