@@ -470,7 +470,8 @@ input::placeholder,textarea::placeholder { color:var(--muted); opacity:1; }
 .account-header > div { display:flex; gap:9px; align-items:center; color:#fafafa; }
 .account-art { position:absolute; inset:0 48.5% 0 0; z-index:-1; background:#0e1015; overflow:hidden; }
 .account-art .sound-print { position:absolute; inset:-2% -3%; width:auto; height:auto; mask-image:none; opacity:.78; }
-.account-art .sound-print img { object-position:53% center; }
+.account-art .sound-print :is(img,video) { display:block; width:100%; height:100%; object-fit:cover; object-position:53% center; }
+.account-art .sound-print img { animation:none; }
 .account-art::after { content:""; position:absolute; inset:0; pointer-events:none;
   background: linear-gradient(180deg,#0c0e16b8,transparent 24%,transparent 76%,#0c0e165e),
     linear-gradient(90deg,transparent 65%,#1b203749); }
@@ -497,12 +498,8 @@ input::placeholder,textarea::placeholder { color:var(--muted); opacity:1; }
   [data-transitions=true] .account-provider:nth-child(4) { animation-delay:.22s; }
   [data-transitions=true] .account-settings svg { transition:transform .25s; }
   [data-transitions=true] .account-settings:is(:hover,:focus-visible) svg { transform:rotate(24deg); }
-  [data-transitions=true]:not([data-motion=medium]) .account-art .sound-print img {
-    animation:account-background 14s ease-in-out infinite alternate;
-  }
 }
 @keyframes account-in { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
-@keyframes account-background { from { transform:translate(-2%,1%) scale(1.04); } to { transform:translate(2%,-1%) scale(1.10); } }
 @media (max-width:670px) {
   .account-screen { grid-template-columns:minmax(0,1fr); }
   .account-art { inset:0 0 57% 0; opacity:.2; mask-image:linear-gradient(#000 0%,transparent 100%); }
