@@ -6,7 +6,7 @@ Veja o [estado da implementação](IMPLEMENTATION_STATUS.md), a [arquitetura](do
 
 ## Download para Windows
 
-A pré-release 0.5.2 para Windows x64 traz a nova abertura e a interface em preto e prata. O instalador inclui o Whisper, a extensão do Chrome e o dicionário brasileiro. [Baixar no GitHub](https://github.com/pedrowenz-a17y/Recall/releases/tag/v0.5.2) · [Ver a abertura](https://github.com/pedrowenz-a17y/Recall/releases/download/v0.5.2/Recall-AI-0.5.2-Abertura.mp4)
+A pré-release 0.5.3 para Windows x64 inclui os controles de movimento e som, o Whisper e a extensão do Chrome. [Baixar no GitHub](https://github.com/pedrowenz-a17y/Recall/releases/tag/v0.5.3)
 
 ## Desenvolvimento
 

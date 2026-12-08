@@ -8,6 +8,8 @@ O Recall AI tem um fluxo utilizável de criação, importação, edição, consu
 
 A abertura completa dura 2,1 segundos e usa um toque de duas notas sintetizadas localmente. No Windows o som usa a API de reprodução do sistema. Na demonstração web a reprodução automática depende do navegador. Os quatro modos ficam em Configurações → Geral. As escolhas são guardadas no dispositivo. O modo médio encurta a abertura e dispensa a esfera. A opção de movimento reduzido do sistema tem prioridade.
 
+O teste no Chromium confirmou a persistência das escolhas e a saída da esfera ao abrir Configurações. A captura do painel confirmou o círculo claro no tema escuro e escuro no tema claro. O instalador e a interface passaram na validação do Windows x64. [Verificação](https://github.com/pedrowenz-a17y/Recall/actions/runs/47973802545)
+
 ## Interface e movimento · 0.5.2
 
 O desktop e a demonstração compartilham a abertura de 1,22 s e a nova capa. O movimento usa CSS. A abertura deixa os controles receberem o primeiro clique e se encerra ao tocar na tela ou usar o teclado. A política de movimento reduzido também desativa as transições de cartões, painéis e diálogos. A imagem WebP de 115 KiB e as fontes são distribuídas com o app.
