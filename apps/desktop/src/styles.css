@@ -471,3 +471,5 @@ input::placeholder,textarea::placeholder { color:var(--muted); opacity:1; }
 .account-heading p { margin-top:10px; color:var(--muted); }
 .account-actions { display:flex; flex-wrap:wrap; gap:15px 20px; margin-top:21px; }
 .account-loading { padding:24px; color:var(--muted); }
+
+.account-providers { display:grid; gap:8px; padding-top:16px; margin-top:16px; border-top:1px solid var(--border); }

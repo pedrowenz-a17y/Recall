@@ -1,0 +1,412 @@
+//! Desktop Firebase login using the system browser and a single-use loopback callback.
+use crate::{App, Error, Result, store};
+use axum::{
+    Json, Router,
+    extract::{DefaultBodyLimit, State},
+    http::{HeaderMap, StatusCode, header},
+    response::{Html, IntoResponse},
+    routing::get,
+};
+use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::{
+    sync::{Arc, Mutex},
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
+use tokio::{net::TcpListener, sync::oneshot};
+use uuid::Uuid;
+use zeroize::Zeroizing;
+
+const CALLBACK: &str = include_str!("firebase-callback.html");
+
+#[derive(Clone)]
+pub struct Firebase {
+    project: String,
+    attempt: Arc<tokio::sync::Mutex<()>>,
+    client: reqwest::Client,
+}
+
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Method {
+    Google,
+    Apple,
+    Email,
+    Register,
+}
+impl Method {
+    fn path(self) -> &'static str {
+        match self {
+            Self::Google => "google",
+            Self::Apple => "apple",
+            Self::Email => "email",
+            Self::Register => "register",
+        }
+    }
+    fn provider(self) -> &'static str {
+        match self {
+            Self::Google => "google.com",
+            Self::Apple => "apple.com",
+            Self::Email | Self::Register => "password",
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PublicConfig {
+    project_id: String,
+    api_key: String,
+}
+#[derive(Deserialize)]
+struct Claims {
+    sub: String,
+    aud: String,
+    iss: String,
+    auth_time: u64,
+    exp: u64,
+    firebase: ProviderClaims,
+}
+#[derive(Deserialize)]
+struct ProviderClaims {
+    sign_in_provider: String,
+}
+#[derive(Deserialize)]
+struct Lookup {
+    users: Vec<User>,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct User {
+    local_id: String,
+    #[serde(default)]
+    disabled: bool,
+}
+
+type Token = Zeroizing<String>;
+struct CallbackState {
+    origin: String,
+    token: Mutex<Option<oneshot::Sender<Token>>>,
+}
+
+fn security_headers() -> [(header::HeaderName, &'static str); 5] {
+    [
+        (header::CACHE_CONTROL, "no-store"),
+        (header::REFERRER_POLICY, "no-referrer"),
+        (header::X_FRAME_OPTIONS, "DENY"),
+        (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+        (
+            header::CONTENT_SECURITY_POLICY,
+            "default-src 'none'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        ),
+    ]
+}
+
+async fn receive(
+    State(state): State<Arc<CallbackState>>,
+    headers: HeaderMap,
+    Json(token): Json<String>,
+) -> StatusCode {
+    if headers.get(header::ORIGIN).and_then(|v| v.to_str().ok()) != Some(&state.origin)
+        || !(24..=8192).contains(&token.len())
+    {
+        return StatusCode::BAD_REQUEST;
+    }
+    let token = Zeroizing::new(token);
+    let Ok(mut sender) = state.token.lock() else {
+        return StatusCode::INTERNAL_SERVER_ERROR;
+    };
+    if sender
+        .take()
+        .is_some_and(|sender| sender.send(token).is_ok())
+    {
+        StatusCode::NO_CONTENT
+    } else {
+        StatusCode::GONE
+    }
+}
+
+fn callback_router(path: &str, state: Arc<CallbackState>) -> Router {
+    Router::new()
+        .route(
+            path,
+            get(|| async { (security_headers(), Html(CALLBACK)) }).post(receive),
+        )
+        .route(
+            "/complete.js",
+            get(|| async {
+                (
+                    security_headers(),
+                    [(header::CONTENT_TYPE, "text/javascript; charset=utf-8")],
+                    include_str!("firebase-callback.js"),
+                )
+                    .into_response()
+            }),
+        )
+        .layer(DefaultBodyLimit::max(8448))
+        .with_state(state)
+}
+
+impl Firebase {
+    pub fn new(project: &str) -> Result<Self> {
+        let project = project.trim();
+        if !(6..=30).contains(&project.len())
+            || !project.as_bytes()[0].is_ascii_lowercase()
+            || project.ends_with('-')
+            || !project
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+        {
+            return Err(Error::user("O ID do projeto Firebase é inválido."));
+        }
+        let client = reqwest::Client::builder()
+            .https_only(true)
+            .redirect(reqwest::redirect::Policy::none())
+            .timeout(Duration::from_secs(15))
+            .build()
+            .map_err(|_| {
+                Error::user("Não foi possível iniciar a conexão segura com o Firebase.")
+            })?;
+        Ok(Self {
+            project: project.into(),
+            attempt: Arc::default(),
+            client,
+        })
+    }
+
+    pub async fn open(
+        &self,
+        app: Arc<App>,
+        method: Method,
+        password: String,
+        create: bool,
+        launch: impl FnOnce(&str) -> Result<()>,
+    ) -> Result<Value> {
+        let password = Zeroizing::new(password);
+        store::validate(
+            &password,
+            if create { 12 } else { 1 },
+            512,
+            "Senha do cofre",
+        )?;
+        if app.path.exists() == create {
+            return Err(Error::user(
+                "O estado do cofre mudou. Volte à tela inicial e tente novamente.",
+            ));
+        }
+        if app.session()?.db.is_some() {
+            return Err(Error::user(
+                "Saia da sessão atual antes de entrar pelo Firebase.",
+            ));
+        }
+        let _attempt = self
+            .attempt
+            .try_lock()
+            .map_err(|_| Error::user("Já há um login pelo Firebase em andamento."))?;
+        let hosting = format!("https://{}.web.app", self.project);
+        let config = self
+            .client
+            .get(format!("{hosting}/__/firebase/init.json"))
+            .send()
+            .await
+            .and_then(reqwest::Response::error_for_status)
+            .map_err(|_| Error::user("O Firebase Hosting do Recall ainda não está disponível."))?
+            .json::<PublicConfig>()
+            .await
+            .map_err(|_| Error::user("A configuração pública do Firebase está incompleta."))?;
+        if config.project_id != self.project || config.api_key.is_empty() {
+            return Err(Error::user("O Firebase Hosting pertence a outro projeto."));
+        }
+
+        let listener = TcpListener::bind("127.0.0.1:0").await?;
+        let origin = format!("http://{}", listener.local_addr()?);
+        let path = format!("/complete/{}", Uuid::new_v4());
+        let (sender, receiver) = oneshot::channel();
+        let state = Arc::new(CallbackState {
+            origin: origin.clone(),
+            token: Mutex::new(Some(sender)),
+        });
+        let router = callback_router(&path, state);
+        let mut url = reqwest::Url::parse(&format!("{hosting}/recall-auth/"))
+            .map_err(|_| Error::user("Endereço do Firebase inválido."))?;
+        url.query_pairs_mut()
+            .append_pair("method", method.path())
+            .append_pair("return", &format!("{origin}{path}"));
+        launch(url.as_str())?;
+        let token = wait_for_callback(listener, router, receiver).await?;
+        let subject = self.verify(&config.api_key, &token, method).await?;
+        let account = format!("{}:{subject}", self.project);
+        tokio::task::spawn_blocking(move || app.open_vault(&password, create, None, Some(&account)))
+            .await
+            .map_err(|_| Error::user("Não foi possível abrir o cofre."))?
+    }
+
+    async fn verify(&self, api_key: &str, token: &str, method: Method) -> Result<String> {
+        let invalid =
+            || Error::user("O Firebase não confirmou este login. Tente entrar novamente.");
+        let claims: Claims = token
+            .split('.')
+            .nth(1)
+            .and_then(|part| URL_SAFE_NO_PAD.decode(part).ok())
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .ok_or_else(invalid)?;
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(|_| invalid())?
+            .as_secs();
+        if claims.aud != self.project
+            || claims.iss != format!("https://securetoken.google.com/{}", self.project)
+            || claims.exp <= now
+            || claims.auth_time > now + 60
+            || now.saturating_sub(claims.auth_time) > 360
+            || claims.firebase.sign_in_provider != method.provider()
+            || claims.sub.is_empty()
+        {
+            return Err(invalid());
+        }
+
+        // Identity Toolkit must verify the actual ID token before any claim is trusted.
+        let lookup = self
+            .client
+            .post("https://identitytoolkit.googleapis.com/v1/accounts:lookup")
+            .query(&[("key", api_key)])
+            .json(&json!({ "idToken": token }))
+            .send()
+            .await
+            .and_then(reqwest::Response::error_for_status)
+            .map_err(|_| invalid())?
+            .json::<Lookup>()
+            .await
+            .map_err(|_| invalid())?;
+        if lookup.users.len() != 1
+            || lookup.users[0].disabled
+            || lookup.users[0].local_id != claims.sub
+        {
+            return Err(invalid());
+        }
+        Ok(claims.sub)
+    }
+}
+
+async fn wait_for_callback(
+    listener: TcpListener,
+    router: Router,
+    receiver: oneshot::Receiver<Token>,
+) -> Result<Token> {
+    // When the sender completes, stop accepting requests and finish the callback response.
+    let (shutdown, closing) = oneshot::channel::<()>();
+    let server = async {
+        let _ = axum::serve(listener, router)
+            .with_graceful_shutdown(async {
+                let _ = closing.await;
+            })
+            .await;
+    };
+    let completion = async {
+        let result = receiver.await;
+        let _ = shutdown.send(());
+        result
+    };
+    let (_, token) = tokio::time::timeout(Duration::from_secs(300), async {
+        tokio::join!(server, completion)
+    })
+    .await
+    .map_err(|_| Error::user("O tempo de login expirou. Volte ao Recall e tente novamente."))?;
+    token.map_err(|_| Error::user("O login foi interrompido."))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn callback_accepts_only_the_expected_origin_and_path() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let origin = format!("http://{}", listener.local_addr().unwrap());
+        let path = "/complete/test-callback";
+        let (sender, receiver) = oneshot::channel();
+        let state = Arc::new(CallbackState {
+            origin: origin.clone(),
+            token: Mutex::new(Some(sender)),
+        });
+        let server = tokio::spawn(wait_for_callback(
+            listener,
+            callback_router(path, state),
+            receiver,
+        ));
+        let client = reqwest::Client::new();
+        let token = "fixture-for-the-local-callback";
+        let endpoint = format!("{origin}{path}");
+        let request = || client.post(&endpoint).json(&token);
+        assert_eq!(
+            request()
+                .header(header::ORIGIN, "https://example.invalid")
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            StatusCode::BAD_REQUEST
+        );
+        assert_eq!(
+            client
+                .post(format!("{origin}/complete/other"))
+                .header(header::ORIGIN, &origin)
+                .json(&token)
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            StatusCode::NOT_FOUND
+        );
+        assert_eq!(
+            request()
+                .header(header::ORIGIN, &origin)
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            StatusCode::NO_CONTENT
+        );
+        let delivered = tokio::time::timeout(Duration::from_secs(2), server)
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap();
+        assert_eq!(delivered.as_str(), token);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn linked_vault_requires_the_same_identity_and_the_vault_password() {
+        let temp = tempfile::tempdir().unwrap();
+        let app = App::new(temp.path().join("test.sqlite")).unwrap();
+        let password = "senha-ficticia-de-teste";
+        app.open_vault(password, true, Some("teste@example.invalid"), None)
+            .unwrap();
+        app.call(json!({"op":"lock"})).await.unwrap();
+        app.open_vault(password, false, None, Some("project-one:test-uid"))
+            .unwrap();
+        app.call(json!({"op":"lock"})).await.unwrap();
+
+        assert!(
+            app.open_vault(password, false, Some("teste@example.invalid"), None)
+                .is_err()
+        );
+        assert!(
+            app.open_vault(password, false, None, Some("project-two:test-uid"))
+                .is_err()
+        );
+        assert!(
+            app.open_vault(password, false, None, Some("project-one:other-uid"))
+                .is_err()
+        );
+        assert!(
+            app.open_vault("senha-incorreta", false, None, Some("project-one:test-uid"))
+                .is_err()
+        );
+        assert!(
+            app.open_vault(password, false, None, Some("project-one:test-uid"))
+                .is_ok()
+        );
+    }
+}

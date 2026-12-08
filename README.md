@@ -8,6 +8,8 @@ Veja o [estado da implementação](IMPLEMENTATION_STATUS.md), a [arquitetura](do
 
 A pré-release 0.5.4 para Windows x64 inclui a tela de entrada, a conta local, o Whisper e a extensão do Chrome. [Baixar no GitHub](https://github.com/pedrowenz-a17y/Recall/releases/tag/v0.5.4)
 
+Para usar Google, Apple ou e-mail pelo Firebase, configure um projeto e publique a página de entrada do Recall. [Configurar Firebase Authentication](docs/FIREBASE_AUTH.md)
+
 ## Desenvolvimento
 
 Use Node 24, npm e Rust 1.100 ou posterior. Os testes usam arquivos fictícios e dispensam Ollama instalado. Os lockfiles ficam na raiz.

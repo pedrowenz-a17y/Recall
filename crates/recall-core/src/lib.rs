@@ -3,6 +3,7 @@ mod backup;
 pub mod capture;
 mod care;
 mod compare;
+pub mod firebase;
 mod maps;
 mod model;
 mod skills;
@@ -154,9 +155,74 @@ impl App {
                 self.generate(&id, &request_id, "", Some(&kind), None, None)
                     .await
             }
+            Command::Open {
+                password,
+                create,
+                email,
+            } => {
+                let password = Zeroizing::new(password);
+                tokio::task::block_in_place(|| {
+                    self.open_vault(&password, create, email.as_deref(), None)
+                })
+            }
             other => tokio::task::block_in_place(|| self.local(other)),
         }
     }
+    fn open_vault(
+        &self,
+        password: &str,
+        create: bool,
+        email: Option<&str>,
+        firebase_account: Option<&str>,
+    ) -> Result<Value> {
+        let mut session = self.session()?;
+        if session.db.is_some() {
+            return Err(Error::user("Saia da sessão atual antes de abrir o cofre."));
+        }
+        let email = email.map(store::normalize_account_email).transpose()?;
+        let mut db = store::connect(&self.path, password, create)?;
+        let tx = db.transaction()?;
+        let registered = store::setting(&tx, "account_email")?;
+        let linked = store::setting(&tx, "firebase_account")?;
+        match firebase_account {
+            Some(account) if linked.is_empty() => {
+                store::set_setting(&tx, "firebase_account", account)?
+            }
+            Some(account) if account == linked => {}
+            Some(_) => {
+                return Err(Error::user(
+                    "Entre com a conta Firebase vinculada a este cofre.",
+                ));
+            }
+            None if !linked.is_empty() => {
+                return Err(Error::user("Este cofre usa a entrada pelo Firebase."));
+            }
+            None => match email {
+                Some(email) if registered.is_empty() => {
+                    store::set_setting(&tx, "account_email", &email)?
+                }
+                Some(email) if email == registered => {}
+                None if registered.is_empty() => {}
+                _ => {
+                    return Err(Error::user(
+                        "Confira o e-mail cadastrado neste dispositivo.",
+                    ));
+                }
+            },
+        }
+        tx.execute(
+            "UPDATE captures SET state='gap' WHERE state IN ('active','paused')",
+            [],
+        )?;
+        tx.commit()?;
+        session.change(Some(db), false);
+        value(Status {
+            exists: true,
+            unlocked: true,
+            demo: false,
+        })
+    }
+
     fn local(&self, command: Command) -> Result<Value> {
         let mut session = self.session()?;
         match command {
@@ -165,46 +231,7 @@ impl App {
                 unlocked: session.db.is_some(),
                 demo: session.demo,
             }),
-            Command::Open {
-                password,
-                create,
-                email,
-            } => {
-                if session.db.is_some() {
-                    return Err(Error::user(
-                        "Bloqueie a sessão atual antes de abrir o cofre.",
-                    ));
-                }
-                let password = Zeroizing::new(password);
-                let email = email
-                    .as_deref()
-                    .map(store::normalize_account_email)
-                    .transpose()?;
-                let db = store::connect(&self.path, &password, create)?;
-                let registered = store::setting(&db, "account_email")?;
-                match email {
-                    Some(email) if registered.is_empty() => {
-                        store::set_setting(&db, "account_email", &email)?
-                    }
-                    Some(email) if email == registered => {}
-                    None if registered.is_empty() => {}
-                    _ => {
-                        return Err(Error::user(
-                            "Confira o e-mail cadastrado neste dispositivo.",
-                        ));
-                    }
-                }
-                db.execute(
-                    "UPDATE captures SET state='gap' WHERE state IN ('active','paused')",
-                    [],
-                )?;
-                session.change(Some(db), false);
-                value(Status {
-                    exists: true,
-                    unlocked: true,
-                    demo: false,
-                })
-            }
+            Command::Open { .. } => unreachable!("open handled before taking the session lock"),
             Command::Backup { password } => {
                 if session.demo {
                     return Err(Error::user(

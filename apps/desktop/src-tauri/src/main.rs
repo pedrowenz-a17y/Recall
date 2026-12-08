@@ -1,6 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use recall_core::App;
+use recall_core::{
+    App, Error,
+    firebase::{Firebase, Method},
+};
 use serde_json::Value;
 use std::sync::Arc;
 use tauri::{AppHandle, Manager, State, path::BaseDirectory};
@@ -8,6 +11,74 @@ use tauri::{AppHandle, Manager, State, path::BaseDirectory};
 #[tauri::command]
 async fn call(app: State<'_, Arc<App>>, request: Value) -> Result<Value, String> {
     app.call(request).await.map_err(|error| error.to_string())
+}
+
+struct FirebaseConfiguration(Result<Option<Firebase>, String>);
+
+#[tauri::command]
+fn firebase_enabled(config: State<'_, FirebaseConfiguration>) -> Result<bool, String> {
+    config.0.as_ref().map(Option::is_some).map_err(Clone::clone)
+}
+
+#[tauri::command]
+async fn firebase_open(
+    config: State<'_, FirebaseConfiguration>,
+    app: State<'_, Arc<App>>,
+    method: Method,
+    password: String,
+    create: bool,
+) -> Result<Value, String> {
+    let firebase = config
+        .0
+        .as_ref()
+        .map_err(Clone::clone)?
+        .as_ref()
+        .ok_or_else(|| "O Firebase ainda não foi configurado neste Recall.".to_string())?;
+    firebase
+        .open(
+            app.inner().clone(),
+            method,
+            password,
+            create,
+            open_system_browser,
+        )
+        .await
+        .map_err(|e| e.to_string())
+}
+
+fn open_system_browser(url: &str) -> recall_core::Result<()> {
+    #[cfg(windows)]
+    let browser = "explorer.exe";
+    #[cfg(target_os = "macos")]
+    let browser = "open";
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let browser = "xdg-open";
+    std::process::Command::new(browser)
+        .arg(url)
+        .spawn()
+        .map_err(|_| Error::user("Não foi possível abrir o navegador para entrar no Firebase."))?;
+    Ok(())
+}
+
+fn firebase_configuration(folder: &std::path::Path) -> Result<Option<Firebase>, String> {
+    let project = match std::env::var("RECALL_FIREBASE_PROJECT") {
+        Ok(project) => Some(project),
+        Err(std::env::VarError::NotPresent) => {
+            match std::fs::read_to_string(folder.join("firebase-project.txt")) {
+                Ok(project) => Some(project),
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                    option_env!("RECALL_FIREBASE_PROJECT").map(str::to_owned)
+                }
+                Err(_) => return Err("Não foi possível ler firebase-project.txt.".into()),
+            }
+        }
+        Err(_) => return Err("O ID do projeto Firebase é inválido.".into()),
+    };
+    project
+        .as_deref()
+        .map(Firebase::new)
+        .transpose()
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -71,15 +142,17 @@ fn play_chime() {
 fn main() {
     tauri::Builder::default()
         .setup(|handle| {
-            let app = Arc::new(App::new(
-                handle.path().app_local_data_dir()?.join("cofre.sqlite"),
-            )?);
+            let folder = handle.path().app_local_data_dir()?;
+            let app = Arc::new(App::new(folder.join("cofre.sqlite"))?);
+            handle.manage(FirebaseConfiguration(firebase_configuration(&folder)));
             handle.manage(app.clone());
             tauri::async_runtime::spawn(recall_core::capture::serve(app));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             call,
+            firebase_enabled,
+            firebase_open,
             play_chime,
             bundled_chrome_extension,
             open_audio_panel,

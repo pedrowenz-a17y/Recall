@@ -1,7 +1,7 @@
 import { MotionControls } from './motion'
-import { Check, Database, Download, FileText, FolderOpen, KeyRound, LoaderCircle, Monitor, Moon, Plus, ShieldCheck, Sun, Video } from 'lucide-react'
+import { Check, Database, Download, ExternalLink, FileText, FolderOpen, KeyRound, LoaderCircle, Monitor, Moon, Plus, ShieldCheck, Sun, Video } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { bundledChromeExtension, openExtensionsPage, call, errorText } from './api'
+import { bundledChromeExtension, openExtensionsPage, call, errorText, firebaseEnabled, openWithFirebase, type FirebaseMethod } from './api'
 import { parseTranscript, readTranscript } from './import'
 import type { Conversation, SegmentInput, Settings, Status } from './types'
 import { PatientField } from './session'
@@ -24,9 +24,20 @@ export function AccountScreen({ status, onOpened, onRestore, onDemo, onSettings 
   const [confirmation, setConfirmation] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const create = mode === 'register'
+  const [firebase, setFirebase] = useState<FirebaseMethod>()
+  const [hasFirebase, setHasFirebase] = useState(false)
+  const [firebaseError, setFirebaseError] = useState('')
+  useEffect(() => {
+    let active = true
+    firebaseEnabled().then(enabled => { if (active) setHasFirebase(enabled) })
+      .catch(reason => { if (active) setFirebaseError(errorText(reason)) })
+    return () => { active = false }
+  }, [])
+  const create = firebase ? !status.exists : mode === 'register'
+  const providerLabel = firebase === 'google' ? 'Google' : firebase === 'apple' ? 'Apple' : 'Firebase'
   function changeMode(next: typeof mode) {
     setMode(next)
+    setFirebase(undefined)
     setPassword('')
     setConfirmation('')
     setError('')
@@ -40,7 +51,10 @@ export function AccountScreen({ status, onOpened, onRestore, onDemo, onSettings 
     setBusy(true)
     setError('')
     try {
-      onOpened(await call<Status>('open', { password, create, email: mode === 'legacy' ? null : email.trim() }))
+      const opened = firebase
+        ? await openWithFirebase(firebase, password, create)
+        : await call<Status>('open', { password, create, email: mode === 'legacy' ? null : email.trim() })
+      onOpened(opened)
     } catch (error) { setError(errorText(error)) }
     finally { setBusy(false) }
   }
@@ -48,23 +62,31 @@ export function AccountScreen({ status, onOpened, onRestore, onDemo, onSettings 
     <header className="account-header"><div><Mark size={28} /><strong>Recall AI</strong></div>
       <button type="button" className="button secondary small" disabled={busy} onClick={onSettings}>Configurações</button></header>
     <section className="account-card" aria-labelledby="account-title">
-      <div className="account-heading"><h1 id="account-title">{create ? 'Crie sua conta' : mode === 'legacy' ? 'Abra seu cofre antigo' : 'Entre no Recall'}</h1>
-        <p>{create ? 'Seu e-mail e sua senha dão acesso ao cofre neste dispositivo.' : mode === 'legacy' ? 'Use a senha que você já usava no Recall.' : 'Entre com seu e-mail e a senha do cofre local.'}</p></div>
+      <div className="account-heading"><h1 id="account-title">{firebase ? 'Senha do cofre' : create ? 'Crie sua conta' : mode === 'legacy' ? 'Abra seu cofre antigo' : 'Entre no Recall'}</h1>
+        <p>{firebase
+          ? (create ? 'Crie uma senha para o cofre deste dispositivo.' : 'Use a senha do seu cofre. Na primeira entrada pelo Firebase, o Recall vincula a conta ao cofre.')
+          : create ? 'Seu e-mail e sua senha dão acesso ao cofre neste dispositivo.' : mode === 'legacy' ? 'Use a senha que você já usava no Recall.' : 'Entre com seu e-mail e a senha do cofre local.'}</p></div>
       <form className="stack" onSubmit={submit}>
-        {mode !== 'legacy' && <label>E-mail<input type="email" autoComplete="username" required maxLength={254}
+        {!firebase && mode !== 'legacy' && <label>E-mail<input type="email" autoComplete="username" required maxLength={254}
           placeholder="voce@exemplo.com" value={email} disabled={busy} onChange={event => setEmail(event.target.value)} /></label>}
-        <label>Senha<input type="password" required autoComplete={create ? 'new-password' : 'current-password'}
+        <label>{firebase ? "Senha do cofre" : "Senha"}<input type="password" required autoComplete={create ? 'new-password' : 'current-password'}
           value={password} disabled={busy} onChange={event => setPassword(event.target.value)} minLength={create ? 12 : 1} maxLength={128}
           placeholder={create ? 'Pelo menos 12 caracteres' : 'Senha do cofre'} /></label>
         {create && <label>Confirme a senha<input type="password" required autoComplete="new-password" value={confirmation}
           disabled={busy} maxLength={128} onChange={event => setConfirmation(event.target.value)} /></label>}
         {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="button primary" disabled={busy}><KeyRound size={16} />{busy ? 'Aguarde…' : create ? 'Criar conta' : 'Entrar'}</button>
+        <button className="button primary" disabled={busy}>{firebase ? <ExternalLink size={16} /> : <KeyRound size={16} />}
+          {busy ? (firebase ? 'Aguardando o navegador…' : 'Aguarde…') : firebase ? 'Abrir ' + providerLabel + ' no navegador' : create ? 'Criar conta' : 'Entrar'}</button>
       </form>
+      {firebaseError && <p className="form-error" role="alert">{firebaseError}</p>}
+      {hasFirebase && mode === 'login' && !firebase && <div className="account-providers" aria-label="Entrada pelo Firebase">
+        {([['google', 'Continuar com Google'], ['apple', 'Continuar com Apple'], ['email', 'Entrar com e-mail pelo Firebase'], ['register', 'Criar conta pelo Firebase']] as const).map(([method, label]) =>
+          <button key={method} className="button secondary" type="button" disabled={busy} onClick={() => { changeMode('login'); setFirebase(method) }}>{label}</button>)}
+      </div>}
       <div className="account-actions">
-        {mode !== 'login' && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('login')}>Voltar para entrar</button>}
-        {mode === 'login' && !status.exists && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('register')}>Criar conta</button>}
-        {mode === 'login' && status.exists && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('legacy')}>Usar senha de um cofre antigo</button>}
+        {(mode !== 'login' || firebase) && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('login')}>Voltar para entrar</button>}
+        {mode === 'login' && !firebase && !status.exists && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('register')}>Criar conta</button>}
+        {mode === 'login' && !firebase && status.exists && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('legacy')}>Usar senha de um cofre antigo</button>}
         {!status.exists && <button type="button" className="text-button" disabled={busy} onClick={onRestore}>Restaurar backup existente</button>}
         <button type="button" className="text-button" disabled={busy} onClick={async () => {
           setBusy(true)

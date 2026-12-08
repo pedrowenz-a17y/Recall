@@ -4,6 +4,12 @@
 
 O Recall AI tem um fluxo utilizável de criação, importação, edição, consulta e reabertura de conversas. A interface em português usa React, TypeScript, Vite e React Flow. O núcleo Rust atende tanto a interface de desenvolvimento quanto a aplicação Tauri 2. O armazenamento usa SQLCipher com sete migrações.
 
+## Firebase Authentication · 0.5.5
+
+A entrada opcional abre o navegador do sistema. O Firebase Hosting serve a página de autenticação para Google, Apple, cadastro e entrada por e-mail. O navegador devolve a confirmação por um callback de uso único em loopback. O núcleo confirma o token no Identity Toolkit e vincula o cofre local ao ID da conta e do projeto. O Firebase não recebe a senha do cofre nem os dados armazenados nele.
+
+Os testes locais verificaram o callback, a rejeição de outras origens e caminhos, e a exigência da conta vinculada e da senha do cofre. Ainda falta configurar e implantar um projeto Firebase do Recall para verificar o login com os provedores reais. [Configuração](docs/FIREBASE_AUTH.md)
+
 ## Conta local e abertura · 0.5.4
 
 O desktop abre na tela de entrada. O cadastro guarda o e-mail no banco SQLCipher e usa a senha do cofre para acessar as conversas. A conta funciona neste dispositivo. Cofres antigos aceitam a senha anterior e podem vincular um e-mail ao entrar com a senha correta. Sair da conta fecha a sessão do cofre e volta para a tela de entrada.

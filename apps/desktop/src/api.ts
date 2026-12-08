@@ -1,4 +1,5 @@
 import { invoke, isTauri } from '@tauri-apps/api/core'
+import type { Status } from './types'
 
 export async function call<T>(op: string, args: Record<string, unknown> = {}): Promise<T> {
   const request = { ...args, op }
@@ -38,4 +39,15 @@ export async function openAudioPanel(): Promise<boolean> {
 
 export async function openExtensionsPage() {
   await invoke('open_extensions_page')
+}
+
+
+export type FirebaseMethod = 'google' | 'apple' | 'email' | 'register'
+
+export async function firebaseEnabled(): Promise<boolean> {
+  return isTauri() && await invoke<boolean>('firebase_enabled')
+}
+
+export async function openWithFirebase(method: FirebaseMethod, password: string, create: boolean): Promise<Status> {
+  return invoke<Status>('firebase_open', { method, password, create })
 }

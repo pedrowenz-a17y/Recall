@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.5
+
+- Integração opcional com Firebase Authentication para Google, Apple, cadastro e entrada por e-mail.
+- Vinculação da conta ao cofre criptografado após a autenticação no navegador.
+
 ## 0.5.2
 
 - Abertura animada com a marca Recall. O primeiro clique ou toque já aciona o controle escolhido.
