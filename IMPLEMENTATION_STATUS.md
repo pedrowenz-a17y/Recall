@@ -18,6 +18,8 @@ Em **Transcrição → Editar trecho → Revisar grafia**, o Hunspell 1.7.3 cons
 
 O teste de interface aceitou uma sugestão, cancelou a edição e conferiu o texto anterior. Depois aplicou uma correção a uma de duas ocorrências, manteve a outra e consultou o original e o texto revisado ao reabrir o cofre. O worker compilado também sugeriu “também” e “ansiedade” no Chromium sob a política de conteúdo da aplicação.
 
+No Windows x64, o instalador da 0.5.1 concluiu a instalação e o núcleo transcreveu voz sintética com os recursos instalados. O Chromium carregou a interface de produção e verificou a edição com o dicionário, a reabertura do cofre, o pareamento da extensão e a captação de duas fontes de teste. O GitHub publicou o instalador, a extensão e os hashes SHA-256. [Verificação no Windows](https://github.com/pedrowenz-a17y/Recall/actions/runs/47967463598) · [Pré-release 0.5.1](https://github.com/pedrowenz-a17y/Recall/releases/tag/v0.5.1)
+
 O VERO contém vocabulário e regras de flexão com licença de redistribuição. A API de sinônimos indicada consulta um serviço externo. O dicionário de Cândido de Figueiredo é uma edição de 1913. As listas da USP ficaram como referência. O Recall analisa os trechos localmente. [Dicionário distribuído](https://www.npmjs.com/package/dictionary-pt/v/4.0.0) · [API indicada](https://github.com/atrikx/api-dicionario-ptbr) · [Edição de 1913](https://www.gutenberg.org/ebooks/31552) · [Listas da USP](https://users.ime.usp.br/~pf/dicios/)
 
 ## Conexão da extensão e interface monocromática · 0.5.0

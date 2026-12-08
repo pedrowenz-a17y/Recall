@@ -4,6 +4,10 @@ Transforme conversas em conhecimento consultável. O Recall AI reúne transcriç
 
 Veja o [estado da implementação](IMPLEMENTATION_STATUS.md), a [arquitetura](docs/architecture/ARCHITECTURE.md) e o [guia de uso](docs/USER_GUIDE.md).
 
+## Download para Windows
+
+A pré-release 0.5.1 para Windows x64 inclui o Whisper, a extensão do Chrome e o dicionário brasileiro para revisar a grafia. [Baixar no GitHub](https://github.com/pedrowenz-a17y/Recall/releases/tag/v0.5.1)
+
 ## Desenvolvimento
 
 Use Node 24, npm e Rust 1.100 ou posterior. Os testes usam arquivos fictícios e dispensam Ollama instalado. Os lockfiles ficam na raiz.
