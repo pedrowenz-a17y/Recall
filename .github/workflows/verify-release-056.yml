@@ -36,7 +36,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Falha ao gerar o instalador.' }
           Copy-Item "$target/bundle/nsis/*_x64-setup.exe" release-assets/Recall-AI-0.5.6-Windows-x64.exe
           Compress-Archive -Path 'apps/browser-extension/dist/*' -DestinationPath release-assets/Recall-AI-0.5.1-Extensao-Chrome.zip
-          Copy-Item apps/desktop/src/assets/sound-sculpture-motion.mp4 release-assets/Recall-AI-0.5.6-Onda-Animada.mp4
+          Copy-Item apps/desktop/src/assets/login-ribbon.mp4 release-assets/Recall-AI-0.5.6-Linhas-Animadas.mp4
           $hashes = Get-ChildItem release-assets -Include *.exe,*.zip,*.mp4,*.png -Recurse | ForEach-Object {
             "$((Get-FileHash $_.FullName).Hash.ToLowerInvariant())  $($_.Name)"
           }
@@ -112,4 +112,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v0.5.6 --target "5484ba393cdccda217946696823c4551e8b6fba1" --prerelease --title 'Recall AI 0.5.6 para Windows x64' --notes-file notes.md Recall-AI-0.5.6-Windows-x64.exe Recall-AI-0.5.1-Extensao-Chrome.zip Recall-AI-0.5.6-Firebase-Hosting.zip Recall-AI-0.5.6-Onda-Animada.mp4 SHA256SUMS.txt
+          gh release create v0.5.6 --target "8f063e6f9345ea642e65ecb7ab0c954d60426fd2" --prerelease --title 'Recall AI 0.5.6 para Windows x64' --notes-file notes.md Recall-AI-0.5.6-Windows-x64.exe Recall-AI-0.5.1-Extensao-Chrome.zip Recall-AI-0.5.6-Firebase-Hosting.zip Recall-AI-0.5.6-Linhas-Animadas.mp4 SHA256SUMS.txt

@@ -469,7 +469,7 @@ input::placeholder,textarea::placeholder { color:var(--muted); opacity:1; }
   padding:20px clamp(16px,4vw,54px); }
 .account-header > div { display:flex; gap:9px; align-items:center; color:#fafafa; }
 .account-art { position:absolute; inset:0 48.5% 0 0; z-index:-1; background:#0e1015; overflow:hidden; }
-.account-art .sound-print { position:absolute; inset:-2% -3%; width:auto; height:auto; mask-image:none; opacity:.78; }
+.account-art .sound-print { position:absolute; inset:-2% -3%; width:auto; height:auto; mask-image:none; opacity:1; }
 .account-art .sound-print :is(img,video) { display:block; width:100%; height:100%; object-fit:cover; object-position:53% center; }
 .account-art .sound-print img { animation:none; }
 .account-art::after { content:""; position:absolute; inset:0; pointer-events:none;

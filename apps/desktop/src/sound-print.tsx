@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useMotion } from './motion'
 import sculpture from './assets/sound-sculpture.webp'
-import sculptureMotion from './assets/sound-sculpture-motion.mp4'
+import ribbon from './assets/login-ribbon.webp'
+import ribbonMotion from './assets/login-ribbon.mp4'
 
 export function SoundPrint() {
   return <div className="sound-print" aria-hidden="true">
@@ -19,8 +20,9 @@ export function LoginSoundPrint() {
     preference.addEventListener('change', update)
     return () => preference.removeEventListener('change', update)
   }, [])
-  if (!allowsMotion || !motion.panels || motion.mode === 'medium' || videoFailed) return <SoundPrint />
+  const animate = allowsMotion && motion.panels && motion.mode !== 'medium' && !videoFailed
   return <div className="sound-print" aria-hidden="true">
-    <video src={sculptureMotion} poster={sculpture} autoPlay loop muted playsInline onError={() => setVideoFailed(true)} />
+    {animate ? <video src={ribbonMotion} poster={ribbon} autoPlay loop muted playsInline onError={() => setVideoFailed(true)} />
+      : <img src={ribbon} alt="" width="860" height="920" draggable={false} />}
   </div>
 }
