@@ -43,6 +43,10 @@ Instale a versão 0.5.1 x64. O instalador contém o Whisper Small multilíngue (
 
 A captura exige uma chamada em aba com áudio compartilhável. O texto combina as duas fontes e pode conter omissões ou trocas de palavras. Revise nomes, negações e termos clínicos antes de usar qualquer trecho.
 
+### Conferir a grafia em português
+
+Depois de salvar a conversa, abra **Transcrição**, clique no lápis do trecho e escolha **Revisar grafia**. Clique em uma sugestão para alterar aquela ocorrência ou em **Manter** para conservar a palavra. Você também pode editar diretamente no campo de texto. **Salvar trecho** confirma as mudanças. **Cancelar** descarta a edição. O dicionário brasileiro fica no computador e funciona com o Ollama desligado. Para consultar o texto anterior, abra **Original e revisões**.
+
 ### Revisão de transcrição com IA
 
 Na aba **Transcrição**, escolha **Revisar com IA**. Escolha um trecho específico ou mantenha a seleção de trechos da conversa. Confira a pergunta e envie com um modelo local configurado no Ollama. Confira as referências das sugestões e use o lápis no trecho para aplicar uma alteração.

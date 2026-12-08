@@ -12,6 +12,14 @@ O AudioWorklet entrega o microfone e a aba em canais separados, com o mesmo rel�
 
 O teste do Chromium verificou que os sinais de 440 Hz e 660 Hz foram enviados em requisições diferentes e que salvar a revisão conservou as duas origens e os horários. O teste do buffer verificou uma resposta curta e baixa depois de um silêncio e a continuidade das amostras ao dividir um trecho.
 
+### Revisão ortográfica em português brasileiro
+
+Em **Transcrição → Editar trecho → Revisar grafia**, o Hunspell 1.7.3 consulta o dicionário VERO do português brasileiro dentro de um worker local. O dicionário carrega ao solicitar a revisão. Cada alternativa se refere a uma ocorrência no texto e só persiste após salvar o trecho. O teste com o dicionário distribuído cobriu acentos, trocas de letras, ocorrências repetidas, endereços, códigos, um nome próprio e palavras válidas. A grafia por si só não permite detectar uma palavra válida que o Whisper ouviu fora de contexto.
+
+O teste de interface aceitou uma sugestão, cancelou a edição e conferiu o texto anterior. Depois aplicou uma correção a uma de duas ocorrências, manteve a outra e consultou o original e o texto revisado ao reabrir o cofre. O worker compilado também sugeriu “também” e “ansiedade” no Chromium sob a política de conteúdo da aplicação.
+
+O VERO contém vocabulário e regras de flexão com licença de redistribuição. A API de sinônimos indicada consulta um serviço externo. O dicionário de Cândido de Figueiredo é uma edição de 1913. As listas da USP ficaram como referência. O Recall analisa os trechos localmente. [Dicionário distribuído](https://www.npmjs.com/package/dictionary-pt/v/4.0.0) · [API indicada](https://github.com/atrikx/api-dicionario-ptbr) · [Edição de 1913](https://www.gutenberg.org/ebooks/31552) · [Listas da USP](https://users.ime.usp.br/~pf/dicios/)
+
 ## Conexão da extensão e interface monocromática · 0.5.0
 
 O app gera um código de oito dígitos por dois minutos. A extensão o troca uma única vez pela credencial da sessão. A ponte verifica host e origem, limita cada convite a cinco tentativas e invalida o convite ao bloquear o cofre ou revogar a conexão. O teste do núcleo cobriu expiração, limite de tentativas, reuso e bloqueio. O teste da interface confirmou o indicador de conexão e a desconexão. O painel de conexão em 390 px e a página inicial em 1.366 px foram inspecionados.

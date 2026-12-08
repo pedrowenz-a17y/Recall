@@ -400,3 +400,13 @@ input::placeholder,textarea::placeholder { color:var(--muted); opacity:1; }
 .extension-install summary {cursor:pointer;font-weight:620}.extension-install p {margin:10px 0}
 
 .extension-tools {display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+
+.spelling-review { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .8rem; }
+.spelling-review > .muted, .spelling-review [role="status"] { font-size: .8rem; }
+.spelling-review [role="status"]:not(:empty), .spelling-review ul { width: 100%; }
+.spelling-review ul { list-style: none; margin: 0; padding: 0; max-height: 12rem; overflow: auto; }
+.spelling-review li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem 1rem; padding: .4rem 0; }
+.spelling-options { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
+
+.spelling-context { width: 100%; overflow-wrap: anywhere; font-size: .85rem; }
+.spelling-context strong { text-decoration: underline dotted; text-underline-offset: .2em; }

@@ -240,7 +240,7 @@ save.onclick = async () => {
     showMarkers()
     draftId = crypto.randomUUID()
     error.textContent = ''
-    state.textContent = 'Conversa salva. Abra o histórico no Recall.'
+    state.textContent = 'Conversa salva. Para conferir a grafia, abra a transcrição no Recall e edite o trecho.'
     consent.checked = false
     start.textContent = 'Iniciar transcrição'
   } catch (reason) { explain(reason) } finally { busy = false; render() }

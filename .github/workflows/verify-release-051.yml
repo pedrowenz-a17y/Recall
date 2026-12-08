@@ -1,7 +1,7 @@
 name: Validar sessões 0.5.1 no Windows
 on:
   push:
-    branches: [recall-v0.5.1-release-candidate]
+    branches: [recall-v0.5.1-release-assets]
 permissions:
   contents: write
 jobs:
@@ -76,7 +76,7 @@ jobs:
           $env:RECALL_TEST_EXTENSION = '1'
           $env:RECALL_DEV_VAULT = Join-Path $env:RUNNER_TEMP 'recall-e2e.sqlite'
           $core = Start-Process packaging/recall-preview.exe -PassThru
-          $ui = Start-Process node -ArgumentList 'node_modules/vite/bin/vite.js' -PassThru
+          $ui = Start-Process node -ArgumentList 'node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','5173','--strictPort' -PassThru
           try {
             $ready = $false
             for ($i=0; $i -lt 30; $i++) {
@@ -87,6 +87,8 @@ jobs:
               } catch { Start-Sleep 1 }
             }
             if (!$ready) { throw 'Núcleo de teste indisponível.' }
+            npx playwright test tests/e2e/workspace.spec.ts --grep 'cria o cofre' --reporter=github
+            if ($LASTEXITCODE -ne 0) { throw 'Falha na revisão de grafia e reabertura do cofre.' }
             npx playwright test tests/e2e/extension.spec.ts tests/e2e/audio.spec.ts --reporter=github
             if ($LASTEXITCODE -ne 0) { throw 'Falha no fluxo de conexão real da extensão.' }
           } finally {
@@ -98,4 +100,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v0.5.1 --target "30e706a069df4a61fa44fa3c0dcdee803caa9540" --prerelease --title 'Recall AI 0.5.1 para Windows x64' --notes-file notes.md Recall-AI-0.5.1-Windows-x64.exe Recall-AI-0.5.1-Extensao-Chrome.zip SHA256SUMS.txt
+          gh release create v0.5.1 --target "8147b9e9fd3cd873690d5397525446293274b050" --prerelease --title 'Recall AI 0.5.1 para Windows x64' --notes-file notes.md Recall-AI-0.5.1-Windows-x64.exe Recall-AI-0.5.1-Extensao-Chrome.zip SHA256SUMS.txt
