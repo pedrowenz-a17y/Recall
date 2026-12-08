@@ -2,6 +2,8 @@
 
 ## 0.5.1
 
+- Revisão ortográfica offline em português brasileiro, com sugestões por ocorrência, escolha manual e histórico do texto original.
+
 - Transcrição independente do microfone e do áudio da aba, com horários e origem de cada trecho.
 - Seleção de microfone, indicadores de nível e ajuste limitado de volume para fala baixa.
 - Detecção de voz local com Silero VAD para descartar blocos sem fala antes de acionar o Whisper.

@@ -6,6 +6,7 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { call, errorText } from './api'
 import { SessionPanel } from './session'
+import { SpellingReview } from './spelling-review'
 import { MindMap } from './map'
 import type { Conversation, Revision, Segment, Skill, Source, Summary, Tab, Workspace } from './types'
 import { dateLabel, Mark, Modal, originName, timestamp } from './ui'
@@ -207,7 +208,7 @@ export function ConversationWorkspace(props: Props) {
           </form>
         </div>}
         {tab === 'transcript' && <div className="text-panel">
-          <div className="panel-title"><div><h2>Transcrição</h2><p>Leia e revise os trechos da conversa.</p></div>
+          <div className="panel-title"><div><h2>Transcrição</h2><p>Abra um trecho para editar o texto e revisar a grafia em português.</p></div>
             <button className="button primary" onClick={() => setEdited('new')}><Plus size={16} /> Adicionar trecho</button></div>
           <div className="transcript-tools"><label className="find"><Search size={16} /><input aria-label="Buscar na transcrição" value={filter}
             onChange={e => setFilter(e.target.value)} placeholder="Buscar texto ou participante" /></label>
@@ -302,6 +303,7 @@ function SegmentDialog({ id, segment, onClose, onSaved }: { id: string; segment:
     }}>
       <label>Participante<input value={speaker} maxLength={80} onChange={e => setSpeaker(e.target.value)} placeholder="Nome, se conhecido" /></label>
       <label>Texto do trecho<textarea rows={5} required autoFocus value={text} maxLength={6000} onChange={e => setText(e.target.value)} /></label>
+      <SpellingReview text={text} onChange={setText} />
       {segment !== 'new' && <>
         <label className="check-label"><input type="checkbox" checked={marked} onChange={e => setMarked(e.target.checked)} /> Marcar como importante</label>
         <details className="review-details" onToggle={async event => {

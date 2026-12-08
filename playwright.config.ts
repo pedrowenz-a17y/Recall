@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: './tests/e2e',
   webServer: {
-    command: 'python3 -m http.server 4174 --bind 127.0.0.1 --directory apps/browser-extension/dist',
+    command: 'python tests/e2e/serve-extension.py',
     url: 'http://127.0.0.1:4174/audio.html',
   },
   fullyParallel: false,
