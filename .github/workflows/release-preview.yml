@@ -1,0 +1,14 @@
+name: Publicar prévia das animações
+on:
+  push:
+    branches: [recall-v0.5.3-preview]
+permissions:
+  contents: write
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: gh release upload v0.5.3 Recall-0.5.3-Previa.mp4
+        env:
+          GH_TOKEN: ${{ github.token }}
