@@ -8,7 +8,7 @@ O Recall AI tem um fluxo utilizável de criação, importação, edição, consu
 
 No Windows, a proteção DPAPI vincula a chave do cofre ao usuário do sistema. Um cofre existente pede sua senha atual na primeira vinculação. Nos acessos seguintes, o Recall autentica a conta Firebase vinculada e libera o cofre naquele Windows. O backup portátil usa uma senha própria escolhida no momento da exportação.
 
-O login minimalista apresenta Google, Apple, e-mail e sessão anônima temporária, além de cadastro e recuperação por e-mail. A engrenagem abre Configurações e o formulário entra em sequência e linhas prateadas percorrem o fundo em um ciclo local de oito segundos. A preferência de movimento reduzido desativa esses efeitos. O desktop oferece acesso anônimo no lugar da demonstração. A sessão anônima usa um cofre vazio em memória. O Hosting precisa receber o build desta versão para os novos métodos.
+O login minimalista apresenta Google, Apple, e-mail e sessão anônima temporária, além de cadastro e recuperação por e-mail. A engrenagem abre Configurações e o formulário entra em sequência e linhas prateadas percorrem o fundo em um ciclo local de oito segundos. A preferência de movimento reduzido desativa esses efeitos. O desktop oferece acesso anônimo no lugar da demonstração. A sessão anônima usa um cofre vazio em memória. O Hosting precisa receber o build desta versão para os novos métodos. O pacote Windows e os testes da tela foram validados no GitHub. [Verificação](https://github.com/pedrowenz-a17y/Recall/actions/runs/48131213107)
 
 ## Firebase Authentication · 0.5.5
 

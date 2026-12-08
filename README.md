@@ -6,7 +6,7 @@ Veja o [estado da implementação](IMPLEMENTATION_STATUS.md), a [arquitetura](do
 
 ## Download para Windows
 
-A pré-release 0.5.5 para Windows x64 inclui entrada local e integração opcional com Firebase Authentication. [Baixar no GitHub](https://github.com/pedrowenz-a17y/Recall/releases/tag/v0.5.5)
+A pré-release 0.5.6 para Windows x64 inclui a nova tela de entrada, chave do cofre protegida pelo Windows e integração Firebase. [Baixar no GitHub](https://github.com/pedrowenz-a17y/Recall/releases/tag/v0.5.6)
 
 Para usar Google, Apple ou e-mail pelo Firebase, configure um projeto e publique a página de entrada do Recall. [Configurar Firebase Authentication](docs/FIREBASE_AUTH.md)
 
