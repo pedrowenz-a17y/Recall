@@ -1,0 +1,1 @@
+Em Configurações → Geral → Movimento, escolha todas as animações, movimentos médios, movimento reduzido ou personalizado. A esfera segue o mouse no início. A abertura completa dura 2,1 segundos, com um toque suave que pode ser desligado. O instalador x64 é distribuído sem assinatura digital.
