@@ -10,6 +10,8 @@ O desktop e a demonstração compartilham a abertura de 1,22 s e a nova capa. O 
 
 A inspeção no Chromium cobriu as larguras de 320, 390, 1.366 e 1.440 px, nos temas claro e escuro, sem rolagem horizontal na página inicial. O teste da abertura verificou o primeiro clique em Configurações, a chegada do foco de teclado e a entrada direta com movimento reduzido.
 
+O runner Windows x64 instalou o pacote e validou a abertura no Chromium, a revisão de texto, a transcrição com o Whisper instalado e o pareamento da extensão. A pré-release inclui o instalador, uma captura da tela inicial e um vídeo da abertura. [Teste no Windows](https://github.com/pedrowenz-a17y/Recall/actions/runs/47971141246) · [Arquivos da versão](https://github.com/pedrowenz-a17y/Recall/releases/tag/v0.5.2)
+
 ## Captação e reconhecimento de voz · 0.5.1
 
 O AudioWorklet entrega o microfone e a aba em canais separados, com o mesmo relógio. Cada fonte usa blocos de até 12 segundos, mede a energia em janelas de 20 ms, prefere pausas ou quedas de volume e preserva as amostras após o corte. O ganho por trecho é limitado a 6×. O Silero VAD 6.2 verifica se há voz antes da decodificação e encaminha o bloco inteiro ao Whisper quando encontra fala. Se o detector falhar, o Recall tenta transcrever o bloco com o Whisper.
