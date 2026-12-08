@@ -1,3 +1,4 @@
+import './launch-intro.css'
 import { useMotion, playChime } from './motion'
 import { useEffect, useState } from 'react'
 

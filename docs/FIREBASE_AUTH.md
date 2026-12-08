@@ -1,6 +1,6 @@
-# Configurar Firebase Authentication no Recall
+# Configurar o Recall no Firebase
 
-Crie um projeto no console do Firebase e registre um aplicativo Web. O Recall usa o ID público do projeto, o site padrão `ID-DO-PROJETO.web.app` e a configuração pública fornecida pelo próprio Hosting.
+O build web está configurado para o projeto `recall-806ea`. Para usar outro projeto, registre um aplicativo Web no Firebase e ajuste `publicConfig` em `apps/auth/src/main.tsx`. A rota de integração do desktop usa a configuração pública fornecida pelo Hosting do projeto selecionado.
 
 ## Métodos de entrada
 
@@ -8,17 +8,21 @@ Crie um projeto no console do Firebase e registre um aplicativo Web. O Recall us
 2. Para ativar **Apple**, crie ou configure o App ID e o Services ID no Apple Developer. Use o domínio `ID-DO-PROJETO.firebaseapp.com` e a URL `https://ID-DO-PROJETO.firebaseapp.com/__/auth/handler` no cadastro da Apple. Preencha os campos do provedor Apple no console do Firebase. Mantenha a chave privada no console.
 3. Em **Authentication → Settings → Authorized domains**, confirme o domínio `ID-DO-PROJETO.web.app`. Para restringir a chave pública, mantenha as APIs de Authentication liberadas para o navegador e a verificação no desktop. O verificador do desktop usa o Identity Toolkit sem um referenciador HTTP. [Google](https://firebase.google.com/docs/auth/web/google-signin) · [Apple](https://firebase.google.com/docs/auth/web/apple)
 
-## Hospedagem
+## Publicação do Recall web
 
-A página usa o Firebase Hosting. Reserve o site padrão do projeto para o Recall, pois a implantação atualiza esse site. Com a CLI do Firebase autenticada e acesso ao projeto, execute na raiz do repositório:
+No console do projeto, habilite o Hosting no site padrão e crie o banco Cloud Firestore padrão em modo de produção, na região escolhida para o serviço. Use um projeto dedicado ao Recall. O deploy aplica as regras do repositório ao banco padrão e atualiza o site padrão.
+
+Em uma conta autorizada no projeto, execute na raiz do repositório:
 
 ```sh
 npm ci
 npm run build:auth
-firebase deploy --only hosting --project ID-DO-PROJETO
+firebase deploy --only hosting,firestore --project recall-806ea
 ```
 
-Abra `https://ID-DO-PROJETO.web.app/recall-auth/`. Ela deve orientar você a iniciar a entrada pelo aplicativo. O site precisa fornecer a configuração pública em `/__/firebase/init.json`.
+Abra a raiz do site para acessar a entrada web. Confira os métodos habilitados em Authentication e teste o acesso com duas contas fictícias para verificar a separação de conversas. A rota `/recall-auth/` atende a entrada iniciada pelo desktop e usa `/__/firebase/init.json`. [Firebase Hosting do Recall](https://recall-806ea.web.app)
+
+A conta exige e-mail verificado para salvar no Firestore. A importação web traz texto e nomes de participantes. Horários, áudio original, captura automática de reuniões, Whisper e demais ferramentas do desktop ainda dependem da versão instalada. Arquivos do cofre antigo podem ser exportados e importados como texto pelo usuário.
 
 ## Ativar no desktop
 

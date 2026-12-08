@@ -1,13 +1,13 @@
 import { initializeApp, type FirebaseOptions } from 'firebase/app'
 import {
-  GoogleAuthProvider, OAuthProvider, createUserWithEmailAndPassword, inMemoryPersistence,
-  initializeAuth, sendPasswordResetEmail, signInAnonymously, signInWithEmailAndPassword, signInWithPopup, signOut, browserPopupRedirectResolver,
-  type UserCredential,
+  inMemoryPersistence, initializeAuth, sendPasswordResetEmail, signOut, browserPopupRedirectResolver,
 } from 'firebase/auth'
 import { useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter'
 import './styles.css'
+import { authenticate, authError, type Method } from './web-auth'
+import { WebApp } from './web-app'
 
 const labels = {
   google: 'Continuar com Google',
@@ -17,7 +17,6 @@ const labels = {
   anonymous: 'Continuar como visitante',
   reset: 'Recuperar senha',
 }
-type Method = keyof typeof labels
 
 function returnAddress(value: string | null) {
   if (!value) return null
@@ -66,30 +65,14 @@ function SignIn({ options, method, destination }: { options: FirebaseOptions; me
         return
       }
       if (!destination) throw new Error()
-      let credentials: UserCredential
-      switch (method) {
-        case 'register': credentials = await createUserWithEmailAndPassword(auth, email, password); break
-        case 'email': credentials = await signInWithEmailAndPassword(auth, email, password); break
-        case 'google': credentials = await signInWithPopup(auth, new GoogleAuthProvider()); break
-        case 'anonymous': credentials = await signInAnonymously(auth); break
-        case 'apple': credentials = await signInWithPopup(auth, new OAuthProvider('apple.com')); break
-      }
+      const credentials = await authenticate(auth, method, email, password)
       const token = await credentials.user.getIdToken()
       await signOut(auth)
       destination.hash = token
       location.replace(destination)
     } catch (reason) {
       setBusy(false)
-      const code = reason && typeof reason === 'object' && 'code' in reason ? reason.code : ''
-      switch (code) {
-        case 'auth/popup-closed-by-user': setError('A janela de entrada foi fechada. Você pode tentar de novo.'); break
-        case 'auth/popup-blocked': setError('O navegador bloqueou a janela de entrada. Permita a abertura e tente novamente.'); break
-        case 'auth/operation-not-allowed': setError('Ative este método em Authentication no console do Firebase.'); break
-        case 'auth/weak-password': setError('Escolha uma senha que atenda à política do Firebase.'); break
-        case 'auth/email-already-in-use': setError('Já existe uma conta para esse e-mail. Volte ao Recall e escolha entrar.'); break
-        case 'auth/account-exists-with-different-credential': setError('Use o método que você já cadastrou para este e-mail.'); break
-        default: setError('O login não foi concluído. Confira as credenciais e tente novamente.')
-      }
+      setError(authError(reason))
     }
   }
 
@@ -112,20 +95,34 @@ function SignIn({ options, method, destination }: { options: FirebaseOptions; me
   </main>
 }
 
+// Public Firebase Web SDK settings for the Recall project.
+const publicConfig: FirebaseOptions = {
+  apiKey: 'AIzaSyDwYsbRYbvujF0BPm0OdomWKITpFiHUjT4',
+  authDomain: 'recall-806ea.firebaseapp.com',
+  projectId: 'recall-806ea',
+  appId: '1:914616856493:web:e1dfee16d58a73468ebb24',
+}
+
+async function hostingConfig(): Promise<FirebaseOptions> {
+  const response = await fetch('/__/firebase/init.json', { cache: 'no-store' })
+  if (!response.ok) throw new Error()
+  return response.json()
+}
+
 const root = createRoot(document.getElementById('root')!)
 async function start() {
   const params = new URLSearchParams(location.search)
   const method = params.get('method')
   const destination = returnAddress(params.get('return'))
-  if (!method || !Object.hasOwn(labels, method) || (method !== 'reset' && !destination)) {
+  const isBridge = location.pathname.replace(/\/$/, '') === '/recall-auth'
+  if (isBridge && (!method || !Object.hasOwn(labels, method) || (method !== 'reset' && !destination))) {
     root.render(<main><header>Recall</header><h1>Abra o Recall</h1><p>Inicie a entrada pelo aplicativo para voltar ao seu cofre.</p></main>)
     return
   }
-  const response = await fetch('/__/firebase/init.json', { cache: 'no-store' })
-  if (!response.ok) throw new Error()
-  const options: FirebaseOptions = await response.json()
+  const options = isBridge ? await hostingConfig() : publicConfig
   if (!options.apiKey || !options.projectId || !options.authDomain) throw new Error()
-  root.render(<SignIn options={options} method={method as Method} destination={destination}/>)
+  root.render(isBridge ? <SignIn options={options} method={method as Method} destination={destination} />
+    : <WebApp app={initializeApp(options)} />)
 }
 void start().catch(() => {
   root.render(<main><header>Recall</header><h1>Configuração indisponível</h1><p>Confira a configuração do Recall no Firebase Hosting.</p></main>)

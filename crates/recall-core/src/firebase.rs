@@ -179,6 +179,10 @@ impl Firebase {
         })
     }
 
+    pub fn site_url(&self) -> String {
+        format!("https://{}.web.app/", self.project)
+    }
+
     pub async fn open(
         &self,
         app: Arc<App>,
@@ -211,14 +215,14 @@ impl Firebase {
             .attempt
             .try_lock()
             .map_err(|_| Error::user("Já há um login pelo Firebase em andamento."))?;
-        let hosting = format!("https://{}.web.app", self.project);
+        let hosting = self.site_url();
         let config = self
             .client
-            .get(format!("{hosting}/__/firebase/init.json"))
+            .get(format!("{hosting}__/firebase/init.json"))
             .send()
             .await
             .and_then(reqwest::Response::error_for_status)
-            .map_err(|_| Error::user("O Firebase Hosting do Recall ainda não está disponível."))?
+            .map_err(|_| Error::user("Não foi possível conectar ao site do Recall. Confira sua conexão e se o Firebase Hosting foi publicado."))?
             .json::<PublicConfig>()
             .await
             .map_err(|_| Error::user("A configuração pública do Firebase está incompleta."))?;
@@ -235,7 +239,7 @@ impl Firebase {
             token: Mutex::new(Some(sender)),
         });
         let router = callback_router(&path, state);
-        let mut url = reqwest::Url::parse(&format!("{hosting}/recall-auth/"))
+        let mut url = reqwest::Url::parse(&format!("{hosting}recall-auth/"))
             .map_err(|_| Error::user("Endereço do Firebase inválido."))?;
         url.query_pairs_mut()
             .append_pair("method", method.path())
@@ -456,7 +460,7 @@ mod tests {
             .unwrap();
         app.call(json!({"op":"lock"})).await.unwrap();
         let guest = app
-            .open_temporary(&mut *app.session().unwrap(), true)
+            .open_temporary(&mut app.session().unwrap(), true)
             .unwrap();
         assert_eq!(guest["guest"], true);
         assert_eq!(app.call(json!({"op":"list"})).await.unwrap(), json!([]));

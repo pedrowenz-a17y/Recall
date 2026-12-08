@@ -4,6 +4,12 @@
 
 O Recall AI tem um fluxo utilizável de criação, importação, edição, consulta e reabertura de conversas. A interface em português usa React, TypeScript, Vite e React Flow. O núcleo Rust atende tanto a interface de desenvolvimento quanto a aplicação Tauri 2. O armazenamento usa SQLCipher com sete migrações.
 
+## Versão web do Recall
+
+A raiz do site Firebase agora contém o login centralizado e o espaço de conversas. O login web usa Firebase Authentication e o Firestore guarda textos no caminho da conta verificada. Cadastro, recuperação e logout estão disponíveis na interface. O acesso anônimo mantém uma sessão temporária. A abertura completa dura 6,5 s e o movimento reduzido do sistema continua disponível. O desktop oferece a opção web na entrada e mantém o acesso ao cofre nas opções do dispositivo.
+
+Os builds web e desktop e os testes unitários de JavaScript passaram. O Chromium confirmou o formulário centralizado em desktop e celular, a abertura, os fluxos de e-mail e visitante no emulador de Authentication e a criação por importação, edição, busca e exclusão de texto na sessão de visitante. Os provedores sociais e a sincronização em produção ainda precisam de validação. A CLI não tem acesso autenticado ao projeto e a rede do ambiente bloqueou o download do emulador do Firestore. [Publicação e escopo](docs/FIREBASE_AUTH.md)
+
 ## Entrada e recuperação · 0.5.6
 
 No Windows, a proteção DPAPI vincula a chave do cofre ao usuário do sistema. Um cofre existente pede sua senha atual na primeira vinculação. Nos acessos seguintes, o Recall autentica a conta Firebase vinculada e libera o cofre naquele Windows. O backup portátil usa uma senha própria escolhida no momento da exportação.

@@ -4,6 +4,12 @@ Transforme conversas em conhecimento consultável. O Recall AI reúne transcriç
 
 Veja o [estado da implementação](IMPLEMENTATION_STATUS.md), a [arquitetura](docs/architecture/ARCHITECTURE.md) e o [guia de uso](docs/USER_GUIDE.md).
 
+## Recall no navegador
+
+O build web abre com o login centralizado e permite criar, importar, editar e buscar transcrições. Uma conta Firebase com e-mail verificado dá acesso às mesmas conversas em outros dispositivos. O modo visitante mantém as conversas apenas durante a sessão.
+
+O projeto usa Firebase Hosting, Authentication e Cloud Firestore. [Configurar e publicar a versão web](docs/FIREBASE_AUTH.md)
+
 ## Download para Windows
 
 A pré-release 0.5.6 para Windows x64 inclui a nova tela de entrada, chave do cofre protegida pelo Windows e integração Firebase. [Baixar no GitHub](https://github.com/pedrowenz-a17y/Recall/releases/tag/v0.5.6)

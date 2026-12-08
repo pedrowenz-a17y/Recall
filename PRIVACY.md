@@ -1,6 +1,8 @@
 # Privacidade
 
-Conversas, legendas, autorização operacional, perguntas, respostas, anotações, índices e grafos ficam no cofre local. O produto não coleta telemetria. A IA envia os trechos recuperados ao serviço Ollama em loopback. Instalar ou atualizar modelos pode exigir Internet por meio do instalador ou do próprio Ollama.
+Na versão instalada, conversas, legendas, autorização operacional, perguntas, respostas, anotações, índices e grafos ficam no cofre local. O produto não inclui integração de analytics. A IA envia os trechos recuperados ao serviço Ollama em loopback. Instalar ou atualizar modelos pode exigir Internet por meio do instalador ou do próprio Ollama.
+
+Na versão web, o Firebase Authentication processa o login. O Cloud Firestore recebe os títulos e o texto das conversas que o usuário autenticado salva. As regras de acesso limitam cada conversa ao ID da conta verificada. Os textos no Firestore não têm criptografia de ponta a ponta pelo Recall. No modo visitante, os dados ficam na memória da sessão. O cofre do desktop não é enviado automaticamente.
 
 Informe os participantes e obtenha a autorização aplicável antes de captar. O registro do aplicativo guarda a data da confirmação, o tipo de captura e a versão do texto aceito pelo operador. Dados fictícios podem ser descartados encerrando a demonstração.
 

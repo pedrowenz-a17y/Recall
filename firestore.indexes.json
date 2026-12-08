@@ -1,0 +1,8 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "transcripts", "fieldPath": "text", "indexes": [] },
+    { "collectionGroup": "transcripts", "fieldPath": "title", "indexes": [] },
+    { "collectionGroup": "transcripts", "fieldPath": "createdAt", "indexes": [] }
+  ]
+}

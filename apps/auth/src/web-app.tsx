@@ -1,0 +1,173 @@
+import type { FirebaseApp } from 'firebase/app'
+import {
+  browserLocalPersistence, getAuth, inMemoryPersistence, onIdTokenChanged, sendEmailVerification,
+  sendPasswordResetEmail, setPersistence, signOut, type Auth, type User,
+} from 'firebase/auth'
+import { AudioLines, ChevronLeft, LogOut } from 'lucide-react'
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
+import { LaunchIntro } from '../../desktop/src/launch-intro'
+import { LoginSoundPrint } from '../../desktop/src/sound-print'
+import { ProviderIcon } from '../../desktop/src/provider-icon'
+import { authenticate, authError, type Method } from './web-auth'
+const Workspace = lazy(() => import('./web-workspace'))
+
+const providers = [
+  ['google', 'Continuar com Google'],
+  ['apple', 'Continuar com Apple'],
+  ['email', 'Entrar com e-mail e senha'],
+  ['anonymous', 'Continuar como visitante'],
+] as const
+
+const titles = { methods: 'Entre no Recall', email: 'Entrar com e-mail', register: 'Criar conta', reset: 'Redefinir senha' }
+type View = keyof typeof titles
+
+export function WebApp({ app }: { app: FirebaseApp }) {
+  const [auth] = useState(() => getAuth(app))
+  const [account, setAccount] = useState<{ user: User; verified: boolean } | null>()
+  const [error, setError] = useState('')
+  useEffect(() => onIdTokenChanged(auth, user => setAccount(user ? { user, verified: user.emailVerified } : null)), [auth])
+
+  async function leave() {
+    setError('')
+    try {
+      await signOut(auth)
+      await setPersistence(auth, browserLocalPersistence)
+    }
+    catch (reason) { setError(authError(reason)) }
+  }
+
+  return <>
+    <LaunchIntro />
+    <header className="site-header">
+      <a href="/" className="brand"><AudioLines size={20} aria-hidden="true" /> Recall</a>
+      {account && <button className="secondary sign-out" type="button" onClick={() => void leave()}>
+        <LogOut size={17} aria-hidden="true" /> Sair da conta
+      </button>}
+    </header>
+    {error && <p className="site-error" role="alert">{error}</p>}
+    {account && (account.verified || account.user.isAnonymous)
+      ? <Suspense fallback={<main className="workspace"><p role="status">Carregando conversas…</p></main>}>
+        <Workspace key={account.user.uid} app={app} user={account.user} />
+      </Suspense>
+      : <main className="sign-in">
+        <div className="sign-in-art" aria-hidden="true"><LoginSoundPrint /></div>
+        <section className="sign-in-card" aria-label="Conta Recall">
+          {account === undefined ? <p role="status">Carregando o Recall…</p>
+            : account ? <VerifyEmail auth={auth} user={account.user} />
+              : <Login auth={auth} />}
+        </section>
+      </main>}
+  </>
+}
+
+function Login({ auth }: { auth: Auth }) {
+  const [view, setView] = useState<View>('methods')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+
+  function show(next: View) {
+    setView(next)
+    setError('')
+    setNotice('')
+  }
+
+  async function run(method: Method, email = '', password = '') {
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      if (method === 'reset') {
+        try { await sendPasswordResetEmail(auth, email) }
+        catch (reason) {
+          if (!(reason && typeof reason === 'object' && 'code' in reason && reason.code === 'auth/user-not-found')) throw reason
+        }
+        setNotice('Se houver uma conta para este endereço, você receberá um link.')
+      } else {
+        if (method === 'anonymous') await setPersistence(auth, inMemoryPersistence)
+        const credential = await authenticate(auth, method, email, password)
+        if (method === 'register') void sendEmailVerification(credential.user).catch(() => {})
+      }
+    } catch (reason) { setError(authError(reason)) }
+    finally { setBusy(false) }
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (view === 'methods') return
+    const fields = new FormData(event.currentTarget)
+    const password = String(fields.get('password') ?? '')
+    if (view === 'register' && password !== fields.get('confirmation')) {
+      setError('As senhas precisam coincidir.')
+      return
+    }
+    void run(view, String(fields.get('email') ?? '').trim(), password)
+  }
+
+  return <>
+    <h1>{titles[view]}</h1>
+    {view === 'methods' ? <>
+      <div className="providers" aria-label="Métodos de entrada">
+        {providers.map(([method, label]) => <button key={method} className="secondary provider" type="button" disabled={busy}
+          onClick={() => method === 'email' ? show('email') : void run(method)}>
+          <ProviderIcon provider={method} /> {label}
+        </button>)}
+      </div>
+      <div className="account-links">
+        <button className="text-button" disabled={busy} onClick={() => show('register')}>Criar conta</button>
+        <button className="text-button" disabled={busy} onClick={() => show('reset')}>Esqueci a senha</button>
+      </div>
+    </> : <>
+      {view === 'reset' && <p>Informe o e-mail da sua conta para receber o link de recuperação.</p>}
+      <form key={view} onSubmit={submit}>
+        <label>E-mail<input name="email" type="email" autoComplete="username" required maxLength={254} disabled={busy} /></label>
+        {view !== 'reset' && <label>Senha<input name="password" type="password" required
+          autoComplete={view === 'register' ? 'new-password' : 'current-password'}
+          minLength={view === 'register' ? 6 : undefined} maxLength={128} disabled={busy} /></label>}
+        {view === 'register' && <label>Confirme a senha<input name="confirmation" type="password"
+          autoComplete="new-password" required maxLength={128} disabled={busy} /></label>}
+        <button disabled={busy}>{view === 'reset' ? 'Enviar link' : view === 'register' ? 'Criar conta' : 'Entrar'}</button>
+      </form>
+      <button className="text-button back" type="button" disabled={busy} onClick={() => show('methods')}>
+        <ChevronLeft size={16} /> Voltar para entrar
+      </button>
+    </>}
+    {busy && <p role="status">Aguarde…</p>}
+    {error && <p role="alert">{error}</p>}
+    {notice && <p role="status">{notice}</p>}
+  </>
+}
+
+function VerifyEmail({ auth, user }: { auth: Auth; user: User }) {
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function verify(send: boolean) {
+    setBusy(true)
+    setMessage('')
+    setError('')
+    try {
+      if (send) {
+        await sendEmailVerification(user)
+        setMessage('Link enviado. Confira sua caixa de entrada.')
+      } else {
+        await user.reload()
+        if (auth.currentUser?.uid === user.uid && user.emailVerified) await user.getIdToken(true)
+        else setMessage('O e-mail ainda está pendente de confirmação.')
+      }
+    } catch (reason) { setError(authError(reason)) }
+    finally { setBusy(false) }
+  }
+
+  return <>
+    <h1>Confirme seu e-mail</h1>
+    <p>Confira o link de verificação na caixa de entrada de {user.email}. Se precisar, solicite um novo link.</p>
+    <div className="providers">
+      <button disabled={busy} onClick={() => void verify(false)}>Já confirmei</button>
+      <button className="secondary" disabled={busy} onClick={() => void verify(true)}>Enviar novo link</button>
+    </div>
+    {message && <p role="status">{message}</p>}
+    {error && <p role="alert">{error}</p>}
+  </>
+}

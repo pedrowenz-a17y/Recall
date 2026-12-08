@@ -70,9 +70,9 @@ test('a entrada Firebase pede a senha do cofre apenas durante a vinculação', a
           if (command === 'firebase_enabled') {
             return { enabled: true, needsPassword: sessionStorage.getItem('needs-link') === 'yes' }
           }
-          if (command === 'firebase_open' || command === 'firebase_recover') {
+          if (command === 'firebase_open' || command === 'firebase_recover' || command === 'firebase_web') {
             sessionStorage.setItem('last-command', JSON.stringify({ command, args }))
-            if (command === 'firebase_recover') return
+            if (command !== 'firebase_open') return
             throw new Error('Retorno simulado do navegador')
           }
           return { exists: true, unlocked: false, demo: false }
@@ -82,6 +82,11 @@ test('a entrada Firebase pede a senha do cofre apenas durante a vinculação', a
     Object.assign(window, fixture)
   })
   await page.goto('/')
+  await expect(page.getByLabel('Senha atual do cofre')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Abrir Recall na web' }).click()
+  await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('last-command') ?? '{}').command))
+    .toBe('firebase_web')
+  await page.getByRole('button', { name: 'Opções deste dispositivo' }).click()
   const google = page.getByRole('button', { name: 'Continuar com Google' })
   await expect(google).toBeVisible()
   await expect(page.getByRole('button', { name: 'Continuar com Apple' })).toBeVisible()
@@ -98,6 +103,7 @@ test('a entrada Firebase pede a senha do cofre apenas durante a vinculação', a
     .toEqual({ method: 'google', password: null, create: false })
   await page.evaluate(() => sessionStorage.setItem('needs-link', 'yes'))
   await page.reload()
+  await page.getByRole('button', { name: 'Opções deste dispositivo' }).click()
   await google.click()
   await expect(page.getByLabel('Senha atual do cofre')).toBeVisible()
 })

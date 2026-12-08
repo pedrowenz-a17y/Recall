@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // accounts/{uid} is a namespace, not a stored document.
+    // Each transcript contains a title, plain text and server timestamps.
+    match /accounts/{uid}/transcripts/{transcriptId} {
+      function isOwner() {
+        return request.auth != null
+          && request.auth.uid == uid
+          && request.auth.token.email_verified == true
+          && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      }
+
+      function isValidTranscript() {
+        let data = request.resource.data;
+        let fields = ['title', 'text', 'createdAt', 'updatedAt'];
+        return data.keys().hasAll(fields)
+          && data.keys().hasOnly(fields)
+          && data.title is string && data.title.size() > 0 && data.title.size() <= 140
+          && data.text is string && data.text.size() > 0 && data.text.size() <= 100000
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp && data.updatedAt == request.time;
+      }
+
+      allow read, delete: if isOwner();
+      allow create: if isOwner() && isValidTranscript() && request.resource.data.createdAt == request.time;
+      allow update: if isOwner() && isValidTranscript() && request.resource.data.createdAt == resource.data.createdAt;
+    }
+  }
+}

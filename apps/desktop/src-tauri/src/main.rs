@@ -113,6 +113,17 @@ fn firebase_recover(config: State<'_, FirebaseConfiguration>) -> Result<(), Stri
         .map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+fn firebase_web(config: State<'_, FirebaseConfiguration>) -> Result<(), String> {
+    let firebase = config
+        .0
+        .as_ref()
+        .map_err(Clone::clone)?
+        .as_ref()
+        .ok_or("O Firebase ainda não foi configurado neste Recall.")?;
+    open_system_browser(&firebase.site_url()).map_err(|e| e.to_string())
+}
+
 fn open_system_browser(url: &str) -> recall_core::Result<()> {
     #[cfg(windows)]
     let browser = "explorer.exe";
@@ -225,6 +236,7 @@ fn main() {
             call,
             firebase_enabled,
             firebase_open,
+            firebase_web,
             firebase_recover,
             play_chime,
             bundled_chrome_extension,

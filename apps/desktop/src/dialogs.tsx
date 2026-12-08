@@ -1,11 +1,12 @@
 import { MotionControls } from './motion'
-import { Check, Database, Download, ExternalLink, FileText, Settings as SettingsIcon, Mail, UserRound, FolderOpen, KeyRound, LoaderCircle, Monitor, Moon, Plus, ShieldCheck, Sun, Video } from 'lucide-react'
+import { Check, Database, Download, ExternalLink, FileText, Settings as SettingsIcon, FolderOpen, KeyRound, LoaderCircle, Monitor, Moon, Plus, ShieldCheck, Sun, Video } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { bundledChromeExtension, openExtensionsPage, call, errorText, firebaseEnabled, openWithFirebase, recoverFirebasePassword, type FirebaseMethod } from './api'
+import { bundledChromeExtension, openExtensionsPage, call, errorText, firebaseEnabled, openFirebaseWeb, openWithFirebase, recoverFirebasePassword, type FirebaseMethod } from './api'
 import { parseTranscript, readTranscript } from './import'
 import type { Conversation, SegmentInput, Settings, Status } from './types'
 import { PatientField } from './session'
 import { Mark, Modal } from './ui'
+import { ProviderIcon } from './provider-icon'
 import { LoginSoundPrint } from './sound-print'
 
 export type Theme = 'light' | 'dark' | 'system'
@@ -22,23 +23,11 @@ const accountProviders = [
   ['anonymous', 'Continuar como visitante'],
 ] as const
 
-function ProviderIcon({ provider }: { provider: FirebaseMethod }) {
-  if (provider === 'google') return <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24">
-    <path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.39-.18-2.05H12v3.88h5.38a4.6 4.6 0 0 1-2 3.02v2.51h3.24c1.9-1.75 2.98-4.33 2.98-7.36Z"/>
-    <path fill="#34A853" d="M12 22c2.7 0 4.96-.9 6.62-2.41l-3.24-2.51c-.9.6-2.05.95-3.38.95-2.61 0-4.83-1.76-5.62-4.13H3.03v2.6A10 10 0 0 0 12 22Z"/>
-    <path fill="#FBBC05" d="M6.38 13.9a6 6 0 0 1 0-3.8V7.5H3.03a10 10 0 0 0 0 9l3.35-2.6Z"/>
-    <path fill="#EA4335" d="M12 5.97c1.47 0 2.78.51 3.82 1.51l2.87-2.87A9.63 9.63 0 0 0 12 2a10 10 0 0 0-8.97 5.5l3.35 2.6A5.95 5.95 0 0 1 12 5.97Z"/>
-  </svg>
-  if (provider === 'apple') return <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
-    <path d="M17.1 12.3c0-2 1.7-3 1.8-3.1-.9-1.4-2.4-1.6-3-1.7-1.3-.1-2.5.8-3.2.8-.7 0-1.7-.8-2.8-.7-1.5 0-2.8.9-3.6 2.2-1.5 2.6-.4 6.4 1.1 8.5.7 1 1.5 2.1 2.6 2.1 1.2 0 1.6-.7 3-.7 1.3 0 1.7.7 2.9.7 1.2 0 1.9-1.1 2.6-2.1.8-1.1 1.1-2.1 1.1-2.2-.1 0-2.5-1-2.5-3.8ZM15 6.1c.6-.7 1.1-1.7 1-2.7-.8 0-1.8.5-2.5 1.3-.6.6-1.1 1.6-1 2.6.9.1 1.8-.4 2.5-1.2Z"/>
-  </svg>
-  return provider === 'anonymous' ? <UserRound size={18} aria-hidden="true"/> : <Mail size={18} aria-hidden="true"/>
-}
-
 export function AccountScreen({ status, onOpened, onRestore, onSettings }: {
   status: Status; onOpened: (status: Status) => void; onRestore: () => void
   onSettings: () => void
 }) {
+  const [device, setDevice] = useState(false)
   const [mode, setMode] = useState<'login' | 'register' | 'legacy'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -54,7 +43,8 @@ export function AccountScreen({ status, onOpened, onRestore, onSettings }: {
       .catch(reason => { if (active) setFirebaseError(errorText(reason)) })
     return () => { active = false }
   }, [])
-  const providerPicker = availability.enabled && mode === 'login' && !firebase
+  const webEntry = availability.enabled && !device
+  const providerPicker = availability.enabled && device && mode === 'login' && !firebase
   const create = firebase ? !status.exists : mode === 'register'
   function changeMode(next: typeof mode) {
     setMode(next)
@@ -102,12 +92,18 @@ export function AccountScreen({ status, onOpened, onRestore, onSettings }: {
     <section className="account-card" aria-labelledby="account-title">
       <div className="account-heading">
         <h1 id="account-title">{firebase ? (create ? 'Proteja seu cofre' : 'Vincule seu cofre') : create ? 'Crie sua conta' : mode === 'legacy' ? 'Abra seu cofre antigo' : 'Entre no Recall'}</h1>
-        {!providerPicker && <p>{firebase ? (create ? 'Escolha uma senha para proteger o cofre deste dispositivo.' : 'Informe a senha atual do cofre para concluir a primeira entrada neste dispositivo.')
+        {!providerPicker && !webEntry && <p>{firebase ? (create ? 'Escolha uma senha para proteger o cofre deste dispositivo.' : 'Informe a senha atual do cofre para concluir a primeira entrada neste dispositivo.')
           : create ? 'Crie uma conta local para este dispositivo.'
           : mode === 'legacy' ? 'Use a senha que você já usava no Recall.'
           : 'Entre com seu e-mail e a senha da conta local.'}</p>}
       </div>
-      {providerPicker ? <div className="account-providers" aria-label="Métodos de entrada">
+      {webEntry ? <div className="account-providers">
+        <button className="button primary account-provider" type="button" onClick={() => {
+          setError('')
+          void openFirebaseWeb().catch(reason => setError(errorText(reason)))
+        }}><ExternalLink size={18} /> Abrir Recall na web</button>
+        <button className="text-button" type="button" onClick={() => { setError(''); setDevice(true) }}>Opções deste dispositivo</button>
+      </div> : providerPicker ? <div className="account-providers" aria-label="Métodos de entrada">
         {accountProviders.map(([method, label]) => <button key={method} className="button secondary account-provider" type="button" disabled={busy}
           onClick={() => choose(method)}><ProviderIcon provider={method}/>{label}</button>)}
         <div className="account-links">
@@ -126,12 +122,13 @@ export function AccountScreen({ status, onOpened, onRestore, onSettings }: {
           {busy ? 'Aguarde…' : firebase ? 'Continuar no navegador' : create ? 'Criar conta' : 'Entrar'}</button>
       </form>}
       {(error || firebaseError) && <p className="form-error" role="alert">{error || firebaseError}</p>}
-      <div className="account-actions">
+      {!webEntry && <div className="account-actions">
+        {providerPicker && <button type="button" className="text-button" disabled={busy} onClick={() => { setError(''); setDevice(false) }}>Voltar ao Recall na web</button>}
         {(mode !== 'login' || firebase) && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('login')}>Voltar para entrar</button>}
         {mode === 'login' && !firebase && !status.exists && !availability.enabled && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('register')}>Criar conta</button>}
         {mode === 'login' && !firebase && status.exists && (!availability.enabled || availability.needsPassword) && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('legacy')}>Usar senha de um cofre antigo</button>}
         {!status.exists && <button type="button" className="text-button" disabled={busy} onClick={onRestore}>Restaurar backup existente</button>}
-      </div>
+      </div>}
     </section>
   </main>
 }
