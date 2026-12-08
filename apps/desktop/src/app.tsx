@@ -1,3 +1,4 @@
+import { useMotion, HomeOrb } from './motion'
 import { LaunchIntro } from './launch-intro'
 import { SoundPrint } from './sound-print'
 import {
@@ -26,6 +27,7 @@ function storedTheme(): Theme {
 }
 
 export function App() {
+  const motion = useMotion()
   const [clientCode, setClientCode] = useState('')
   const [status, setStatus] = useState<Status>(initialStatus)
   const [initialized, setInitialized] = useState(false)
@@ -147,7 +149,7 @@ export function App() {
   const list = pinned.length ? visible.filter(c => !c.pinned) : visible
   const recent = conversations.filter(c => !c.archived).sort((a, b) => b.updated_at - a.updated_at).slice(0, 5)
 
-  return <div className={`app-shell ${sidebar ? 'sidebar-open' : ''}`}>
+  return <div data-motion={motion.mode} data-transitions={motion.panels} className={`app-shell ${sidebar ? 'sidebar-open' : ''}`}>
     <LaunchIntro />
     <aside className="sidebar" aria-label="Navegação principal" inert={!sidebar}>
       <div className="sidebar-top">
@@ -217,6 +219,7 @@ export function App() {
             <div className="recent-list">{results.map(c => <ConversationRow key={c.id} conversation={c} onOpen={() => openConversation(c.id)} />)}</div>
             {!results.length && <p className="muted">{searching ? 'Buscando nas conversas…' : 'Nenhuma conversa encontrada.'}</p>}
           </> : <>
+            {motion.orb && !dialog && !query.trim() && <HomeOrb />}
             <section className="hero">
               <div className="hero-content">
                 <h1>Suas conversas,<em>em palavras.</em></h1>

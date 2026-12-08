@@ -1,3 +1,4 @@
+import { useMotion, HomeOrb, MotionControls } from '../../desktop/src/motion'
 import { LaunchIntro } from '../../desktop/src/launch-intro'
 import { SoundPrint } from '../../desktop/src/sound-print'
 import '@fontsource/dm-serif-text/latin-400.css'
@@ -31,6 +32,7 @@ function matches(text: string, query: string): boolean {
 }
 
 function App() {
+  const motion = useMotion()
   const [selected, setSelected] = useState<Conversation>()
   const [sidebar, setSidebar] = useState(window.innerWidth > 760)
   const [query, setQuery] = useState('')
@@ -48,7 +50,7 @@ function App() {
   const results = examples.filter(item => matches(item.title, query)
     || item.segments.some(segment => matches(`${segment.speaker} ${segment.text}`, query)))
 
-  return <div className={`app-shell ${sidebar ? 'sidebar-open' : ''}`}>
+  return <div data-motion={motion.mode} data-transitions={motion.panels} className={`app-shell ${sidebar ? 'sidebar-open' : ''}`}>
     <LaunchIntro />
     <aside className="sidebar" aria-label="Navegação principal" inert={!sidebar}>
       <div className="sidebar-top">
@@ -70,6 +72,7 @@ function App() {
           {!results.length && <p className="nav-empty">Nenhuma conversa encontrada.</p>}
         </section>
       </div>
+      <details className="demo-motion"><summary>Movimento e som</summary><MotionControls /></details>
       <div className="sidebar-end demo-footer"><BookOpen size={16} /><span>Demonstração com dados fictícios</span></div>
     </aside>
     {sidebar && <button className="mobile-scrim" aria-label="Recolher navegação" onClick={() => setSidebar(false)} />}
@@ -83,7 +86,8 @@ function App() {
         <span className="status-chip"><span />Demonstração</span>
       </header>
       {selected ? <ConversationView key={selected.id} conversation={selected} onBack={goHome} /> : <div className="home">
-        <section className="hero">
+        {motion.orb && <HomeOrb />}
+            <section className="hero">
           <div className="hero-content">
             <h1>O que você deseja<em>recuperar hoje?</em></h1>
             <p>Explore conversas fictícias e encontre o trecho exato usando a busca ou a linha do tempo.</p>

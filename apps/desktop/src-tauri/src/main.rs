@@ -49,6 +49,25 @@ fn launch_chrome(url: &str) -> Result<(), String> {
     Err("Abra o Chrome manualmente para continuar.".into())
 }
 
+#[tauri::command]
+fn play_chime() {
+    #[cfg(windows)]
+    {
+        #[link(name = "winmm")]
+        unsafe extern "system" {
+            fn PlaySoundW(sound: *const u8, module: usize, flags: u32) -> i32;
+        }
+        // SND_MEMORY | SND_ASYNC | SND_NODEFAULT. The WAV lives for the process lifetime.
+        unsafe {
+            PlaySoundW(
+                include_bytes!("../../src/assets/opening.wav").as_ptr(),
+                0,
+                7,
+            );
+        }
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .setup(|handle| {
@@ -61,6 +80,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             call,
+            play_chime,
             bundled_chrome_extension,
             open_audio_panel,
             open_extensions_page

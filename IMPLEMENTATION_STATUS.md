@@ -4,6 +4,10 @@
 
 O Recall AI tem um fluxo utilizável de criação, importação, edição, consulta e reabertura de conversas. A interface em português usa React, TypeScript, Vite e React Flow. O núcleo Rust atende tanto a interface de desenvolvimento quanto a aplicação Tauri 2. O armazenamento usa SQLCipher com sete migrações.
 
+## Preferências de movimento · 0.5.3
+
+A abertura completa dura 2,1 segundos e usa um toque de duas notas sintetizadas localmente. No Windows o som usa a API de reprodução do sistema. Na demonstração web a reprodução automática depende do navegador. Os quatro modos ficam em Configurações → Geral. As escolhas são guardadas no dispositivo. O modo médio encurta a abertura e dispensa a esfera. A opção de movimento reduzido do sistema tem prioridade.
+
 ## Interface e movimento · 0.5.2
 
 O desktop e a demonstração compartilham a abertura de 1,22 s e a nova capa. O movimento usa CSS. A abertura deixa os controles receberem o primeiro clique e se encerra ao tocar na tela ou usar o teclado. A política de movimento reduzido também desativa as transições de cartões, painéis e diálogos. A imagem WebP de 115 KiB e as fontes são distribuídas com o app.

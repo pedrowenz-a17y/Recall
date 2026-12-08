@@ -1,3 +1,4 @@
+import { MotionControls } from './motion'
 import { Check, Database, Download, FileText, FolderOpen, KeyRound, LoaderCircle, Monitor, Moon, Plus, ShieldCheck, Sun, Video } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { bundledChromeExtension, openExtensionsPage, call, errorText } from './api'
@@ -201,6 +202,7 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
         <div className="settings-row"><div><strong>Aparência</strong><p>Escolha como o Recall é exibido neste dispositivo.</p></div></div>
         <div className="segmented">{([['light', 'Claro', Sun], ['dark', 'Escuro', Moon], ['system', 'Sistema', Monitor]] as const).map(([key, label, Icon]) =>
           <button key={key} type="button" aria-pressed={theme === key} onClick={() => setTheme(key)}><Icon size={16} />{label}</button>)}</div>
+        <MotionControls />
         {status.unlocked && !status.demo && <button className="button secondary" onClick={onBackup}><Download size={16} /> Baixar backup criptografado</button>}
         <div className="callout"><Mark size={24} /><p>{status.demo ? 'Demonstração em memória com dados fictícios.' : status.unlocked ? 'Seu cofre SQLCipher está desbloqueado.' : 'Seu cofre local está fechado.'}</p></div>
       </>}

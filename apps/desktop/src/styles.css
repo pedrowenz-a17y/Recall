@@ -424,7 +424,7 @@ input::placeholder,textarea::placeholder { color:var(--muted); opacity:1; }
 }
 @media (prefers-reduced-motion:no-preference) {
   .launch-intro { display:grid; position:fixed; inset:0; z-index:10; place-items:center; pointer-events:none; user-select:none;
-    background:#0b0b0d; color:#fff; animation:recall-arrive 1.22s both; }
+    background:#0b0b0d; color:#fff; animation:recall-arrive 2.1s both; }
   .launch-signature { display:flex; align-items:center; gap:17px; }
   .launch-signature b { font-size:clamp(38px,6vw,64px); line-height:1; font-weight:640; letter-spacing:-.075em;
     animation:signature-in .58s cubic-bezier(.2,.7,.2,1) both; }
@@ -452,3 +452,14 @@ input::placeholder,textarea::placeholder { color:var(--muted); opacity:1; }
 @keyframes wave-in { from { transform:scaleY(.18); } to { transform:scaleY(1); } }
 @keyframes sculpture-in { from { transform:translateX(1.8%) scale(1.045); } to { transform:none; } }
 @keyframes panel-in { from { opacity:.72; transform:translateY(5px); } to { opacity:1; transform:none; } }
+
+.motion-settings {display:grid; gap:10px; margin:12px 0; justify-items:start}
+.motion-settings label {display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.motion-settings input[type=checkbox] {width:auto; accent-color:var(--ink)}
+.demo-motion {padding:10px; overflow:auto}
+.home-orb {position:fixed; left:0; top:0; width:13px; height:13px; border-radius:50%; background:white; mix-blend-mode:difference; pointer-events:none; z-index:2}
+[data-motion=medium] .launch-intro {animation-duration:1.45s}
+[data-motion=medium] .sound-print img {animation:none}
+[data-transitions=false] :is(.quick-card,.quick-arrow,.dialog,.sound-print img,.button,.work-panel > *) {animation:none!important; transition:none!important; transform:none!important}
+[data-motion=reduced] *,[data-motion=reduced] *::before,[data-motion=reduced] *::after {animation:none!important; transition:none!important}
+@media (prefers-reduced-motion:reduce),(hover:none) { .home-orb {display:none} }
