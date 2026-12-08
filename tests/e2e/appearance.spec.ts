@@ -19,6 +19,7 @@ test('a abertura permite interação e respeita a preferência de movimento', as
 
   await page.reload()
   await expect(intro).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Configurações' })).toBeVisible()
   await page.keyboard.press('Tab')
   await expect(intro).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Configurações' })).toBeFocused()
