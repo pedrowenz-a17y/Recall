@@ -298,7 +298,7 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
           <button key={key} type="button" aria-pressed={theme === key} onClick={() => setTheme(key)}><Icon size={16} />{label}</button>)}</div>
         <MotionControls />
         {status.unlocked && !status.demo && <button className="button secondary" onClick={onBackup}><Download size={16} /> Baixar backup criptografado</button>}
-        <div className="callout"><Mark size={24} /><p>{status.demo ? 'Demonstração em memória com dados fictícios.' : status.unlocked ? 'Seu cofre SQLCipher está desbloqueado.' : 'Seu cofre local está fechado.'}</p></div>
+        <div className="callout"><Mark size={24} /><p>{status.guest ? 'Sessão de visitante em memória. As alterações são descartadas ao sair.' : status.demo ? 'Demonstração em memória com dados fictícios.' : status.unlocked ? 'Seu cofre SQLCipher está desbloqueado.' : 'Seu cofre local está fechado.'}</p></div>
       </>}
       {view === 'models' && <>
         <section className="ollama-card" aria-labelledby="ollama-title">
