@@ -2,9 +2,9 @@ import { useMotion } from './motion'
 import { LaunchIntro } from './launch-intro'
 import { SoundPrint } from './sound-print'
 import {
-  ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, AudioLines, ChevronRight, CircleHelp, Command,
+  ArrowDownToLine, ArrowLeft, ArrowUpRight, AudioLines, ChevronRight, CircleHelp, Command,
   Database, FileText, Folder, GitCompareArrows, HardDrive, House, LockKeyhole, MessageSquare, PanelLeft,
-  Users, BookOpen, Pin, Plus, Search, Settings2, ShieldCheck, Sparkles, Video,
+  Users, BookOpen, Pin, Plus, Search, Settings as SettingsIcon, ShieldCheck, Sparkles, Video,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { call, errorText, openAudioPanel } from './api'
@@ -118,12 +118,6 @@ export function App() {
   }
   function home() { setId(undefined); setQuery(''); setFilter('active'); setError('') }
   function opened(next: Status) { setStatus(next); setDialog(undefined); reload() }
-  async function demo() {
-    setLoading(true); setError('')
-    try { setStatus(await call<Status>('demo')); setDialog(undefined); reload() }
-    catch (error) { setError(errorText(error)) }
-    finally { setLoading(false) }
-  }
   async function lock() {
     try { const data = await call<Status>('lock'); home(); setStatus(data); setDialog(undefined) }
     catch (error) { setError(errorText(error)) }
@@ -152,7 +146,7 @@ export function App() {
     {!status.unlocked ? <div className="main">
       {error && <div className="global-error" role="alert">{error}<button className="button secondary small" onClick={() => void boot()}>Tentar novamente</button></div>}
       {initialized ? <AccountScreen key={String(status.exists)} status={status} onOpened={opened} onRestore={() => setDialog('restore')}
-        onDemo={demo} onSettings={() => setDialog('settings')} /> : <p className="account-loading" role="status">Carregando Recall…</p>}
+        onSettings={() => setDialog('settings')} /> : <p className="account-loading" role="status">Carregando Recall…</p>}
     </div> : <>
     <aside className="sidebar" aria-label="Navegação principal" inert={!sidebar}>
       <div className="sidebar-top">
@@ -193,7 +187,7 @@ export function App() {
       <div className="sidebar-end">
         <button className="nav-item" onClick={() => setDialog('skills')}><Sparkles size={17} /><span>Biblioteca de Skills</span></button>
         <button className="nav-item" onClick={() => setDialog('models')}><Sparkles size={17} /><span>Modelos de IA</span></button>
-        <button className="nav-item" onClick={() => setDialog('settings')}><Settings2 size={17} /><span>Configurações</span></button>
+        <button className="nav-item" onClick={() => setDialog('settings')}><SettingsIcon size={17} aria-hidden="true" /><span>Configurações</span></button>
         <button className="nav-item" onClick={() => setDialog('help')}><CircleHelp size={17} /><span>Central de ajuda</span></button>
         <button className="storage-tile" onClick={() => void lock()}>
           <div className="storage-icon"><ShieldCheck size={18} /></div>
@@ -254,9 +248,7 @@ export function App() {
               {recent.length ? <div className="recent-list">{recent.map(c => <ConversationRow key={c.id} conversation={c} onOpen={() => openConversation(c.id)} />)}</div>
                 : <div className="recent-empty">
                   <div className="empty-icon"><MessageSquare size={22} /></div>
-                  <div><strong>{status.unlocked ? 'Nenhuma conversa por aqui' : 'Suas conversas ficam aqui'}</strong>
-                    <p>{status.unlocked ? 'Crie ou importe uma transcrição para começar.' : 'Abra seu cofre ou explore uma demonstração com dados fictícios.'}</p></div>
-                  {!status.unlocked && <button className="button secondary" disabled={loading || !initialized} onClick={() => void demo()}>Explorar demonstração <ArrowRight size={15} /></button>}
+                  <div><strong>Nenhuma conversa por aqui</strong><p>Crie ou importe uma transcrição para começar.</p></div>
                 </div>}
             </section>
             <footer className="local-footer"><ShieldCheck size={15} /> Armazenamento local <span /> <button disabled={loading} onClick={() => setDialog('models')}>{settings?.model ? `Modelo selecionado: ${settings.model}` : 'Configurar IA local'}</button></footer>

@@ -94,7 +94,7 @@ function SignIn({ options, method, destination }: { options: FirebaseOptions; me
   }
 
   return <main>
-    <header>Recall AI</header>
+    <header>Recall</header>
     <h1>{labels[method]}</h1>
     <p>{recovery ? 'Informe o e-mail da sua conta para receber o link de recuperação.'
       : method === 'anonymous' ? 'A sessão de visitante é temporária.'
@@ -118,7 +118,7 @@ async function start() {
   const method = params.get('method')
   const destination = returnAddress(params.get('return'))
   if (!method || !Object.hasOwn(labels, method) || (method !== 'reset' && !destination)) {
-    root.render(<main><header>Recall AI</header><h1>Abra o Recall</h1><p>Inicie a entrada pelo aplicativo para voltar ao seu cofre.</p></main>)
+    root.render(<main><header>Recall</header><h1>Abra o Recall</h1><p>Inicie a entrada pelo aplicativo para voltar ao seu cofre.</p></main>)
     return
   }
   const response = await fetch('/__/firebase/init.json', { cache: 'no-store' })
@@ -128,5 +128,5 @@ async function start() {
   root.render(<SignIn options={options} method={method as Method} destination={destination}/>)
 }
 void start().catch(() => {
-  root.render(<main><header>Recall AI</header><h1>Configuração indisponível</h1><p>Confira a configuração do Recall no Firebase Hosting.</p></main>)
+  root.render(<main><header>Recall</header><h1>Configuração indisponível</h1><p>Confira a configuração do Recall no Firebase Hosting.</p></main>)
 })

@@ -33,7 +33,8 @@ test('a abertura permite interação e respeita a preferência de movimento', as
 test('o painel usa o cursor normal e as preferências persistem', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explorar demonstração' }).click()
+  expect((await page.request.post('/api/call', { data: { op: 'demo' } })).ok()).toBeTruthy()
+  await page.reload()
   const home = page.locator('.home')
   await home.hover()
   await page.mouse.wheel(0, 20)
@@ -86,6 +87,7 @@ test('a entrada Firebase pede a senha do cofre apenas durante a vinculação', a
   await expect(page.getByRole('button', { name: 'Continuar com Apple' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Continuar como visitante' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Criar conta' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Explorar demonstração' })).toHaveCount(0)
   await expect(page.locator('input[type=password]')).toHaveCount(0)
   await page.getByRole('button', { name: 'Esqueci a senha' }).click()
   await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('last-command') ?? '{}').command))

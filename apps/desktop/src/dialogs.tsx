@@ -1,12 +1,11 @@
 import { MotionControls } from './motion'
-import { Check, Database, Download, ExternalLink, FileText, Fingerprint, Mail, UserRound, FolderOpen, KeyRound, LoaderCircle, Monitor, Moon, Plus, ShieldCheck, Sun, Video } from 'lucide-react'
+import { Check, Database, Download, ExternalLink, FileText, Settings as SettingsIcon, Mail, UserRound, FolderOpen, KeyRound, LoaderCircle, Monitor, Moon, Plus, ShieldCheck, Sun, Video } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { bundledChromeExtension, openExtensionsPage, call, errorText, firebaseEnabled, openWithFirebase, recoverFirebasePassword, type FirebaseMethod } from './api'
 import { parseTranscript, readTranscript } from './import'
 import type { Conversation, SegmentInput, Settings, Status } from './types'
 import { PatientField } from './session'
 import { Mark, Modal } from './ui'
-import { SoundPrint } from './sound-print'
 
 export type Theme = 'light' | 'dark' | 'system'
 
@@ -35,9 +34,9 @@ function ProviderIcon({ provider }: { provider: FirebaseMethod }) {
   return provider === 'anonymous' ? <UserRound size={18} aria-hidden="true"/> : <Mail size={18} aria-hidden="true"/>
 }
 
-export function AccountScreen({ status, onOpened, onRestore, onDemo, onSettings }: {
+export function AccountScreen({ status, onOpened, onRestore, onSettings }: {
   status: Status; onOpened: (status: Status) => void; onRestore: () => void
-  onDemo: () => Promise<void>; onSettings: () => void
+  onSettings: () => void
 }) {
   const [mode, setMode] = useState<'login' | 'register' | 'legacy'>('login')
   const [email, setEmail] = useState('')
@@ -94,18 +93,17 @@ export function AccountScreen({ status, onOpened, onRestore, onDemo, onSettings 
     catch (reason) { setError(errorText(reason)) }
   }
   return <main className="account-screen">
-    <div className="account-art" aria-hidden="true"><SoundPrint /></div>
-    <header className="account-header"><div><Mark size={28} /><strong>Recall AI</strong></div>
-      <button type="button" className="button secondary small" disabled={busy} onClick={onSettings}>Configurações</button></header>
+    <header className="account-header"><div><Mark size={28} /><strong>Recall</strong></div>
+      <button type="button" className="account-settings" disabled={busy} onClick={onSettings} aria-label="Configurações" title="Configurações">
+        <SettingsIcon size={19} aria-hidden="true" />
+      </button></header>
     <section className="account-card" aria-labelledby="account-title">
       <div className="account-heading">
-        <Fingerprint size={31} strokeWidth={1.25} aria-hidden="true"/>
         <h1 id="account-title">{firebase ? (create ? 'Proteja seu cofre' : 'Vincule seu cofre') : create ? 'Crie sua conta' : mode === 'legacy' ? 'Abra seu cofre antigo' : 'Entre no Recall'}</h1>
-        <p>{firebase ? (create ? 'Escolha uma senha para proteger o cofre deste dispositivo.' : 'Informe a senha atual do cofre para concluir a primeira entrada neste dispositivo.')
-          : providerPicker ? 'Escolha como você quer acessar seu espaço.'
+        {!providerPicker && <p>{firebase ? (create ? 'Escolha uma senha para proteger o cofre deste dispositivo.' : 'Informe a senha atual do cofre para concluir a primeira entrada neste dispositivo.')
           : create ? 'Crie uma conta local para este dispositivo.'
           : mode === 'legacy' ? 'Use a senha que você já usava no Recall.'
-          : 'Entre com seu e-mail e a senha da conta local.'}</p>
+          : 'Entre com seu e-mail e a senha da conta local.'}</p>}
       </div>
       {providerPicker ? <div className="account-providers" aria-label="Métodos de entrada">
         {accountProviders.map(([method, label]) => <button key={method} className="button secondary account-provider" type="button" disabled={busy}
@@ -131,10 +129,6 @@ export function AccountScreen({ status, onOpened, onRestore, onDemo, onSettings 
         {mode === 'login' && !firebase && !status.exists && !availability.enabled && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('register')}>Criar conta</button>}
         {mode === 'login' && !firebase && status.exists && (!availability.enabled || availability.needsPassword) && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('legacy')}>Usar senha de um cofre antigo</button>}
         {!status.exists && <button type="button" className="text-button" disabled={busy} onClick={onRestore}>Restaurar backup existente</button>}
-        <button type="button" className="text-button" disabled={busy} onClick={async () => {
-          setBusy(true)
-          try { await onDemo() } finally { setBusy(false) }
-        }}>Explorar demonstração</button>
       </div>
     </section>
   </main>

@@ -13,6 +13,9 @@ use tauri::{AppHandle, Manager, State, path::BaseDirectory};
 
 #[tauri::command]
 async fn call(app: State<'_, Arc<App>>, request: Value) -> Result<Value, String> {
+    if request.get("op").and_then(Value::as_str) == Some("demo") {
+        return Err("Entre com sua conta ou como visitante para usar o Recall.".into());
+    }
     app.call(request).await.map_err(|error| error.to_string())
 }
 
