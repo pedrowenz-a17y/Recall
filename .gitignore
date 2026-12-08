@@ -12,3 +12,6 @@ test-results/
 playwright-report/
 
 /apps/desktop/src-tauri/whisper/
+
+# Credenciais temporárias do GitHub Actions
+gha-creds-*.json

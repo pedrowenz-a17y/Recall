@@ -37,6 +37,21 @@ A configuração é feita uma vez pelo administrador do projeto:
 
 Quem instala o Recall usa os botões do aplicativo. As etapas de configuração e publicação são responsabilidade de quem administra o serviço.
 
+## Publicar pelo GitHub
+
+O administrador pode publicar pela aba **Actions → Publicar Recall no Firebase → Run workflow**. Configure uma conta de serviço de publicação em `recall-806ea` e uma identidade federada do Google Cloud que permita a emissão de credenciais para o repositório `pedrowenz-a17y/Recall` somente a partir de `refs/heads/main`. Conceda à conta os acessos necessários a Hosting, regras e índices do Firestore. [Federação de identidade com GitHub Actions](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines#github-actions)
+
+Em **Settings → Secrets and variables → Actions → Variables**, configure:
+
+| Variável | Valor |
+| --- | --- |
+| `FIREBASE_WORKLOAD_IDENTITY_PROVIDER` | Identificador completo do provedor de identidade federada |
+| `FIREBASE_DEPLOY_SERVICE_ACCOUNT` | E-mail da conta de serviço de publicação |
+| `RECALL_APPCHECK_SITE_KEY` | Chave pública do site registrada no App Check |
+| `RECALL_GEMINI_MODEL` | ID do modelo de texto do Gemini habilitado no Agent Platform |
+
+Depois do preparo do projeto, as próximas publicações podem ser iniciadas pelo GitHub. O workflow usa credenciais temporárias do Google Cloud.
+
 ## Ativar no desktop
 
 O instalador usa por padrão o projeto `recall-806ea`. Para selecionar outro projeto no Windows, crie `%LOCALAPPDATA%\com.recallai.desktop\firebase-project.txt` com apenas o ID do projeto na primeira linha e reabra o Recall. É a mesma pasta de dados em que o Recall guarda o cofre. Crie a pasta se estiver ativando o Firebase antes do primeiro uso.
