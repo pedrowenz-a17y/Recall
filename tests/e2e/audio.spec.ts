@@ -3,6 +3,9 @@ import { expect, test } from '@playwright/test'
 test('requer autorização, capta as duas fontes e salva apenas o texto revisado', async ({ page }) => {
   test.setTimeout(75000)
   page.setDefaultTimeout(8000)
+  const browserErrors: string[] = []
+  page.on('pageerror', error => browserErrors.push(error.message))
+  page.on('console', message => { if (message.type() === 'error') browserErrors.push(message.text()) })
   const origin = 'http://127.0.0.1:4174'
   let blocks = 0
   let saved = ''
@@ -38,6 +41,7 @@ test('requer autorização, capta as duas fontes e salva apenas o texto revisado
   })
   await page.addInitScript(() => {
     AudioContext.prototype.createScriptProcessor = () => { throw new Error('API de áudio antiga') }
+    if (!window.chrome) Object.defineProperty(window, 'chrome', { value: {}, configurable: true })
     Object.assign(window.chrome, { storage: { session: { get: async () => ({ token: 'teste' }) } } })
     function sound(frequency: number) {
       const options = {sampleRate: 48000, sinkId: {type: 'none'}}
@@ -67,7 +71,12 @@ test('requer autorização, capta as duas fontes e salva apenas o texto revisado
   await expect(start).toBeDisabled()
   await page.getByRole('checkbox').check()
   await page.getByLabel('Código ou apelido').fill('P-014')
-  await expect(start).toBeEnabled({timeout: 8000})
+  await expect.poll(async () => ({
+    state: await page.getByRole('status').textContent(),
+    error: await page.getByRole('alert').textContent(),
+    errors: browserErrors.filter(message => !message.includes('favicon.ico')),
+  }), { timeout: 8000 }).toMatchObject({ state: expect.stringContaining('Whisper pronto'), error: '', errors: [] })
+  await expect(start).toBeEnabled()
   await start.click()
   await expect(page.getByRole('status')).toContainText('Captando')
   await expect.poll(() => fullBlocks.length > 0, { timeout: 20000 }).toBe(true)
