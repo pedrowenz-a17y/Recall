@@ -7,6 +7,7 @@ import {
 import { FileUp, Plus, Search } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { readTranscript } from '../../desktop/src/import'
+import { CloudAssistant } from './cloud-assistant'
 
 const maxTitle = 140
 const maxText = 100_000
@@ -129,22 +130,25 @@ export default function Workspace({ app, user }: { app: FirebaseApp; user: User 
       <p role="alert">{connectionError}</p>
       <button className="secondary" onClick={() => setRetry(value => value + 1)}>Tentar novamente</button>
     </div>}
-    {draft ? <form className="conversation-editor" onSubmit={save}>
-      <h2>{draft.conversation ? 'Editar conversa' : 'Nova conversa'}</h2>
-      <label>Título<input required value={draft.title} maxLength={maxTitle} disabled={busy}
-        onChange={event => setDraft({ ...draft, title: event.target.value })} /></label>
-      <label>Transcrição<textarea required value={draft.text} maxLength={maxText} rows={12} disabled={busy}
-        onChange={event => setDraft({ ...draft, text: event.target.value })} /></label>
-      {confirmDelete ? <div className="workspace-message" role="group" aria-label="Confirmação de exclusão">
-        <p>Excluir esta conversa permanentemente?</p>
-        <button type="button" className="secondary" disabled={busy} onClick={() => void write(draft, true)}>Confirmar exclusão</button>
-        <button type="button" className="secondary" disabled={busy} onClick={() => setConfirmDelete(false)}>Voltar à edição</button>
-      </div> : <div className="workspace-actions">
-        <button disabled={busy}>{busy ? 'Salvando…' : 'Salvar conversa'}</button>
-        <button type="button" className="secondary" disabled={busy} onClick={() => { setDraft(undefined); setError('') }}>Fechar edição</button>
-        {draft.conversation && <button type="button" className="text-button" disabled={busy} onClick={() => setConfirmDelete(true)}>Excluir conversa</button>}
-      </div>}
-    </form> : <>
+    {draft ? <>
+      <form className="conversation-editor" onSubmit={save}>
+        <h2>{draft.conversation ? 'Editar conversa' : 'Nova conversa'}</h2>
+        <label>Título<input required value={draft.title} maxLength={maxTitle} disabled={busy}
+          onChange={event => setDraft({ ...draft, title: event.target.value })} /></label>
+        <label>Transcrição<textarea required value={draft.text} maxLength={maxText} rows={12} disabled={busy}
+          onChange={event => setDraft({ ...draft, text: event.target.value })} /></label>
+        {confirmDelete ? <div className="workspace-message" role="group" aria-label="Confirmação de exclusão">
+          <p>Excluir esta conversa permanentemente?</p>
+          <button type="button" className="secondary" disabled={busy} onClick={() => void write(draft, true)}>Confirmar exclusão</button>
+          <button type="button" className="secondary" disabled={busy} onClick={() => setConfirmDelete(false)}>Voltar à edição</button>
+        </div> : <div className="workspace-actions">
+          <button disabled={busy}>{busy ? 'Salvando…' : 'Salvar conversa'}</button>
+          <button type="button" className="secondary" disabled={busy} onClick={() => { setDraft(undefined); setError('') }}>Fechar edição</button>
+          {draft.conversation && <button type="button" className="text-button" disabled={busy} onClick={() => setConfirmDelete(true)}>Excluir conversa</button>}
+        </div>}
+      </form>
+      {!guest && !confirmDelete && <CloudAssistant app={app} transcript={draft.text} />}
+    </> : <>
       <label className="workspace-search"><Search size={17} aria-hidden="true" />
         <input type="search" placeholder="Buscar conversas" aria-label="Buscar conversas" value={search} onChange={event => setSearch(event.target.value)} />
       </label>

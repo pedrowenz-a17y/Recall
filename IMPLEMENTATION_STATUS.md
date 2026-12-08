@@ -4,6 +4,12 @@
 
 O Recall AI tem um fluxo utilizável de criação, importação, edição, consulta e reabertura de conversas. A interface em português usa React, TypeScript, Vite e React Flow. O núcleo Rust atende tanto a interface de desenvolvimento quanto a aplicação Tauri 2. O armazenamento usa SQLCipher com sete migrações.
 
+## IA na nuvem e instalador único · 0.5.7
+
+O painel web pode resumir a transcrição aberta e responder a perguntas pelo Firebase AI Logic. O pedido requer uma conta verificada na interface e envia o texto ao provedor quando o usuário aciona um dos botões. O App Check usa tokens de uso limitado na integração. O desktop abre o Recall web a partir das abas Assistente e Resumo. A extensão e o Whisper são instalados pelo mesmo arquivo NSIS.
+
+Os builds web e desktop passaram. A suíte de navegador executou 13 testes e pulou o caso opcional de extensão real. A inicialização do AI Logic e a publicação de Hosting e Firestore foram bloqueadas porque a CLI precisa de acesso ao projeto `recall-806ea`. [Configuração e publicação](docs/FIREBASE_AUTH.md)
+
 ## Versão web do Recall
 
 A raiz do site Firebase agora contém o login centralizado e o espaço de conversas. O login web usa Firebase Authentication e o Firestore guarda textos no caminho da conta verificada. Cadastro, recuperação e logout estão disponíveis na interface. O acesso anônimo mantém uma sessão temporária. A abertura completa dura 6,5 s e o movimento reduzido do sistema continua disponível. O desktop oferece a opção web na entrada e mantém o acesso ao cofre nas opções do dispositivo.

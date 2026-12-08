@@ -68,3 +68,10 @@ main { width:min(calc(100% - 32px), 420px); margin:0 auto; }
 @media (prefers-reduced-motion:no-preference) {
   .sign-in-card { animation:auth-enter .5s ease-out both; }
 }
+
+.cloud-assistant { margin-top:28px; padding:clamp(16px,4vw,26px); background:#19191c; border:1px solid #3d3d40; border-radius:12px; }
+.cloud-assistant-title { display:flex; align-items:center; gap:10px; }
+.cloud-assistant h2 { margin:0; }
+.cloud-assistant textarea { font:inherit; color:inherit; background:#1c1c1f; border:1px solid #66666b; border-radius:8px; padding:12px; resize:vertical; }
+.cloud-answer { border-top:1px solid #3d3d40; margin-top:18px; }
+.cloud-answer p { white-space:pre-wrap; overflow-wrap:anywhere; }

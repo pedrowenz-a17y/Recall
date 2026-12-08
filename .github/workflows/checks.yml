@@ -20,6 +20,7 @@ jobs:
       - run: rustup component add rustfmt clippy
       - run: npm ci
       - run: npm run build
+      - run: npm run build:auth
       - run: npm test
       - run: cargo fmt --all -- --check
       - run: cargo clippy --all-targets --locked -- -D warnings
@@ -82,14 +83,7 @@ jobs:
           if ($installers.Count -ne 1) { throw 'Esperava exatamente um instalador para Windows x64.' }
           $assets = New-Item -Path release-assets -ItemType Directory
           $installer = Join-Path $assets.FullName 'Recall-AI-Setup-Windows-x64.exe'
-          $extension = Join-Path $assets.FullName 'Recall-AI-Extensao-Chrome.zip'
           Copy-Item $installers[0].FullName -Destination $installer
-          Compress-Archive -Path 'apps/browser-extension/dist/*' -DestinationPath $extension
-          $hashes = foreach ($file in @($installer, $extension)) {
-            $hash = (Get-FileHash -Algorithm SHA256 $file).Hash.ToLowerInvariant()
-            "$hash  $(Split-Path -Leaf $file)"
-          }
-          [IO.File]::WriteAllText((Join-Path $assets.FullName 'SHA256SUMS.txt'), (($hashes -join "`n") + "`n"), [Text.Encoding]::ASCII)
       - uses: actions/upload-artifact@v4
         if: github.ref_type == 'tag'
         with:
@@ -115,7 +109,6 @@ jobs:
         shell: bash
         working-directory: release-assets
         run: |
-          sha256sum -c SHA256SUMS.txt
           cat > notes.md <<'NOTES'
           ## Recall AI para Windows x64
 
@@ -124,12 +117,15 @@ jobs:
           Depois de instalar, abra **Configurações → Chamadas** para localizar a pasta da extensão e fazer o pareamento. Para transcrever uma chamada do Google Meet ou do Click Life no Chrome, escolha **Transcrever áudio**.
 
           O instalador está sem assinatura digital. A instalação e os arquivos distribuídos foram verificados no runner Windows. A captura em uma reunião real ainda precisa de validação.
+          A IA na nuvem usa a página do Recall e depende dos serviços Firebase publicados pelo administrador do projeto.
+
           NOTES
+          printf 'SHA-256 do instalador: `%s`\n' "$(sha256sum Recall-AI-Setup-Windows-x64.exe | cut -d' ' -f1)" >> notes.md
           if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release create "$RELEASE_TAG" --verify-tag --draft --prerelease --title "Recall AI ${RELEASE_TAG#v} para Windows x64" --notes-file notes.md
           fi
           if [ "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" != true ]; then
             exit 0
           fi
-          gh release upload "$RELEASE_TAG" --clobber Recall-AI-Setup-Windows-x64.exe Recall-AI-Extensao-Chrome.zip SHA256SUMS.txt
+          gh release upload "$RELEASE_TAG" --clobber Recall-AI-Setup-Windows-x64.exe
           gh release edit "$RELEASE_TAG" --draft=false --prerelease --notes-file notes.md

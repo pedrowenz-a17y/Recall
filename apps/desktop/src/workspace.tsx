@@ -1,10 +1,11 @@
 import {
   Archive, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUp, BookOpen, Check, ChevronRight, Clock3,
-  FileText, History, List, LoaderCircle, MessageSquare, MoreHorizontal, PanelRight,
+  ExternalLink, FileText, History, List, LoaderCircle, MessageSquare, MoreHorizontal, PanelRight,
   ClipboardCheck, Network, Pencil, Pin, Plus, Search, Settings2, Sparkles, Star, StickyNote, Trash2, X,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { call, errorText } from './api'
+import { call, errorText, openFirebaseWeb } from './api'
+import { isTauri } from '@tauri-apps/api/core'
 import { SessionPanel } from './session'
 import { SpellingReview } from './spelling-review'
 import { MindMap } from './map'
@@ -44,6 +45,12 @@ export function ConversationWorkspace(props: Props) {
   const [savingNotes, setSavingNotes] = useState(false)
   const menu = useRef<HTMLDetailsElement>(null)
   const recordAvailable = record !== undefined
+  const canOpenCloud = isTauri() && !props.guest
+
+  async function openCloudAssistant() {
+    try { await openFirebaseWeb() }
+    catch (reason) { setError(errorText(reason)) }
+  }
 
   useEffect(() => {
     let current = true
@@ -187,7 +194,8 @@ export function ConversationWorkspace(props: Props) {
               <p>{message.text}</p>{sources(message.sources)}</div>
             </article>)}</div>}
           <form className="composer" onSubmit={event => { event.preventDefault(); void generate() }}>
-            {!model && <p><Sparkles size={16} /> Selecione um modelo para usar o assistente. <button className="text-button" type="button" onClick={onSettings}>Configurar modelo</button></p>}
+            {canOpenCloud && <p><ExternalLink size={16} /> <button className="text-button" type="button" onClick={() => void openCloudAssistant()}>Usar IA na nuvem</button></p>}
+            {!model && <p><Sparkles size={16} /> Modelo neste dispositivo <button className="text-button" type="button" onClick={onSettings}>Configurar</button></p>}
             {!record.segments.length && <p><FileText size={16} /> Adicione trechos na aba Transcrição.</p>}
             {skills.filter(skill => skill.enabled && skill.action === 'assistant').length > 1 && <label className="skill-picker">
               <Sparkles size={14} /> Skill<select aria-label="Skill ativa" value={currentSkill} onChange={event => setCurrentSkill(event.target.value)}>
@@ -240,6 +248,7 @@ export function ConversationWorkspace(props: Props) {
             {job ? <button className="button secondary" onClick={() => void cancel()}><LoaderCircle className="spin" size={16} /> Cancelar</button> :
               <button className="button primary" disabled={!model || !record.segments.length} onClick={() => void generate(summaryKind)}><Sparkles size={16} /> Gerar resumo</button>}
           </div>
+          {canOpenCloud && <p className="callout"><ExternalLink size={16} /> <button className="text-button" type="button" onClick={() => void openCloudAssistant()}>Gerar resumo no Recall web</button></p>}
           {!model && <p className="callout"><Settings2 size={16} /> <button className="text-button" onClick={onSettings}>Configurar modelo local</button></p>}
           <div className="summary-list">{record.summaries.map(summary => <article className="summary-card" key={summary.id}>
             <header><div><strong>{summaryLabels[summary.kind]}</strong><small>{dateLabel(summary.created_at)}</small></div><button className="icon-button"

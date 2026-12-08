@@ -24,9 +24,22 @@ Abra a raiz do site para acessar a entrada web. Confira os métodos habilitados 
 
 A conta exige e-mail verificado para salvar no Firestore. A importação web traz texto e nomes de participantes. Horários, áudio original, captura automática de reuniões, Whisper e demais ferramentas do desktop ainda dependem da versão instalada. Arquivos do cofre antigo podem ser exportados e importados como texto pelo usuário.
 
+## IA na nuvem
+
+O Recall web usa o Firebase AI Logic com o Gemini no Agent Platform para resumir e responder perguntas sobre a transcrição aberta. O modelo recebe o texto quando uma pessoa com conta verificada solicita o resumo ou a resposta. Os resultados aparecem no painel e podem ser revisados antes de serem reaproveitados. A extensão e o Whisper continuam incluídos no instalador para captura e transcrição.
+
+A configuração é feita uma vez pelo administrador do projeto:
+
+1. Em **Firebase AI Logic**, conclua a configuração do serviço e habilite o provedor **Agent Platform Gemini API (Vertex AI)**. Esse provedor exige um projeto no plano Blaze. Se o projeto ainda estiver no plano gratuito, confirme a conta de faturamento e o orçamento com o responsável antes de ativar. [Configurar Firebase AI Logic](https://firebase.google.com/docs/ai-logic/get-started?api=vertex)
+2. Em **App Check**, registre o app Web com reCAPTCHA Enterprise para o domínio público do Recall. Ative a fiscalização de App Check para Firebase AI Logic e confira a cota por usuário oferecida no console. [App Check para Firebase AI Logic](https://firebase.google.com/docs/ai-logic/app-check)
+3. Na máquina de publicação, configure `VITE_RECALL_APPCHECK_SITE_KEY` com a chave pública de site do reCAPTCHA e `VITE_RECALL_GEMINI_MODEL` com o ID de um modelo de texto estável disponível no Agent Platform. São variáveis de build públicas. Guarde credenciais de administração fora do repositório. [Modelos disponíveis](https://firebase.google.com/docs/ai-logic/models?api=vertex)
+4. Recompile e publique o Hosting. Valide o login, a importação, um resumo e uma pergunta a partir de uma transcrição fictícia antes de liberar o instalador. Em conversas do cofre instalado, use **Exportar texto** e importe o arquivo no Recall web para usar a IA.
+
+Quem instala o Recall usa os botões do aplicativo. As etapas de configuração e publicação são responsabilidade de quem administra o serviço.
+
 ## Ativar no desktop
 
-O instalador 0.5.6 usa por padrão o projeto `recall-806ea`. Para selecionar outro projeto no Windows, crie `%LOCALAPPDATA%\com.recallai.desktop\firebase-project.txt` com apenas o ID do projeto na primeira linha e reabra o Recall. É a mesma pasta de dados em que o Recall guarda o cofre. Crie a pasta se estiver ativando o Firebase antes do primeiro uso.
+O instalador usa por padrão o projeto `recall-806ea`. Para selecionar outro projeto no Windows, crie `%LOCALAPPDATA%\com.recallai.desktop\firebase-project.txt` com apenas o ID do projeto na primeira linha e reabra o Recall. É a mesma pasta de dados em que o Recall guarda o cofre. Crie a pasta se estiver ativando o Firebase antes do primeiro uso.
 
 O desenvolvimento e a distribuição também aceitam a variável `RECALL_FIREBASE_PROJECT`. Para uma distribuição com um projeto incorporado, defina a variável durante `cargo tauri build` ou pelo script npm de compilação do desktop.
 

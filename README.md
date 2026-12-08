@@ -8,7 +8,7 @@ Veja o [estado da implementação](IMPLEMENTATION_STATUS.md), a [arquitetura](do
 
 O build web abre com o login centralizado e permite criar, importar, editar e buscar transcrições. Uma conta Firebase com e-mail verificado dá acesso às mesmas conversas em outros dispositivos. O modo visitante mantém as conversas apenas durante a sessão.
 
-O projeto usa Firebase Hosting, Authentication e Cloud Firestore. [Configurar e publicar a versão web](docs/FIREBASE_AUTH.md)
+O projeto usa Firebase Hosting, Authentication e Cloud Firestore. Resumos e perguntas usam o Firebase AI Logic quando a IA na nuvem está habilitada. [Configurar e publicar a versão web](docs/FIREBASE_AUTH.md)
 
 ## Download para Windows
 
