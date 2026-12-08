@@ -10,7 +10,7 @@ O desktop abre na tela de entrada. O cadastro guarda o e-mail no banco SQLCipher
 
 A abertura completa dura 3,6 segundos. O modo médio dura 2 segundos. O cursor padrão volta ao painel nos dois temas. O login com Google e Apple depende de um serviço de identidade com aplicativos e redirecionamentos registrados.
 
-O teste de navegador verificou cadastro, logout, rejeição de credenciais incorretas e reabertura de uma conversa. Com um cofre fictício criado sem e-mail, a API confirmou acesso com a senha original, associação do e-mail e exigência dele após essa associação.
+O teste de navegador verificou cadastro, logout, rejeição de credenciais incorretas e reabertura de uma conversa. Com um cofre fictício criado sem e-mail, a API confirmou acesso com a senha original, associação do e-mail e exigência dele após essa associação. O instalador passou na validação do Windows x64. [Verificação no GitHub](https://github.com/pedrowenz-a17y/Recall/actions/runs/48090650020)
 
 ## Preferências de movimento · 0.5.3
 
