@@ -6,6 +6,7 @@ import { parseTranscript, readTranscript } from './import'
 import type { Conversation, SegmentInput, Settings, Status } from './types'
 import { PatientField } from './session'
 import { Mark, Modal } from './ui'
+import { SoundPrint } from './sound-print'
 
 export type Theme = 'light' | 'dark' | 'system'
 
@@ -93,6 +94,7 @@ export function AccountScreen({ status, onOpened, onRestore, onSettings }: {
     catch (reason) { setError(errorText(reason)) }
   }
   return <main className="account-screen">
+    <div className="account-art" aria-hidden="true"><SoundPrint /></div>
     <header className="account-header"><div><Mark size={28} /><strong>Recall</strong></div>
       <button type="button" className="account-settings" disabled={busy} onClick={onSettings} aria-label="Configurações" title="Configurações">
         <SettingsIcon size={19} aria-hidden="true" />

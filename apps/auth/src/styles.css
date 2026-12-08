@@ -16,7 +16,7 @@ button:disabled { opacity:.7; cursor:wait; }
 
 
 @media (prefers-reduced-motion:no-preference) {
-  main { animation:auth-enter .35s ease-out both; }
+  main { animation:auth-enter .42s ease-out both; }
   button { transition:background .16s; }
   button:hover:not(:disabled) { background:#fff; }
 }
