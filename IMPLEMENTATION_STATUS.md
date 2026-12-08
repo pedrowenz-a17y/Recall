@@ -8,7 +8,7 @@ O Recall AI tem um fluxo utilizável de criação, importação, edição, consu
 
 A entrada opcional abre o navegador do sistema. O Firebase Hosting serve a página de autenticação para Google, Apple, cadastro e entrada por e-mail. O navegador devolve a confirmação por um callback de uso único em loopback. O núcleo confirma o token no Identity Toolkit e vincula o cofre local ao ID da conta e do projeto. O Firebase não recebe a senha do cofre nem os dados armazenados nele.
 
-Os testes locais verificaram o callback, a rejeição de outras origens e caminhos, e a exigência da conta vinculada e da senha do cofre. Ainda falta configurar e implantar um projeto Firebase do Recall para verificar o login com os provedores reais. [Configuração](docs/FIREBASE_AUTH.md)
+O instalador passou na validação para Windows x64. Os testes locais verificaram o callback, a rejeição de outras origens e caminhos, e a exigência da conta vinculada e da senha do cofre. Ainda falta configurar e implantar um projeto Firebase do Recall para verificar o login com os provedores reais. [Configuração](docs/FIREBASE_AUTH.md) · [Validação no Windows](https://github.com/pedrowenz-a17y/Recall/actions/runs/48093654000)
 
 ## Conta local e abertura · 0.5.4
 
