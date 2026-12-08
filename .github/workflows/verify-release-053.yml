@@ -100,4 +100,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v0.5.3 --target "0506e894800fc41c9f10d2b7fe8667f590b85e5a" --prerelease --title 'Recall AI 0.5.3 para Windows x64' --notes-file notes.md Recall-AI-0.5.3-Windows-x64.exe Recall-AI-0.5.1-Extensao-Chrome.zip SHA256SUMS.txt
+          gh release create v0.5.3 --target "5e282ca9f0b4d02c144d2e56bf8010f7231096ee" --prerelease --title 'Recall AI 0.5.3 para Windows x64' --notes-file notes.md Recall-AI-0.5.3-Windows-x64.exe Recall-AI-0.5.1-Extensao-Chrome.zip SHA256SUMS.txt

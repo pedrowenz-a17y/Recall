@@ -457,7 +457,7 @@ input::placeholder,textarea::placeholder { color:var(--muted); opacity:1; }
 .motion-settings label {display:flex; align-items:center; gap:8px; flex-wrap:wrap}
 .motion-settings input[type=checkbox] {width:auto; accent-color:var(--ink)}
 .demo-motion {padding:10px; overflow:auto}
-.home-orb {position:fixed; left:0; top:0; width:13px; height:13px; border-radius:50%; background:white; mix-blend-mode:difference; pointer-events:none; z-index:2}
+.home-orb {position:fixed; left:0; top:0; width:13px; height:13px; border-radius:50%; background:var(--ink); box-shadow:0 0 0 1px var(--bg); pointer-events:none; z-index:2}
 [data-motion=medium] .launch-intro {animation-duration:1.45s}
 [data-motion=medium] .sound-print img {animation:none}
 [data-transitions=false] :is(.quick-card,.quick-arrow,.dialog,.sound-print img,.button,.work-panel > *) {animation:none!important; transition:none!important; transform:none!important}
