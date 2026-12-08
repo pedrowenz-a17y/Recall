@@ -22,7 +22,7 @@ Abra `https://ID-DO-PROJETO.web.app/recall-auth/`. Ela deve orientar você a ini
 
 ## Ativar no desktop
 
-No Windows, crie `%LOCALAPPDATA%\com.recallai.desktop\firebase-project.txt` com apenas o ID do projeto na primeira linha e reabra o Recall. É a mesma pasta de dados em que o Recall guarda o cofre. Crie a pasta se estiver ativando o Firebase antes do primeiro uso.
+O instalador 0.5.6 usa por padrão o projeto `recall-806ea`. Para selecionar outro projeto no Windows, crie `%LOCALAPPDATA%\com.recallai.desktop\firebase-project.txt` com apenas o ID do projeto na primeira linha e reabra o Recall. É a mesma pasta de dados em que o Recall guarda o cofre. Crie a pasta se estiver ativando o Firebase antes do primeiro uso.
 
 O desenvolvimento e a distribuição também aceitam a variável `RECALL_FIREBASE_PROJECT`. Para uma distribuição com um projeto incorporado, defina a variável durante `cargo tauri build` ou pelo script npm de compilação do desktop.
 

@@ -2,11 +2,11 @@
 
 ## Conta local
 
-Na tela inicial, escolha **Criar conta** para cadastrar um e-mail e uma senha de pelo menos 12 caracteres. Guarde a senha do cofre. Ela também será necessária para restaurar um backup.
+No Windows, o Recall oferece entrada com **Google**, **Apple** e **e-mail e senha**. Use **Criar conta** para cadastrar seu e-mail e **Esqueci a senha** para receber o link de recuperação pelo Firebase.
 
-Se você atualizou de uma versão anterior, use **Usar senha de um cofre antigo**. Para associar um e-mail a esse cofre, volte a **Entrar** e use o e-mail escolhido com a senha atual. Depois de entrar, **Sair da conta** fica no rodapé da barra lateral.
+Na primeira entrada com um cofre existente, use a senha atual para vincular sua conta. Depois, a chave fica protegida pelo Windows e o Recall abre o cofre após autenticar sua conta. **Sair da conta** fica no rodapé da barra lateral.
 
-**Continuar como visitante** abre uma sessão temporária em memória. Ao sair, as alterações dessa sessão são descartadas.
+**Continuar como visitante** abre uma sessão temporária em memória. Ao sair, as alterações dessa sessão são descartadas. [Configurar métodos de entrada](FIREBASE_AUTH.md)
 
 ## Conversas
 
