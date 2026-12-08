@@ -1,7 +1,7 @@
 import { initializeApp, type FirebaseOptions } from 'firebase/app'
 import {
   GoogleAuthProvider, OAuthProvider, createUserWithEmailAndPassword, inMemoryPersistence,
-  initializeAuth, signInWithEmailAndPassword, signInWithPopup, signOut, browserPopupRedirectResolver,
+  initializeAuth, sendPasswordResetEmail, signInAnonymously, signInWithEmailAndPassword, signInWithPopup, signOut, browserPopupRedirectResolver,
   type UserCredential,
 } from 'firebase/auth'
 import { useState, type FormEvent } from 'react'
@@ -14,6 +14,8 @@ const labels = {
   apple: 'Continuar com Apple',
   email: 'Entrar com e-mail',
   register: 'Criar conta por e-mail',
+  anonymous: 'Continuar como visitante',
+  reset: 'Recuperar senha',
 }
 type Method = keyof typeof labels
 
@@ -28,7 +30,7 @@ function returnAddress(value: string | null) {
   } catch { return null }
 }
 
-function SignIn({ options, method, destination }: { options: FirebaseOptions; method: Method; destination: URL }) {
+function SignIn({ options, method, destination }: { options: FirebaseOptions; method: Method; destination: URL | null }) {
   const [auth] = useState(() => initializeAuth(initializeApp(options), {
     persistence: inMemoryPersistence,
     popupRedirectResolver: browserPopupRedirectResolver,
@@ -36,7 +38,9 @@ function SignIn({ options, method, destination }: { options: FirebaseOptions; me
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const register = method === 'register'
-  const withEmail = register || method === 'email'
+  const recovery = method === 'reset'
+  const withEmail = register || method === 'email' || recovery
+  const [sent, setSent] = useState(false)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -52,11 +56,22 @@ function SignIn({ options, method, destination }: { options: FirebaseOptions; me
     }
 
     try {
+      if (method === 'reset') {
+        try { await sendPasswordResetEmail(auth, email) }
+        catch (reason) {
+          if (!(reason && typeof reason === 'object' && 'code' in reason && reason.code === 'auth/user-not-found')) throw reason
+        }
+        setSent(true)
+        setBusy(false)
+        return
+      }
+      if (!destination) throw new Error()
       let credentials: UserCredential
       switch (method) {
         case 'register': credentials = await createUserWithEmailAndPassword(auth, email, password); break
         case 'email': credentials = await signInWithEmailAndPassword(auth, email, password); break
         case 'google': credentials = await signInWithPopup(auth, new GoogleAuthProvider()); break
+        case 'anonymous': credentials = await signInAnonymously(auth); break
         case 'apple': credentials = await signInWithPopup(auth, new OAuthProvider('apple.com')); break
       }
       const token = await credentials.user.getIdToken()
@@ -81,16 +96,19 @@ function SignIn({ options, method, destination }: { options: FirebaseOptions; me
   return <main>
     <header>Recall AI</header>
     <h1>{labels[method]}</h1>
-    <p>{withEmail ? 'Use a senha da sua conta Firebase.' : 'Confirme sua conta na janela do provedor.'} Depois, volte ao app Recall.</p>
-    <form onSubmit={submit}>
+    <p>{recovery ? 'Informe o e-mail da sua conta para receber o link de recuperação.'
+      : method === 'anonymous' ? 'A sessão de visitante é temporária.'
+      : withEmail ? 'Use a senha da sua conta Firebase.'
+      : 'Confirme sua conta na janela do provedor.'} Depois, volte ao Recall.</p>
+    {sent ? <p role="status">Se houver uma conta com esse endereço, você receberá um e-mail para redefinir a senha.</p> : <form onSubmit={submit}>
       {withEmail && <>
         <label>E-mail<input name="email" type="email" required autoComplete="username" maxLength={254} /></label>
-        <label>Senha da conta<input name="password" type="password" required autoComplete={register ? 'new-password' : 'current-password'} minLength={register ? 6 : undefined} maxLength={128} /></label>
+        {!recovery && <label>Senha da conta<input name="password" type="password" required autoComplete={register ? 'new-password' : 'current-password'} minLength={register ? 6 : undefined} maxLength={128} /></label>}
         {register && <label>Confirme a senha<input name="confirmation" type="password" required autoComplete="new-password" maxLength={128} /></label>}
       </>}
-      <button disabled={busy}>{busy ? 'Aguarde…' : labels[method]}</button>
+      <button disabled={busy}>{busy ? 'Aguarde…' : recovery ? 'Enviar link de recuperação' : labels[method]}</button>
       {error && <p role="alert">{error}</p>}
-    </form>
+    </form>}
   </main>
 }
 
@@ -99,7 +117,7 @@ async function start() {
   const params = new URLSearchParams(location.search)
   const method = params.get('method')
   const destination = returnAddress(params.get('return'))
-  if (!method || !Object.hasOwn(labels, method) || !destination) {
+  if (!method || !Object.hasOwn(labels, method) || (method !== 'reset' && !destination)) {
     root.render(<main><header>Recall AI</header><h1>Abra o Recall</h1><p>Inicie a entrada pelo aplicativo para voltar ao seu cofre.</p></main>)
     return
   }

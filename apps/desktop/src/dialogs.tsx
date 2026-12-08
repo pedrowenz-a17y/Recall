@@ -1,11 +1,12 @@
 import { MotionControls } from './motion'
-import { Check, Database, Download, ExternalLink, FileText, FolderOpen, KeyRound, LoaderCircle, Monitor, Moon, Plus, ShieldCheck, Sun, Video } from 'lucide-react'
+import { Check, Database, Download, ExternalLink, FileText, Fingerprint, Mail, UserRound, FolderOpen, KeyRound, LoaderCircle, Monitor, Moon, Plus, ShieldCheck, Sun, Video } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { bundledChromeExtension, openExtensionsPage, call, errorText, firebaseEnabled, openWithFirebase, type FirebaseMethod } from './api'
+import { bundledChromeExtension, openExtensionsPage, call, errorText, firebaseEnabled, openWithFirebase, recoverFirebasePassword, type FirebaseMethod } from './api'
 import { parseTranscript, readTranscript } from './import'
 import type { Conversation, SegmentInput, Settings, Status } from './types'
 import { PatientField } from './session'
 import { Mark, Modal } from './ui'
+import { SoundPrint } from './sound-print'
 
 export type Theme = 'light' | 'dark' | 'system'
 
@@ -13,6 +14,26 @@ type OllamaCheck =
   | { state: 'idle' | 'checking' }
   | { state: 'ready'; models: string[] }
   | { state: 'failed'; message: string }
+
+const accountProviders = [
+  ['google', 'Continuar com Google'],
+  ['apple', 'Continuar com Apple'],
+  ['email', 'Entrar com e-mail e senha'],
+  ['anonymous', 'Continuar como visitante'],
+] as const
+
+function ProviderIcon({ provider }: { provider: FirebaseMethod }) {
+  if (provider === 'google') return <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24">
+    <path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.39-.18-2.05H12v3.88h5.38a4.6 4.6 0 0 1-2 3.02v2.51h3.24c1.9-1.75 2.98-4.33 2.98-7.36Z"/>
+    <path fill="#34A853" d="M12 22c2.7 0 4.96-.9 6.62-2.41l-3.24-2.51c-.9.6-2.05.95-3.38.95-2.61 0-4.83-1.76-5.62-4.13H3.03v2.6A10 10 0 0 0 12 22Z"/>
+    <path fill="#FBBC05" d="M6.38 13.9a6 6 0 0 1 0-3.8V7.5H3.03a10 10 0 0 0 0 9l3.35-2.6Z"/>
+    <path fill="#EA4335" d="M12 5.97c1.47 0 2.78.51 3.82 1.51l2.87-2.87A9.63 9.63 0 0 0 12 2a10 10 0 0 0-8.97 5.5l3.35 2.6A5.95 5.95 0 0 1 12 5.97Z"/>
+  </svg>
+  if (provider === 'apple') return <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M17.1 12.3c0-2 1.7-3 1.8-3.1-.9-1.4-2.4-1.6-3-1.7-1.3-.1-2.5.8-3.2.8-.7 0-1.7-.8-2.8-.7-1.5 0-2.8.9-3.6 2.2-1.5 2.6-.4 6.4 1.1 8.5.7 1 1.5 2.1 2.6 2.1 1.2 0 1.6-.7 3-.7 1.3 0 1.7.7 2.9.7 1.2 0 1.9-1.1 2.6-2.1.8-1.1 1.1-2.1 1.1-2.2-.1 0-2.5-1-2.5-3.8ZM15 6.1c.6-.7 1.1-1.7 1-2.7-.8 0-1.8.5-2.5 1.3-.6.6-1.1 1.6-1 2.6.9.1 1.8-.4 2.5-1.2Z"/>
+  </svg>
+  return provider === 'anonymous' ? <UserRound size={18} aria-hidden="true"/> : <Mail size={18} aria-hidden="true"/>
+}
 
 export function AccountScreen({ status, onOpened, onRestore, onDemo, onSettings }: {
   status: Status; onOpened: (status: Status) => void; onRestore: () => void
@@ -25,16 +46,16 @@ export function AccountScreen({ status, onOpened, onRestore, onDemo, onSettings 
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [firebase, setFirebase] = useState<FirebaseMethod>()
-  const [hasFirebase, setHasFirebase] = useState(false)
+  const [availability, setAvailability] = useState({ enabled: false, needsPassword: true })
   const [firebaseError, setFirebaseError] = useState('')
   useEffect(() => {
     let active = true
-    firebaseEnabled().then(enabled => { if (active) setHasFirebase(enabled) })
+    firebaseEnabled().then(result => { if (active) setAvailability(result) })
       .catch(reason => { if (active) setFirebaseError(errorText(reason)) })
     return () => { active = false }
   }, [])
+  const providerPicker = availability.enabled && mode === 'login' && !firebase
   const create = firebase ? !status.exists : mode === 'register'
-  const providerLabel = firebase === 'google' ? 'Google' : firebase === 'apple' ? 'Apple' : 'Firebase'
   function changeMode(next: typeof mode) {
     setMode(next)
     setFirebase(undefined)
@@ -42,51 +63,73 @@ export function AccountScreen({ status, onOpened, onRestore, onDemo, onSettings 
     setConfirmation('')
     setError('')
   }
+  async function runFirebase(method: FirebaseMethod, vaultPassword: string | null) {
+    setBusy(true)
+    setError('')
+    try { onOpened(await openWithFirebase(method, vaultPassword, !status.exists)) }
+    catch (reason) { setError(errorText(reason)) }
+    finally { setBusy(false) }
+  }
+  function choose(method: FirebaseMethod) {
+    setError('')
+    if (method !== 'anonymous' && availability.needsPassword) setFirebase(method)
+    else void runFirebase(method, null)
+  }
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (create && password !== confirmation) {
       setError('As senhas precisam coincidir.')
       return
     }
+    if (firebase) { await runFirebase(firebase, password); return }
     setBusy(true)
     setError('')
-    try {
-      const opened = firebase
-        ? await openWithFirebase(firebase, password, create)
-        : await call<Status>('open', { password, create, email: mode === 'legacy' ? null : email.trim() })
-      onOpened(opened)
-    } catch (error) { setError(errorText(error)) }
+    try { onOpened(await call<Status>('open', { password, create, email: mode === 'legacy' ? null : email.trim() })) }
+    catch (reason) { setError(errorText(reason)) }
     finally { setBusy(false) }
   }
+  async function recover() {
+    setError('')
+    try { await recoverFirebasePassword() }
+    catch (reason) { setError(errorText(reason)) }
+  }
   return <main className="account-screen">
+    <div className="account-art" aria-hidden="true"><SoundPrint /></div>
     <header className="account-header"><div><Mark size={28} /><strong>Recall AI</strong></div>
       <button type="button" className="button secondary small" disabled={busy} onClick={onSettings}>Configurações</button></header>
     <section className="account-card" aria-labelledby="account-title">
-      <div className="account-heading"><h1 id="account-title">{firebase ? 'Senha do cofre' : create ? 'Crie sua conta' : mode === 'legacy' ? 'Abra seu cofre antigo' : 'Entre no Recall'}</h1>
-        <p>{firebase
-          ? (create ? 'Crie uma senha para o cofre deste dispositivo.' : 'Use a senha do seu cofre. Na primeira entrada pelo Firebase, o Recall vincula a conta ao cofre.')
-          : create ? 'Seu e-mail e sua senha dão acesso ao cofre neste dispositivo.' : mode === 'legacy' ? 'Use a senha que você já usava no Recall.' : 'Entre com seu e-mail e a senha do cofre local.'}</p></div>
-      <form className="stack" onSubmit={submit}>
+      <div className="account-heading">
+        <Fingerprint size={31} strokeWidth={1.25} aria-hidden="true"/>
+        <h1 id="account-title">{firebase ? (create ? 'Proteja seu cofre' : 'Vincule seu cofre') : create ? 'Crie sua conta' : mode === 'legacy' ? 'Abra seu cofre antigo' : 'Entre no Recall'}</h1>
+        <p>{firebase ? (create ? 'Escolha uma senha para proteger o cofre deste dispositivo.' : 'Informe a senha atual do cofre para concluir a primeira entrada neste dispositivo.')
+          : providerPicker ? 'Escolha como você quer acessar seu espaço.'
+          : create ? 'Crie uma conta local para este dispositivo.'
+          : mode === 'legacy' ? 'Use a senha que você já usava no Recall.'
+          : 'Entre com seu e-mail e a senha da conta local.'}</p>
+      </div>
+      {providerPicker ? <div className="account-providers" aria-label="Métodos de entrada">
+        {accountProviders.map(([method, label]) => <button key={method} className="button secondary account-provider" type="button" disabled={busy}
+          onClick={() => choose(method)}><ProviderIcon provider={method}/>{label}</button>)}
+        <div className="account-links">
+          <button type="button" className="text-button" disabled={busy} onClick={() => choose('register')}>Criar conta</button>
+          <button type="button" className="text-button" disabled={busy} onClick={() => void recover()}>Esqueci a senha</button>
+        </div>
+        {busy && <p role="status">Conclua a entrada no navegador e volte ao Recall.</p>}
+      </div> : <form className="stack" onSubmit={submit}>
         {!firebase && mode !== 'legacy' && <label>E-mail<input type="email" autoComplete="username" required maxLength={254}
           placeholder="voce@exemplo.com" value={email} disabled={busy} onChange={event => setEmail(event.target.value)} /></label>}
-        <label>{firebase ? "Senha do cofre" : "Senha"}<input type="password" required autoComplete={create ? 'new-password' : 'current-password'}
-          value={password} disabled={busy} onChange={event => setPassword(event.target.value)} minLength={create ? 12 : 1} maxLength={128}
-          placeholder={create ? 'Pelo menos 12 caracteres' : 'Senha do cofre'} /></label>
+        <label>{firebase ? (create ? 'Senha do cofre' : 'Senha atual do cofre') : 'Senha'}<input type="password" required autoComplete={create ? 'new-password' : 'current-password'}
+          value={password} disabled={busy} onChange={event => setPassword(event.target.value)} minLength={create ? 12 : 1} maxLength={128} /></label>
         {create && <label>Confirme a senha<input type="password" required autoComplete="new-password" value={confirmation}
           disabled={busy} maxLength={128} onChange={event => setConfirmation(event.target.value)} /></label>}
-        {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="button primary" disabled={busy}>{firebase ? <ExternalLink size={16} /> : <KeyRound size={16} />}
-          {busy ? (firebase ? 'Aguardando o navegador…' : 'Aguarde…') : firebase ? 'Abrir ' + providerLabel + ' no navegador' : create ? 'Criar conta' : 'Entrar'}</button>
-      </form>
-      {firebaseError && <p className="form-error" role="alert">{firebaseError}</p>}
-      {hasFirebase && mode === 'login' && !firebase && <div className="account-providers" aria-label="Entrada pelo Firebase">
-        {([['google', 'Continuar com Google'], ['apple', 'Continuar com Apple'], ['email', 'Entrar com e-mail pelo Firebase'], ['register', 'Criar conta pelo Firebase']] as const).map(([method, label]) =>
-          <button key={method} className="button secondary" type="button" disabled={busy} onClick={() => { changeMode('login'); setFirebase(method) }}>{label}</button>)}
-      </div>}
+        <button className="button primary" disabled={busy}>{firebase ? <ExternalLink size={16}/> : <KeyRound size={16}/>}
+          {busy ? 'Aguarde…' : firebase ? 'Continuar no navegador' : create ? 'Criar conta' : 'Entrar'}</button>
+      </form>}
+      {(error || firebaseError) && <p className="form-error" role="alert">{error || firebaseError}</p>}
       <div className="account-actions">
         {(mode !== 'login' || firebase) && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('login')}>Voltar para entrar</button>}
-        {mode === 'login' && !firebase && !status.exists && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('register')}>Criar conta</button>}
-        {mode === 'login' && !firebase && status.exists && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('legacy')}>Usar senha de um cofre antigo</button>}
+        {mode === 'login' && !firebase && !status.exists && !availability.enabled && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('register')}>Criar conta</button>}
+        {mode === 'login' && !firebase && status.exists && (!availability.enabled || availability.needsPassword) && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('legacy')}>Usar senha de um cofre antigo</button>}
         {!status.exists && <button type="button" className="text-button" disabled={busy} onClick={onRestore}>Restaurar backup existente</button>}
         <button type="button" className="text-button" disabled={busy} onClick={async () => {
           setBusy(true)
@@ -335,8 +378,8 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
   </Modal>
 }
 
-export function BackupDialog({ restore, onClose, onRestored, onExported }: {
-  restore: boolean; onClose: () => void; onRestored: (status: Status) => void; onExported: () => void
+export function BackupDialog({ restore, deviceKey, onClose, onRestored, onExported }: {
+  restore: boolean; deviceKey?: boolean; onClose: () => void; onRestored: (status: Status) => void; onExported: () => void
 }) {
   const [password, setPassword] = useState('')
   const [file, setFile] = useState<File>()
@@ -369,9 +412,10 @@ export function BackupDialog({ restore, onClose, onRestored, onExported }: {
     }}>
       <div className="callout"><ShieldCheck size={17} /><p>{restore
         ? 'A restauração é feita em um novo cofre. Use a senha do cofre de origem.'
+        : deviceKey ? 'Escolha uma senha para criptografar esta cópia. Você precisará dela ao restaurar. O limite é de 12 MB.'
         : 'A cópia mantém a criptografia e a senha do cofre. O limite para download é de 12 MB.'}</p></div>
       {restore && <label>Arquivo de backup<input required type="file" accept=".sqlite,.db" onChange={e => setFile(e.target.files?.[0])} /></label>}
-      <label>Senha do cofre<input required minLength={1} maxLength={128} type="password" autoComplete="current-password" value={password}
+      <label>{deviceKey && !restore ? 'Senha do backup' : 'Senha do cofre'}<input required minLength={deviceKey && !restore ? 12 : 1} maxLength={128} type="password" autoComplete={deviceKey && !restore ? 'new-password' : 'current-password'} value={password}
         onChange={event => setPassword(event.target.value)} /></label>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="dialog-actions"><button type="button" className="button secondary" disabled={busy} onClick={onClose}>Cancelar</button>

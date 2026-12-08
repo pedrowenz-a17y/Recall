@@ -4,8 +4,18 @@ use rusqlite::{Connection, OpenFlags};
 use std::{fs, io::Write, path::Path};
 
 const MAX_BYTES: usize = 12_000_000;
-pub fn export(db: &mut Connection, path: &Path, password: &str) -> Result<String> {
-    store::validate(password, 1, 512, "Senha do cofre")?;
+pub fn export_with_key(
+    db: &mut Connection,
+    path: &Path,
+    password: &str,
+    device_key: Option<&str>,
+) -> Result<String> {
+    store::validate(
+        password,
+        if device_key.is_some() { 12 } else { 1 },
+        512,
+        "Senha do backup",
+    )?;
     let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     let journal: String = tx.pragma_query_value(None, "journal_mode", |row| row.get(0))?;
     if journal != "delete" {
@@ -22,6 +32,11 @@ pub fn export(db: &mut Connection, path: &Path, password: &str) -> Result<String
     let copy = directory.path().join("backup.sqlite");
     fs::copy(path, &copy)?;
     tx.commit()?;
+    if let Some(device_key) = device_key {
+        let copy_db = store::connect(&copy, device_key, false)?;
+        copy_db.pragma_update(None, "rekey", password)?;
+        drop(copy_db);
+    }
     verify(&copy, password)?;
     let bytes = fs::read(copy)?;
     Ok(STANDARD.encode(bytes))

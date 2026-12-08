@@ -54,6 +54,8 @@ fn value(data: impl Serialize) -> Result<Value> {
 struct Session {
     db: Option<Connection>,
     demo: bool,
+    guest: bool,
+    managed_key: Option<Zeroizing<String>>,
     epoch: u64,
     jobs: HashMap<String, CancellationToken>,
     pair: Option<capture::Pairing>,
@@ -79,6 +81,8 @@ impl Session {
         self.epoch = self.epoch.wrapping_add(1);
         self.db = db;
         self.demo = demo;
+        self.guest = false;
+        self.managed_key = None;
     }
 }
 
@@ -91,6 +95,10 @@ pub struct App {
     ollama_test_url: Option<String>,
 }
 impl App {
+    pub fn vault_exists(&self) -> bool {
+        self.path.exists()
+    }
+
     pub fn new(path: PathBuf) -> Result<Self> {
         let ollama = reqwest::Client::builder()
             .no_proxy()
@@ -108,6 +116,8 @@ impl App {
             session: Mutex::new(Session {
                 db: None,
                 demo: false,
+                guest: false,
+                managed_key: None,
                 epoch: 0,
                 jobs: HashMap::new(),
                 pair: None,
@@ -162,7 +172,7 @@ impl App {
             } => {
                 let password = Zeroizing::new(password);
                 tokio::task::block_in_place(|| {
-                    self.open_vault(&password, create, email.as_deref(), None)
+                    self.open_vault(&password, create, email.as_deref(), None, None)
                 })
             }
             other => tokio::task::block_in_place(|| self.local(other)),
@@ -174,12 +184,16 @@ impl App {
         create: bool,
         email: Option<&str>,
         firebase_account: Option<&str>,
+        device_key: Option<&firebase::ProtectKey>,
     ) -> Result<Value> {
         let mut session = self.session()?;
         if session.db.is_some() {
             return Err(Error::user("Saia da sessão atual antes de abrir o cofre."));
         }
         let email = email.map(store::normalize_account_email).transpose()?;
+        if create && let Some(protect) = device_key {
+            protect(password)?;
+        }
         let mut db = store::connect(&self.path, password, create)?;
         let tx = db.transaction()?;
         let registered = store::setting(&tx, "account_email")?;
@@ -214,12 +228,37 @@ impl App {
             "UPDATE captures SET state='gap' WHERE state IN ('active','paused')",
             [],
         )?;
+        if !create && let Some(protect) = device_key {
+            protect(password)?;
+        }
         tx.commit()?;
         session.change(Some(db), false);
+        session.managed_key = device_key.map(|_| Zeroizing::new(password.to_owned()));
         value(Status {
             exists: true,
             unlocked: true,
             demo: false,
+            guest: false,
+            device_key: device_key.is_some(),
+        })
+    }
+
+    fn open_temporary(&self, session: &mut Session, guest: bool) -> Result<Value> {
+        if session.db.is_some() {
+            return Err(Error::user("Saia da sessão atual antes de abrir outra."));
+        }
+        let db = store::initialize(Connection::open_in_memory()?, &store::id())?;
+        if !guest {
+            store::seed(&db)?;
+        }
+        session.change(Some(db), true);
+        session.guest = guest;
+        value(Status {
+            exists: self.path.exists(),
+            unlocked: true,
+            demo: true,
+            guest,
+            device_key: false,
         })
     }
 
@@ -230,6 +269,8 @@ impl App {
                 exists: self.path.exists(),
                 unlocked: session.db.is_some(),
                 demo: session.demo,
+                guest: session.guest,
+                device_key: session.managed_key.is_some(),
             }),
             Command::Open { .. } => unreachable!("open handled before taking the session lock"),
             Command::Backup { password } => {
@@ -239,7 +280,13 @@ impl App {
                     ));
                 }
                 let password = Zeroizing::new(password);
-                value(backup::export(session.db_mut()?, &self.path, &password)?)
+                let key = session.managed_key.clone();
+                value(backup::export_with_key(
+                    session.db_mut()?,
+                    &self.path,
+                    &password,
+                    key.as_deref().map(String::as_str),
+                )?)
             }
             Command::Restore { password, backup } => {
                 if session.db.is_some() || self.path.exists() {
@@ -253,23 +300,11 @@ impl App {
                     exists: true,
                     unlocked: false,
                     demo: false,
+                    guest: false,
+                    device_key: false,
                 })
             }
-            Command::Demo => {
-                if session.db.is_some() {
-                    return Err(Error::user(
-                        "Bloqueie a sessão atual antes de abrir a demonstração.",
-                    ));
-                }
-                let db = store::initialize(Connection::open_in_memory()?, &store::id())?;
-                store::seed(&db)?;
-                session.change(Some(db), true);
-                value(Status {
-                    exists: self.path.exists(),
-                    unlocked: true,
-                    demo: true,
-                })
-            }
+            Command::Demo => self.open_temporary(&mut session, false),
             Command::Lock => {
                 if let Some(db) = &session.db {
                     db.execute(
@@ -282,6 +317,8 @@ impl App {
                     exists: self.path.exists(),
                     unlocked: false,
                     demo: false,
+                    guest: false,
+                    device_key: false,
                 })
             }
             Command::List { query } => value(store::list(session.db()?, &query)?),

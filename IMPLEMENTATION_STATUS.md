@@ -4,6 +4,12 @@
 
 O Recall AI tem um fluxo utilizável de criação, importação, edição, consulta e reabertura de conversas. A interface em português usa React, TypeScript, Vite e React Flow. O núcleo Rust atende tanto a interface de desenvolvimento quanto a aplicação Tauri 2. O armazenamento usa SQLCipher com sete migrações.
 
+## Entrada e recuperação · 0.5.6
+
+No Windows, a proteção DPAPI vincula a chave do cofre ao usuário do sistema. Um cofre existente pede sua senha atual na primeira vinculação. Nos acessos seguintes, o Recall autentica a conta Firebase vinculada e libera o cofre naquele Windows. O backup portátil usa uma senha própria escolhida no momento da exportação.
+
+A tela apresenta Google, Apple, e-mail e sessão anônima temporária, além de cadastro e recuperação por e-mail. A sessão anônima usa um cofre vazio em memória. O Hosting precisa receber o build desta versão para os novos métodos.
+
 ## Firebase Authentication · 0.5.5
 
 A entrada opcional abre o navegador do sistema. O Firebase Hosting serve a página de autenticação para Google, Apple, cadastro e entrada por e-mail. O navegador devolve a confirmação por um callback de uso único em loopback. O núcleo confirma o token no Identity Toolkit e vincula o cofre local ao ID da conta e do projeto. O Firebase não recebe a senha do cofre nem os dados armazenados nele.

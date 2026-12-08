@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.6
+
+- Entrada Firebase com chave do cofre protegida pelo Windows, área de login redesenhada, recuperação de senha e acesso temporário como visitante.
+
 ## 0.5.5
 
 - Integração opcional com Firebase Authentication para Google, Apple, cadastro e entrada por e-mail.

@@ -24,7 +24,7 @@ export async function call<T>(op: string, args: Record<string, unknown> = {}): P
 }
 
 export function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : 'Não foi possível concluir a operação.'
+  return typeof error === 'string' ? error : error instanceof Error ? error.message : 'Não foi possível concluir a operação.'
 }
 
 export async function bundledChromeExtension(): Promise<string | null> {
@@ -42,12 +42,16 @@ export async function openExtensionsPage() {
 }
 
 
-export type FirebaseMethod = 'google' | 'apple' | 'email' | 'register'
+export type FirebaseMethod = 'google' | 'apple' | 'email' | 'register' | 'anonymous'
 
-export async function firebaseEnabled(): Promise<boolean> {
-  return isTauri() && await invoke<boolean>('firebase_enabled')
+export async function firebaseEnabled(): Promise<{ enabled: boolean; needsPassword: boolean }> {
+  return isTauri() ? invoke('firebase_enabled') : { enabled: false, needsPassword: true }
 }
 
-export async function openWithFirebase(method: FirebaseMethod, password: string, create: boolean): Promise<Status> {
+export async function openWithFirebase(method: FirebaseMethod, password: string | null, create: boolean): Promise<Status> {
   return invoke<Status>('firebase_open', { method, password, create })
+}
+
+export async function recoverFirebasePassword(): Promise<void> {
+  return invoke('firebase_recover')
 }

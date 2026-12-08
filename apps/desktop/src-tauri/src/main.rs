@@ -5,6 +5,9 @@ use recall_core::{
     firebase::{Firebase, Method},
 };
 use serde_json::Value;
+use zeroize::Zeroizing;
+#[cfg(windows)]
+mod device_vault;
 use std::sync::Arc;
 use tauri::{AppHandle, Manager, State, path::BaseDirectory};
 
@@ -13,11 +16,31 @@ async fn call(app: State<'_, Arc<App>>, request: Value) -> Result<Value, String>
     app.call(request).await.map_err(|error| error.to_string())
 }
 
-struct FirebaseConfiguration(Result<Option<Firebase>, String>);
+struct FirebaseConfiguration(Result<Option<Firebase>, String>, std::path::PathBuf);
 
 #[tauri::command]
-fn firebase_enabled(config: State<'_, FirebaseConfiguration>) -> Result<bool, String> {
-    config.0.as_ref().map(Option::is_some).map_err(Clone::clone)
+fn firebase_enabled(
+    config: State<'_, FirebaseConfiguration>,
+    app: State<'_, Arc<App>>,
+) -> Result<Value, String> {
+    let enabled = config
+        .0
+        .as_ref()
+        .map(Option::is_some)
+        .map_err(Clone::clone)?;
+    let mut needs_password = app.vault_exists();
+    #[cfg(windows)]
+    if enabled && needs_password {
+        needs_password = device_vault::DeviceVault(config.1.clone())
+            .load()
+            .map_err(|e| e.to_string())?
+            .is_none();
+    }
+    #[cfg(not(windows))]
+    {
+        needs_password = true;
+    }
+    Ok(serde_json::json!({ "enabled": enabled, "needsPassword": needs_password }))
 }
 
 #[tauri::command]
@@ -25,7 +48,7 @@ async fn firebase_open(
     config: State<'_, FirebaseConfiguration>,
     app: State<'_, Arc<App>>,
     method: Method,
-    password: String,
+    password: Option<String>,
     create: bool,
 ) -> Result<Value, String> {
     let firebase = config
@@ -33,16 +56,57 @@ async fn firebase_open(
         .as_ref()
         .map_err(Clone::clone)?
         .as_ref()
-        .ok_or_else(|| "O Firebase ainda não foi configurado neste Recall.".to_string())?;
+        .ok_or("O Firebase ainda não foi configurado neste Recall.")?;
+    let mut password = Zeroizing::new(password.unwrap_or_default());
+    let anonymous = matches!(method, Method::Anonymous);
+    #[cfg(windows)]
+    let protect: Option<Box<recall_core::firebase::ProtectKey>> = if anonymous {
+        None
+    } else {
+        let vault = device_vault::DeviceVault(config.1.clone());
+        let using_saved_key = !create && password.is_empty();
+        if create {
+            password = Zeroizing::new(format!("{}{}", uuid::Uuid::new_v4(), uuid::Uuid::new_v4()));
+        } else if using_saved_key {
+            password = vault
+                .load()
+                .map_err(|e| e.to_string())?
+                .ok_or("Use a senha atual do cofre para vinculá-lo a este Windows.")?;
+        }
+        Some(Box::new(move |key| {
+            if using_saved_key {
+                Ok(())
+            } else {
+                vault.save(key)
+            }
+        }))
+    };
+    #[cfg(not(windows))]
+    let protect = None;
+    #[cfg(not(windows))]
+    let _ = anonymous;
     firebase
         .open(
             app.inner().clone(),
             method,
             password,
             create,
+            protect,
             open_system_browser,
         )
         .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn firebase_recover(config: State<'_, FirebaseConfiguration>) -> Result<(), String> {
+    config
+        .0
+        .as_ref()
+        .map_err(Clone::clone)?
+        .as_ref()
+        .ok_or("O Firebase ainda não foi configurado neste Recall.")?
+        .open_recovery(open_system_browser)
         .map_err(|e| e.to_string())
 }
 
@@ -66,9 +130,11 @@ fn firebase_configuration(folder: &std::path::Path) -> Result<Option<Firebase>, 
         Err(std::env::VarError::NotPresent) => {
             match std::fs::read_to_string(folder.join("firebase-project.txt")) {
                 Ok(project) => Some(project),
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                    option_env!("RECALL_FIREBASE_PROJECT").map(str::to_owned)
-                }
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => Some(
+                    option_env!("RECALL_FIREBASE_PROJECT")
+                        .unwrap_or("recall-806ea")
+                        .to_owned(),
+                ),
                 Err(_) => return Err("Não foi possível ler firebase-project.txt.".into()),
             }
         }
@@ -144,7 +210,10 @@ fn main() {
         .setup(|handle| {
             let folder = handle.path().app_local_data_dir()?;
             let app = Arc::new(App::new(folder.join("cofre.sqlite"))?);
-            handle.manage(FirebaseConfiguration(firebase_configuration(&folder)));
+            handle.manage(FirebaseConfiguration(
+                firebase_configuration(&folder),
+                folder.join("vault-key.dpapi"),
+            ));
             handle.manage(app.clone());
             tauri::async_runtime::spawn(recall_core::capture::serve(app));
             Ok(())
@@ -153,6 +222,7 @@ fn main() {
             call,
             firebase_enabled,
             firebase_open,
+            firebase_recover,
             play_chime,
             bundled_chrome_extension,
             open_audio_panel,

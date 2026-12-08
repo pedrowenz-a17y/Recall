@@ -81,6 +81,10 @@ pub struct Status {
     pub exists: bool,
     pub unlocked: bool,
     pub demo: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub guest: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub device_key: bool,
 }
 
 #[derive(Deserialize)]

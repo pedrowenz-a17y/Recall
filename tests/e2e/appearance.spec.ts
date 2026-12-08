@@ -57,3 +57,44 @@ test('o painel usa o cursor normal e as preferências persistem', async ({ page 
   await page.getByRole('button', { name: /Sair da demonstração/ }).click()
   await expect(page.getByRole('heading', { name: 'Entre no Recall' })).toBeVisible()
 })
+
+test('a entrada Firebase pede a senha do cofre apenas durante a vinculação', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.addInitScript(() => {
+    const fixture = {
+      isTauri: true,
+      __TAURI_INTERNALS__: {
+        invoke: async (command: string, args: Record<string, unknown>) => {
+          if (command === 'firebase_enabled') {
+            return { enabled: true, needsPassword: sessionStorage.getItem('needs-link') === 'yes' }
+          }
+          if (command === 'firebase_open' || command === 'firebase_recover') {
+            sessionStorage.setItem('last-command', JSON.stringify({ command, args }))
+            if (command === 'firebase_recover') return
+            throw new Error('Retorno simulado do navegador')
+          }
+          return { exists: true, unlocked: false, demo: false }
+        },
+      },
+    }
+    Object.assign(window, fixture)
+  })
+  await page.goto('/')
+  const google = page.getByRole('button', { name: 'Continuar com Google' })
+  await expect(google).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Continuar com Apple' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Continuar como visitante' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Criar conta' })).toBeVisible()
+  await expect(page.locator('input[type=password]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Esqueci a senha' }).click()
+  await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('last-command') ?? '{}').command))
+    .toBe('firebase_recover')
+  await google.click()
+  await expect(page.getByRole('alert')).toContainText('Retorno simulado')
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('last-command') ?? '{}').args))
+    .toEqual({ method: 'google', password: null, create: false })
+  await page.evaluate(() => sessionStorage.setItem('needs-link', 'yes'))
+  await page.reload()
+  await google.click()
+  await expect(page.getByLabel('Senha atual do cofre')).toBeVisible()
+})

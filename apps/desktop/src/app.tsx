@@ -171,7 +171,7 @@ export function App() {
       </div>
       <div className="sidebar-scroll">
         <button className={`nav-item ${!id && filter === 'active' && !query ? 'selected' : ''}`} onClick={home}><House size={17} /><span>Início</span></button>
-        {status.demo && <p className="demo-sidebar">DADOS FICTÍCIOS</p>}
+        {status.demo && <p className="demo-sidebar">{status.guest ? 'SESSÃO TEMPORÁRIA' : 'DADOS FICTÍCIOS'}</p>}
         {status.unlocked && <>
           <button className="nav-item" onClick={() => setDialog('clients')}><Users size={17}/><span>Clientes particulares</span></button>
           <button className="nav-item" onClick={() => { setClientCode(''); setDialog('patients') }}><BookOpen size={17}/><span>Histórico por paciente</span></button>
@@ -197,7 +197,7 @@ export function App() {
         <button className="nav-item" onClick={() => setDialog('help')}><CircleHelp size={17} /><span>Central de ajuda</span></button>
         <button className="storage-tile" onClick={() => void lock()}>
           <div className="storage-icon"><ShieldCheck size={18} /></div>
-          <div><strong>{status.demo ? 'Demonstração' : 'Conta local'}</strong><small>{status.demo ? 'Sair da demonstração' : 'Sair da conta'}</small></div>
+          <div><strong>{status.guest ? 'Visitante' : status.demo ? 'Demonstração' : 'Conta local'}</strong><small>{status.guest ? 'Encerrar sessão' : status.demo ? 'Sair da demonstração' : 'Sair da conta'}</small></div>
           <LockKeyhole size={14} className="storage-lock" />
         </button>
       </div>
@@ -250,7 +250,7 @@ export function App() {
             <section className="home-section recent-section" aria-labelledby="recent-label">
               <div className="section-header"><h2 id="recent-label">Conversas recentes</h2>
                 {recent.length >= 2 && <button className="button secondary small" onClick={() => setDialog('compare')}><GitCompareArrows size={15} /> Comparar conversas</button>}
-                {status.demo && <span className="quiet-pill">Dados fictícios</span>}</div>
+                {status.demo && <span className="quiet-pill">{status.guest ? "Sessão temporária" : "Dados fictícios"}</span>}</div>
               {recent.length ? <div className="recent-list">{recent.map(c => <ConversationRow key={c.id} conversation={c} onOpen={() => openConversation(c.id)} />)}</div>
                 : <div className="recent-empty">
                   <div className="empty-icon"><MessageSquare size={22} /></div>
@@ -268,7 +268,7 @@ export function App() {
       onCreate={created => { setDialog(undefined); openConversation(created); reload(); setNotice('Conversa criada.') }} />}
     {(dialog === 'settings' || dialog === 'models' || dialog === 'meet') && <SettingsDialog
       tab={dialog === 'settings' ? 'general' : dialog} theme={theme} setTheme={setTheme} status={status} onChanged={reload} onBackup={() => setDialog('backup')} onClose={() => setDialog(undefined)} />}
-    {(dialog === 'backup' || dialog === 'restore') && <BackupDialog restore={dialog === 'restore'} onClose={() => setDialog(undefined)}
+    {(dialog === 'backup' || dialog === 'restore') && <BackupDialog restore={dialog === 'restore'} deviceKey={status.device_key} onClose={() => setDialog(undefined)}
       onRestored={data => { setStatus(data); setDialog(undefined); setNotice('Backup restaurado. Entre para continuar.') }}
       onExported={() => { setDialog(undefined); setNotice('Backup criptografado gerado.') }} />}
     {dialog === 'clients' && <Clients onClose={() => setDialog(undefined)} onSession={code => { setClientCode(code); setDialog('manual') }} onHistory={code => { setClientCode(code); setDialog('patients') }}/>}

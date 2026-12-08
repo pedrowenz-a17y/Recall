@@ -34,6 +34,7 @@ pub enum Method {
     Apple,
     Email,
     Register,
+    Anonymous,
 }
 impl Method {
     fn path(self) -> &'static str {
@@ -42,12 +43,14 @@ impl Method {
             Self::Apple => "apple",
             Self::Email => "email",
             Self::Register => "register",
+            Self::Anonymous => "anonymous",
         }
     }
     fn provider(self) -> &'static str {
         match self {
             Self::Google => "google.com",
             Self::Apple => "apple.com",
+            Self::Anonymous => "anonymous",
             Self::Email | Self::Register => "password",
         }
     }
@@ -85,6 +88,7 @@ struct User {
 }
 
 type Token = Zeroizing<String>;
+pub type ProtectKey = dyn Fn(&str) -> Result<()> + Send + Sync;
 struct CallbackState {
     origin: String,
     token: Mutex<Option<oneshot::Sender<Token>>>,
@@ -179,18 +183,21 @@ impl Firebase {
         &self,
         app: Arc<App>,
         method: Method,
-        password: String,
+        password: Zeroizing<String>,
         create: bool,
+        protect: Option<Box<ProtectKey>>,
         launch: impl FnOnce(&str) -> Result<()>,
     ) -> Result<Value> {
-        let password = Zeroizing::new(password);
-        store::validate(
-            &password,
-            if create { 12 } else { 1 },
-            512,
-            "Senha do cofre",
-        )?;
-        if app.path.exists() == create {
+        let anonymous = matches!(method, Method::Anonymous);
+        if !anonymous {
+            store::validate(
+                &password,
+                if create { 12 } else { 1 },
+                512,
+                "Senha do cofre",
+            )?;
+        }
+        if !anonymous && app.path.exists() == create {
             return Err(Error::user(
                 "O estado do cofre mudou. Volte à tela inicial e tente novamente.",
             ));
@@ -237,9 +244,22 @@ impl Firebase {
         let token = wait_for_callback(listener, router, receiver).await?;
         let subject = self.verify(&config.api_key, &token, method).await?;
         let account = format!("{}:{subject}", self.project);
-        tokio::task::spawn_blocking(move || app.open_vault(&password, create, None, Some(&account)))
-            .await
-            .map_err(|_| Error::user("Não foi possível abrir o cofre."))?
+        tokio::task::spawn_blocking(move || {
+            if anonymous {
+                app.open_temporary(&mut *app.session()?, true)
+            } else {
+                app.open_vault(&password, create, None, Some(&account), protect.as_deref())
+            }
+        })
+        .await
+        .map_err(|_| Error::user("Não foi possível abrir o cofre."))?
+    }
+
+    pub fn open_recovery(&self, launch: impl FnOnce(&str) -> Result<()>) -> Result<()> {
+        launch(&format!(
+            "https://{}.web.app/recall-auth/?method=reset",
+            self.project
+        ))
     }
 
     async fn verify(&self, api_key: &str, token: &str, method: Method) -> Result<String> {
@@ -381,32 +401,81 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let app = App::new(temp.path().join("test.sqlite")).unwrap();
         let password = "senha-ficticia-de-teste";
-        app.open_vault(password, true, Some("teste@example.invalid"), None)
+        app.open_vault(password, true, Some("teste@example.invalid"), None, None)
             .unwrap();
         app.call(json!({"op":"lock"})).await.unwrap();
-        app.open_vault(password, false, None, Some("project-one:test-uid"))
+        app.open_vault(password, false, None, Some("project-one:test-uid"), None)
             .unwrap();
         app.call(json!({"op":"lock"})).await.unwrap();
 
         assert!(
-            app.open_vault(password, false, Some("teste@example.invalid"), None)
+            app.open_vault(password, false, Some("teste@example.invalid"), None, None)
                 .is_err()
         );
         assert!(
-            app.open_vault(password, false, None, Some("project-two:test-uid"))
+            app.open_vault(password, false, None, Some("project-two:test-uid"), None)
                 .is_err()
         );
         assert!(
-            app.open_vault(password, false, None, Some("project-one:other-uid"))
+            app.open_vault(password, false, None, Some("project-one:other-uid"), None)
                 .is_err()
         );
         assert!(
-            app.open_vault("senha-incorreta", false, None, Some("project-one:test-uid"))
-                .is_err()
+            app.open_vault(
+                "senha-incorreta",
+                false,
+                None,
+                Some("project-one:test-uid"),
+                None
+            )
+            .is_err()
         );
         assert!(
-            app.open_vault(password, false, None, Some("project-one:test-uid"))
+            app.open_vault(password, false, None, Some("project-one:test-uid"), None)
                 .is_ok()
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn protected_vault_backup_can_be_recovered_with_its_own_password() {
+        let temp = tempfile::tempdir().unwrap();
+        let app = App::new(temp.path().join("protected.sqlite")).unwrap();
+        let protect = |_: &str| Ok(());
+        let key = "chave-ficticia-protegida";
+        let account = "project-one:test-uid";
+        let password = "senha-ficticia-para-backup";
+        app.open_vault(key, true, None, Some(account), Some(&protect))
+            .unwrap();
+        let original = app
+            .call(json!({"op":"create","title":"Sessão protegida","origin":"empty","segments":[]}))
+            .await
+            .unwrap();
+        let backup = app
+            .call(json!({"op":"backup","password":password}))
+            .await
+            .unwrap();
+        app.call(json!({"op":"lock"})).await.unwrap();
+        let guest = app
+            .open_temporary(&mut *app.session().unwrap(), true)
+            .unwrap();
+        assert_eq!(guest["guest"], true);
+        assert_eq!(app.call(json!({"op":"list"})).await.unwrap(), json!([]));
+        app.call(json!({"op":"lock"})).await.unwrap();
+        app.open_vault(key, false, None, Some(account), Some(&protect))
+            .unwrap();
+        let list = app.call(json!({"op":"list"})).await.unwrap();
+        assert_eq!(list[0]["id"], original);
+        let restored = App::new(temp.path().join("restored.sqlite")).unwrap();
+        restored
+            .call(json!({"op":"restore","password":password,"backup":backup}))
+            .await
+            .unwrap();
+        restored
+            .open_vault(password, false, None, Some(account), None)
+            .unwrap();
+        assert_eq!(
+            restored.call(json!({"op":"list"})).await.unwrap()[0]["title"],
+            "Sessão protegida"
         );
     }
 }
