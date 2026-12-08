@@ -1,13 +1,19 @@
 # Guia do usuário
 
+## Conta local
+
+Na tela inicial, escolha **Criar conta** para cadastrar um e-mail e uma senha de pelo menos 12 caracteres. Guarde a senha do cofre. Ela também será necessária para restaurar um backup.
+
+Se você atualizou de uma versão anterior, use **Usar senha de um cofre antigo**. Para associar um e-mail a esse cofre, volte a **Entrar** e use o e-mail escolhido com a senha atual. Depois de entrar, **Sair da conta** fica no rodapé da barra lateral.
+
+**Explorar demonstração** abre uma sessão separada em memória. Ao sair, as alterações dessa sessão são descartadas.
+
 ## Conversas
 
-1. Abra o cofre no rodapé da navegação e escolha uma senha de pelo menos 12 caracteres. Guarde-a em um local seguro.
-2. Crie uma conversa vazia, cole texto ou importe uma transcrição. Textos sem horário aparecem numerados por trecho. TXT e Markdown usam linhas em branco para separar trechos.
-3. Em **Transcrição**, edite os trechos e consulte o original e as revisões. Use o menu de ações para renomear, fixar, arquivar, exportar ou excluir a conversa.
-4. Use **Anotações** para registrar observações. Salve as alterações com o botão da aba.
-5. Busque títulos, pastas, tags e conteúdo de transcrição pela navegação. No teclado, Ctrl+K ou ⌘K foca a busca.
-6. O modo **Explorar demonstração** abre uma sessão separada em memória. Ao sair, as alterações dessa sessão são descartadas.
+1. Crie uma conversa vazia, cole texto ou importe uma transcrição. Textos sem horário aparecem numerados por trecho. TXT e Markdown usam linhas em branco para separar trechos.
+2. Em **Transcrição**, edite os trechos e consulte o original e as revisões. Use o menu de ações para renomear, fixar, arquivar, exportar ou excluir a conversa.
+3. Use **Anotações** para registrar observações. Salve as alterações com o botão da aba.
+4. Busque títulos, pastas, tags e conteúdo de transcrição pela navegação. No teclado, Ctrl+K ou ⌘K foca a busca.
 
 ## Arquivos de transcrição
 

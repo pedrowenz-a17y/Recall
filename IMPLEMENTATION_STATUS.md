@@ -10,6 +10,8 @@ O desktop abre na tela de entrada. O cadastro guarda o e-mail no banco SQLCipher
 
 A abertura completa dura 3,6 segundos. O modo médio dura 2 segundos. O cursor padrão volta ao painel nos dois temas. O login com Google e Apple depende de um serviço de identidade com aplicativos e redirecionamentos registrados.
 
+O teste de navegador verificou cadastro, logout, rejeição de credenciais incorretas e reabertura de uma conversa. Com um cofre fictício criado sem e-mail, a API confirmou acesso com a senha original, associação do e-mail e exigência dele após essa associação.
+
 ## Preferências de movimento · 0.5.3
 
 A abertura completa dura 2,1 segundos e usa um toque de duas notas sintetizadas localmente. No Windows o som usa a API de reprodução do sistema. Na demonstração web a reprodução automática depende do navegador. Os quatro modos ficam em Configurações → Geral. As escolhas são guardadas no dispositivo. O modo médio encurta a abertura e dispensa a esfera. A opção de movimento reduzido do sistema tem prioridade.
