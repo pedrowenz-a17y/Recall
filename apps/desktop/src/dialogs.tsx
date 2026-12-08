@@ -1,5 +1,5 @@
 import { MotionControls } from './motion'
-import { Check, Database, Download, ExternalLink, FileText, Settings, Mail, UserRound, FolderOpen, KeyRound, LoaderCircle, Monitor, Moon, Plus, ShieldCheck, Sun, Video } from 'lucide-react'
+import { Check, Database, Download, ExternalLink, FileText, Settings as SettingsIcon, Mail, UserRound, FolderOpen, KeyRound, LoaderCircle, Monitor, Moon, Plus, ShieldCheck, Sun, Video } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { bundledChromeExtension, openExtensionsPage, call, errorText, firebaseEnabled, openWithFirebase, recoverFirebasePassword, type FirebaseMethod } from './api'
 import { parseTranscript, readTranscript } from './import'
@@ -95,13 +95,12 @@ export function AccountScreen({ status, onOpened, onRestore, onSettings }: {
   return <main className="account-screen">
     <header className="account-header"><div><Mark size={28} /><strong>Recall</strong></div>
       <button type="button" className="account-settings" disabled={busy} onClick={onSettings} aria-label="Configurações" title="Configurações">
-        <Settings size={19} aria-hidden="true" />
+        <SettingsIcon size={19} aria-hidden="true" />
       </button></header>
     <section className="account-card" aria-labelledby="account-title">
       <div className="account-heading">
         <h1 id="account-title">{firebase ? (create ? 'Proteja seu cofre' : 'Vincule seu cofre') : create ? 'Crie sua conta' : mode === 'legacy' ? 'Abra seu cofre antigo' : 'Entre no Recall'}</h1>
         {!providerPicker && <p>{firebase ? (create ? 'Escolha uma senha para proteger o cofre deste dispositivo.' : 'Informe a senha atual do cofre para concluir a primeira entrada neste dispositivo.')
-          : providerPicker ? ''
           : create ? 'Crie uma conta local para este dispositivo.'
           : mode === 'legacy' ? 'Use a senha que você já usava no Recall.'
           : 'Entre com seu e-mail e a senha da conta local.'}</p>}

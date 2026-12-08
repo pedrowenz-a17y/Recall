@@ -2,9 +2,9 @@ import { useMotion } from './motion'
 import { LaunchIntro } from './launch-intro'
 import { SoundPrint } from './sound-print'
 import {
-  ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, AudioLines, ChevronRight, CircleHelp, Command,
+  ArrowDownToLine, ArrowLeft, ArrowUpRight, AudioLines, ChevronRight, CircleHelp, Command,
   Database, FileText, Folder, GitCompareArrows, HardDrive, House, LockKeyhole, MessageSquare, PanelLeft,
-  Users, BookOpen, Pin, Plus, Search, Settings, ShieldCheck, Sparkles, Video,
+  Users, BookOpen, Pin, Plus, Search, Settings as SettingsIcon, ShieldCheck, Sparkles, Video,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { call, errorText, openAudioPanel } from './api'
@@ -187,7 +187,7 @@ export function App() {
       <div className="sidebar-end">
         <button className="nav-item" onClick={() => setDialog('skills')}><Sparkles size={17} /><span>Biblioteca de Skills</span></button>
         <button className="nav-item" onClick={() => setDialog('models')}><Sparkles size={17} /><span>Modelos de IA</span></button>
-        <button className="nav-item" onClick={() => setDialog('settings')}><Settings size={17} aria-hidden="true" /><span>Configurações</span></button>
+        <button className="nav-item" onClick={() => setDialog('settings')}><SettingsIcon size={17} aria-hidden="true" /><span>Configurações</span></button>
         <button className="nav-item" onClick={() => setDialog('help')}><CircleHelp size={17} /><span>Central de ajuda</span></button>
         <button className="storage-tile" onClick={() => void lock()}>
           <div className="storage-icon"><ShieldCheck size={18} /></div>
