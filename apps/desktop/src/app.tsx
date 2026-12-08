@@ -1,6 +1,7 @@
+import { LaunchIntro } from './launch-intro'
 import { SoundPrint } from './sound-print'
 import {
-  ArrowDownToLine, ArrowLeft, ArrowRight, AudioLines, ChevronRight, CircleHelp, Command,
+  ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, AudioLines, ChevronRight, CircleHelp, Command,
   Database, FileText, Folder, GitCompareArrows, HardDrive, House, LockKeyhole, MessageSquare, PanelLeft,
   Users, BookOpen, Pin, Plus, Search, Settings2, ShieldCheck, Sparkles, Video,
 } from 'lucide-react'
@@ -147,6 +148,7 @@ export function App() {
   const recent = conversations.filter(c => !c.archived).sort((a, b) => b.updated_at - a.updated_at).slice(0, 5)
 
   return <div className={`app-shell ${sidebar ? 'sidebar-open' : ''}`}>
+    <LaunchIntro />
     <aside className="sidebar" aria-label="Navegação principal" inert={!sidebar}>
       <div className="sidebar-top">
         <button className="brand-button" aria-label="Recall AI, início" onClick={home}><Mark /><span>Recall<span className="word-ai"> AI</span></span></button>
@@ -217,8 +219,7 @@ export function App() {
           </> : <>
             <section className="hero">
               <div className="hero-content">
-
-                <h1>Suas conversas,<br className="hero-break" /> em palavras.</h1>
+                <h1>Suas conversas,<em>em palavras.</em></h1>
                 <p>Transcreva o áudio da chamada, revise suas anotações e encontre cada conversa no seu cofre local.</p>
                 <div className="hero-actions"><button className="button primary hero-button" onClick={() => void openAudio()}><AudioLines size={18} /> Transcrever áudio</button><button className="button secondary" onClick={() => start('manual')}><Plus size={16} /> Nova conversa</button></div>
               </div>
@@ -228,15 +229,15 @@ export function App() {
               <h2 id="quick-label">Acesso rápido</h2>
               <div className="quick-grid">
                 <button className="quick-card" onClick={() => start('manual')}>
-                  <div className="quick-icon manual"><FileText size={21} /></div><ArrowRight className="quick-arrow" size={17} />
+                  <div className="quick-icon manual"><FileText size={21} /></div><ArrowUpRight className="quick-arrow" size={17} />
                   <strong>Inserir texto</strong><small>Cole e organize uma conversa.</small>
                 </button>
                 <button className="quick-card" onClick={() => start('import')}>
-                  <div className="quick-icon import"><ArrowDownToLine size={21} /></div><ArrowRight className="quick-arrow" size={17} />
+                  <div className="quick-icon import"><ArrowDownToLine size={21} /></div><ArrowUpRight className="quick-arrow" size={17} />
                   <strong>Importar transcrição</strong><small>Abra um arquivo de transcrição.</small>
                 </button>
                 <button className="quick-card" onClick={() => start('meet')}>
-                  <div className="quick-icon meet"><Video size={21} /></div><ArrowRight className="quick-arrow" size={17} />
+                  <div className="quick-icon meet"><Video size={21} /></div><ArrowUpRight className="quick-arrow" size={17} />
                   <strong>Capturar no Google Meet</strong><small>Use as legendas da reunião.</small>
                 </button>
               </div>

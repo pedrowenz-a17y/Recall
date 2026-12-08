@@ -4,6 +4,12 @@
 
 O Recall AI tem um fluxo utilizável de criação, importação, edição, consulta e reabertura de conversas. A interface em português usa React, TypeScript, Vite e React Flow. O núcleo Rust atende tanto a interface de desenvolvimento quanto a aplicação Tauri 2. O armazenamento usa SQLCipher com sete migrações.
 
+## Interface e movimento · 0.5.2
+
+O desktop e a demonstração compartilham a abertura de 1,22 s e a nova capa. O movimento usa CSS. A abertura deixa os controles receberem o primeiro clique e se encerra ao tocar na tela ou usar o teclado. A política de movimento reduzido também desativa as transições de cartões, painéis e diálogos. A imagem WebP de 115 KiB e as fontes são distribuídas com o app.
+
+A inspeção no Chromium cobriu as larguras de 320, 390, 1.366 e 1.440 px, nos temas claro e escuro, sem rolagem horizontal na página inicial. O teste da abertura verificou o primeiro clique em Configurações, a chegada do foco de teclado e a entrada direta com movimento reduzido.
+
 ## Captação e reconhecimento de voz · 0.5.1
 
 O AudioWorklet entrega o microfone e a aba em canais separados, com o mesmo relógio. Cada fonte usa blocos de até 12 segundos, mede a energia em janelas de 20 ms, prefere pausas ou quedas de volume e preserva as amostras após o corte. O ganho por trecho é limitado a 6×. O Silero VAD 6.2 verifica se há voz antes da decodificação e encaminha o bloco inteiro ao Whisper quando encontra fala. Se o detector falhar, o Recall tenta transcrever o bloco com o Whisper.

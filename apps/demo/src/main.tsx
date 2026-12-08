@@ -1,5 +1,7 @@
+import { LaunchIntro } from '../../desktop/src/launch-intro'
 import { SoundPrint } from '../../desktop/src/sound-print'
 import '@fontsource/dm-serif-text/latin-400.css'
+import '@fontsource/dm-serif-text/latin-400-italic.css'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -47,6 +49,7 @@ function App() {
     || item.segments.some(segment => matches(`${segment.speaker} ${segment.text}`, query)))
 
   return <div className={`app-shell ${sidebar ? 'sidebar-open' : ''}`}>
+    <LaunchIntro />
     <aside className="sidebar" aria-label="Navegação principal" inert={!sidebar}>
       <div className="sidebar-top">
         <button className="brand-button" aria-label="Recall AI, início" onClick={goHome}>
@@ -82,7 +85,7 @@ function App() {
       {selected ? <ConversationView key={selected.id} conversation={selected} onBack={goHome} /> : <div className="home">
         <section className="hero">
           <div className="hero-content">
-            <h1>O que você deseja<br className="hero-break" /> recuperar hoje?</h1>
+            <h1>O que você deseja<em>recuperar hoje?</em></h1>
             <p>Explore conversas fictícias e encontre o trecho exato usando a busca ou a linha do tempo.</p>
             <button className="button primary hero-button" onClick={() => open(examples[0])}><BookOpen size={18} /> Explorar demonstração <ArrowRight size={16} /></button>
           </div>

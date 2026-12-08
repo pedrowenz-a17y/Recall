@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.2
+
+- Abertura animada com a marca Recall. O primeiro clique ou toque já aciona o controle escolhido.
+- Capa com uma escultura prateada de áudio, tipografia de maior contraste e cartões de acesso rápido nos temas claro e escuro.
+- Transições curtas nos painéis e diálogos. A preferência de movimento reduzido do sistema desativa as animações.
+
 ## 0.5.1
 
 - Revisão ortográfica offline em português brasileiro, com sugestões por ocorrência, escolha manual e histórico do texto original.
