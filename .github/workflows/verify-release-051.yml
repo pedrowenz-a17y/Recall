@@ -1,7 +1,7 @@
 name: Validar sessões 0.5.1 no Windows
 on:
   push:
-    branches: [recall-v0.5.1-release-assets]
+    branches: [recall-v0.5.1-release-candidate]
 permissions:
   contents: write
 jobs:

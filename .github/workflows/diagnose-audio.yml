@@ -15,4 +15,16 @@ jobs:
       - run: npm ci
       - run: npm run extension:build
       - run: npx playwright install chromium
-      - run: npx playwright test tests/e2e/audio.spec.ts --reporter=github
+      - name: Conferir áudio no Chromium
+        shell: pwsh
+        run: |
+          $env:DEBUG = 'pw:api'
+          npx playwright test tests/e2e/audio.spec.ts --reporter=github *> capture.log
+          $result = $LASTEXITCODE
+          if ($result -ne 0) {
+            $details = Get-Content capture.log -Tail 120
+            foreach ($line in $details) {
+              if ($line -match 'pw:api|Error:|Timeout|Expected|Received|waiting for|Call log') { Write-Output "::error::$line" }
+            }
+          }
+          exit $result

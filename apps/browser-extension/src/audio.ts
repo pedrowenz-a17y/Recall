@@ -171,7 +171,9 @@ start.onclick = async () => {
     streams.push(mic)
     void listMicrophones()
     if (shared.getAudioTracks()[0].readyState !== 'live') throw new Error('A aba encerrou o compartilhamento de áudio.')
-    context = new AudioContext({ sampleRate: 16000 })
+    // A silent sink keeps the capture clock independent of a playback device.
+    const contextOptions = { sampleRate: 16000, sinkId: { type: 'none' } }
+    context = new AudioContext(contextOptions)
     await context.resume()
     await context.audioWorklet.addModule('./audio-worklet.js')
     processor = new AudioWorkletNode(context, 'recall-capture', {
@@ -246,7 +248,7 @@ save.onclick = async () => {
 window.addEventListener('pagehide', release)
 try {
   await request('', new Uint8Array(), 'application/octet-stream')
-  await listMicrophones()
+  void listMicrophones()
   ready = true
   state.textContent = 'Whisper pronto. A transcrição prioriza pausas na fala em blocos de até 12 segundos.'
 } catch (reason) { explain(reason); state.textContent = 'Confira o Recall e recarregue esta página.' }
