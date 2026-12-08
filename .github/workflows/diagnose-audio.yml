@@ -18,13 +18,23 @@ jobs:
       - name: Conferir áudio no Chromium
         shell: pwsh
         run: |
+          $env:PLAYWRIGHT_JSON_OUTPUT_NAME = 'audio-report.json'
           $env:DEBUG = 'pw:api'
-          npx playwright test tests/e2e/audio.spec.ts --reporter=github *> capture.log
+          npx playwright test tests/e2e/audio.spec.ts --reporter=json *> capture.log
           $result = $LASTEXITCODE
           if ($result -ne 0) {
-            $details = Get-Content capture.log -Tail 120
-            foreach ($line in $details) {
-              if ($line -match 'pw:api|Error:|Timeout|Expected|Received|waiting for|Call log') { Write-Output "::error::$line" }
+            $report = Get-Content -Raw audio-report.json | ConvertFrom-Json
+            foreach ($suite in $report.suites) {
+              foreach ($spec in $suite.specs) {
+                foreach ($case in $spec.tests) {
+                  foreach ($outcome in $case.results) {
+                    $detail = (($outcome.errors | ForEach-Object { $_.message }) -join ' ') -replace '[\r\n]+', ' | '
+                    Write-Output "::error::$detail"
+                  }
+                }
+              }
             }
+            $calls = (Get-Content capture.log | Select-String 'pw:api' | Select-Object -Last 14) -join ' | '
+            Write-Output "::error::$calls"
           }
           exit $result
