@@ -117,7 +117,10 @@ jobs:
           Depois de instalar, abra **Configurações → Chamadas** para localizar a pasta da extensão e fazer o pareamento. Para transcrever uma chamada do Google Meet ou do Click Life no Chrome, escolha **Transcrever áudio**.
 
           O instalador está sem assinatura digital. A instalação e os arquivos distribuídos foram verificados no runner Windows. A captura em uma reunião real ainda precisa de validação.
-          A IA na nuvem usa a página do Recall e depende dos serviços Firebase publicados pelo administrador do projeto.
+
+          O login e a IA pela internet dependem da publicação do Firebase. Confira o estado da implementação antes de distribuir. As etapas de configuração do Firebase cabem ao administrador do projeto.
+
+          [Estado da publicação](https://github.com/pedrowenz-a17y/Recall/blob/main/IMPLEMENTATION_STATUS.md)
 
           NOTES
           printf 'SHA-256 do instalador: `%s`\n' "$(sha256sum Recall-AI-Setup-Windows-x64.exe | cut -d' ' -f1)" >> notes.md
