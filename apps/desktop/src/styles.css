@@ -424,7 +424,7 @@ input::placeholder,textarea::placeholder { color:var(--muted); opacity:1; }
 }
 @media (prefers-reduced-motion:no-preference) {
   .launch-intro { display:grid; position:fixed; inset:0; z-index:10; place-items:center; pointer-events:none; user-select:none;
-    background:#0b0b0d; color:#fff; animation:recall-arrive 2.1s both; }
+    background:#0b0b0d; color:#fff; animation:recall-arrive 3.6s both; }
   .launch-signature { display:flex; align-items:center; gap:17px; }
   .launch-signature b { font-size:clamp(38px,6vw,64px); line-height:1; font-weight:640; letter-spacing:-.075em;
     animation:signature-in .58s cubic-bezier(.2,.7,.2,1) both; }
@@ -457,9 +457,17 @@ input::placeholder,textarea::placeholder { color:var(--muted); opacity:1; }
 .motion-settings label {display:flex; align-items:center; gap:8px; flex-wrap:wrap}
 .motion-settings input[type=checkbox] {width:auto; accent-color:var(--ink)}
 .demo-motion {padding:10px; overflow:auto}
-.home-orb {position:fixed; left:0; top:0; width:13px; height:13px; border-radius:50%; background:var(--ink); box-shadow:0 0 0 1px var(--bg); pointer-events:none; z-index:2}
-[data-motion=medium] .launch-intro {animation-duration:1.45s}
+[data-motion=medium] .launch-intro {animation-duration:2s}
 [data-motion=medium] .sound-print img {animation:none}
 [data-transitions=false] :is(.quick-card,.quick-arrow,.dialog,.sound-print img,.button,.work-panel > *) {animation:none!important; transition:none!important; transform:none!important}
 [data-motion=reduced] *,[data-motion=reduced] *::before,[data-motion=reduced] *::after {animation:none!important; transition:none!important}
-@media (prefers-reduced-motion:reduce),(hover:none) { .home-orb {display:none} }
+
+.account-screen { min-height:100dvh; display:grid; grid-template-rows:auto 1fr; }
+.account-header { display:flex; align-items:center; justify-content:space-between; padding:20px clamp(16px,4vw,54px); }
+.account-header > div { display:flex; gap:9px; align-items:center; }
+.account-card { place-self:center; width:min(100% - 36px, 390px); padding:0 8px 8vh; }
+.account-heading { margin-bottom:26px; }
+.account-heading h1 { font-size:clamp(32px,6vw,50px); line-height:1.08; letter-spacing:-.055em; }
+.account-heading p { margin-top:10px; color:var(--muted); }
+.account-actions { display:flex; flex-wrap:wrap; gap:15px 20px; margin-top:21px; }
+.account-loading { padding:24px; color:var(--muted); }

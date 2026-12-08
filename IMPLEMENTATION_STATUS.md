@@ -4,6 +4,12 @@
 
 O Recall AI tem um fluxo utilizável de criação, importação, edição, consulta e reabertura de conversas. A interface em português usa React, TypeScript, Vite e React Flow. O núcleo Rust atende tanto a interface de desenvolvimento quanto a aplicação Tauri 2. O armazenamento usa SQLCipher com sete migrações.
 
+## Conta local e abertura · 0.5.4
+
+O desktop abre na tela de entrada. O cadastro guarda o e-mail no banco SQLCipher e usa a senha do cofre para acessar as conversas. A conta funciona neste dispositivo. Cofres antigos aceitam a senha anterior e podem vincular um e-mail ao entrar com a senha correta. Sair da conta fecha a sessão do cofre e volta para a tela de entrada.
+
+A abertura completa dura 3,6 segundos. O modo médio dura 2 segundos. O cursor padrão volta ao painel nos dois temas. O login com Google e Apple depende de um serviço de identidade com aplicativos e redirecionamentos registrados.
+
 ## Preferências de movimento · 0.5.3
 
 A abertura completa dura 2,1 segundos e usa um toque de duas notas sintetizadas localmente. No Windows o som usa a API de reprodução do sistema. Na demonstração web a reprodução automática depende do navegador. Os quatro modos ficam em Configurações → Geral. As escolhas são guardadas no dispositivo. O modo médio encurta a abertura e dispensa a esfera. A opção de movimento reduzido do sistema tem prioridade.

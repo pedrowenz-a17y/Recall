@@ -1,4 +1,4 @@
-import { useMotion, HomeOrb, MotionControls } from '../../desktop/src/motion'
+import { useMotion, MotionControls } from '../../desktop/src/motion'
 import { LaunchIntro } from '../../desktop/src/launch-intro'
 import { SoundPrint } from '../../desktop/src/sound-print'
 import '@fontsource/dm-serif-text/latin-400.css'
@@ -86,7 +86,6 @@ function App() {
         <span className="status-chip"><span />Demonstração</span>
       </header>
       {selected ? <ConversationView key={selected.id} conversation={selected} onBack={goHome} /> : <div className="home">
-        {motion.orb && <HomeOrb />}
             <section className="hero">
           <div className="hero-content">
             <h1>O que você deseja<em>recuperar hoje?</em></h1>

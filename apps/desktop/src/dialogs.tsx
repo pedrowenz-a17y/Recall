@@ -14,36 +14,65 @@ type OllamaCheck =
   | { state: 'ready'; models: string[] }
   | { state: 'failed'; message: string }
 
-export function VaultDialog({ status, onClose, onOpened, onRestore }: { status?: Status; onClose: () => void; onOpened: (status: Status) => void; onRestore: () => void }) {
+export function AccountScreen({ status, onOpened, onRestore, onDemo, onSettings }: {
+  status: Status; onOpened: (status: Status) => void; onRestore: () => void
+  onDemo: () => Promise<void>; onSettings: () => void
+}) {
+  const [mode, setMode] = useState<'login' | 'register' | 'legacy'>('login')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const create = !status?.exists
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    if (create && password !== confirmation) { setError('As senhas precisam coincidir.'); return }
-    setBusy(true); setError('')
+  const create = mode === 'register'
+  function changeMode(next: typeof mode) {
+    setMode(next)
+    setPassword('')
+    setConfirmation('')
+    setError('')
+  }
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    if (create && password !== confirmation) {
+      setError('As senhas precisam coincidir.')
+      return
+    }
+    setBusy(true)
+    setError('')
     try {
-      const opened = await call<Status>('open', { password, create })
-      setPassword(''); setConfirmation('')
-      onOpened(opened)
+      onOpened(await call<Status>('open', { password, create, email: mode === 'legacy' ? null : email.trim() }))
     } catch (error) { setError(errorText(error)) }
     finally { setBusy(false) }
   }
-  return <Modal title={create ? 'Configurar cofre local' : 'Desbloquear cofre'} subtitle="Proteja suas conversas com uma senha exclusiva." onClose={() => { if (!busy) onClose() }}>
-    <form className="dialog-body stack" onSubmit={submit}>
-      <div className="callout"><ShieldCheck size={19} /><p>O SQLCipher criptografa o banco neste dispositivo. Guarde a senha com segurança. Ela é necessária para recuperar o acesso.</p></div>
-      <label>Senha<input required autoFocus type="password" autoComplete={create ? 'new-password' : 'current-password'}
-        value={password} onChange={event => setPassword(event.target.value)} minLength={create ? 12 : 1} maxLength={128} placeholder={create ? 'Pelo menos 12 caracteres' : 'Senha do cofre'} /></label>
-      {create && <label>Confirme a senha<input required type="password" autoComplete="new-password" value={confirmation}
-        onChange={event => setConfirmation(event.target.value)} maxLength={128} /></label>}
-      {error && <p className="form-error" role="alert">{error}</p>}
-      {create && <button type="button" className="text-button" disabled={busy} onClick={onRestore}>Restaurar backup existente</button>}
-      <div className="dialog-actions"><button type="button" className="button secondary" onClick={onClose} disabled={busy}>Cancelar</button>
-        <button className="button primary" disabled={busy}><KeyRound size={16} /> {busy ? 'Abrindo…' : create ? 'Criar cofre' : 'Desbloquear'}</button></div>
-    </form>
-  </Modal>
+  return <main className="account-screen">
+    <header className="account-header"><div><Mark size={28} /><strong>Recall AI</strong></div>
+      <button type="button" className="button secondary small" disabled={busy} onClick={onSettings}>Configurações</button></header>
+    <section className="account-card" aria-labelledby="account-title">
+      <div className="account-heading"><h1 id="account-title">{create ? 'Crie sua conta' : mode === 'legacy' ? 'Abra seu cofre antigo' : 'Entre no Recall'}</h1>
+        <p>{create ? 'Seu e-mail e sua senha dão acesso ao cofre neste dispositivo.' : mode === 'legacy' ? 'Use a senha que você já usava no Recall.' : 'Entre com seu e-mail e a senha do cofre local.'}</p></div>
+      <form className="stack" onSubmit={submit}>
+        {mode !== 'legacy' && <label>E-mail<input type="email" autoComplete="username" required maxLength={254}
+          placeholder="voce@exemplo.com" value={email} disabled={busy} onChange={event => setEmail(event.target.value)} /></label>}
+        <label>Senha<input type="password" required autoComplete={create ? 'new-password' : 'current-password'}
+          value={password} disabled={busy} onChange={event => setPassword(event.target.value)} minLength={create ? 12 : 1} maxLength={128}
+          placeholder={create ? 'Pelo menos 12 caracteres' : 'Senha do cofre'} /></label>
+        {create && <label>Confirme a senha<input type="password" required autoComplete="new-password" value={confirmation}
+          disabled={busy} maxLength={128} onChange={event => setConfirmation(event.target.value)} /></label>}
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button className="button primary" disabled={busy}><KeyRound size={16} />{busy ? 'Aguarde…' : create ? 'Criar conta' : 'Entrar'}</button>
+      </form>
+      <div className="account-actions">
+        {mode !== 'login' && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('login')}>Voltar para entrar</button>}
+        {mode === 'login' && !status.exists && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('register')}>Criar conta</button>}
+        {mode === 'login' && status.exists && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('legacy')}>Usar senha de um cofre antigo</button>}
+        {!status.exists && <button type="button" className="text-button" disabled={busy} onClick={onRestore}>Restaurar backup existente</button>}
+        <button type="button" className="text-button" disabled={busy} onClick={async () => {
+          setBusy(true)
+          try { await onDemo() } finally { setBusy(false) }
+        }}>Explorar demonstração</button>
+      </div>
+    </section>
+  </main>
 }
 
 export function CreateDialog({ initial, initialPatient, onClose, onCreate }: {

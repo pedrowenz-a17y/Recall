@@ -16,6 +16,24 @@ pub fn validate(text: &str, min: usize, max: usize, field: &str) -> Result<()> {
     Ok(())
 }
 
+pub fn normalize_account_email(email: &str) -> Result<String> {
+    let email = email.trim();
+    let valid = email.split_once('@').is_some_and(|(name, domain)| {
+        !name.is_empty()
+            && domain
+                .split_once('.')
+                .is_some_and(|(left, right)| !left.is_empty() && !right.is_empty())
+    });
+    if !valid
+        || email.len() > 254
+        || email.matches('@').count() != 1
+        || email.chars().any(|c| c.is_whitespace() || c.is_control())
+    {
+        return Err(Error::user("Informe um e-mail válido."));
+    }
+    Ok(email.to_lowercase())
+}
+
 pub fn connect(path: &Path, password: &str, create: bool) -> Result<Connection> {
     validate(password, if create { 12 } else { 1 }, 512, "Senha")?;
     if create == path.exists() {

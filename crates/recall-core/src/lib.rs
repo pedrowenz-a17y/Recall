@@ -165,14 +165,35 @@ impl App {
                 unlocked: session.db.is_some(),
                 demo: session.demo,
             }),
-            Command::Open { password, create } => {
+            Command::Open {
+                password,
+                create,
+                email,
+            } => {
                 if session.db.is_some() {
                     return Err(Error::user(
                         "Bloqueie a sessão atual antes de abrir o cofre.",
                     ));
                 }
                 let password = Zeroizing::new(password);
+                let email = email
+                    .as_deref()
+                    .map(store::normalize_account_email)
+                    .transpose()?;
                 let db = store::connect(&self.path, &password, create)?;
+                let registered = store::setting(&db, "account_email")?;
+                match email {
+                    Some(email) if registered.is_empty() => {
+                        store::set_setting(&db, "account_email", &email)?
+                    }
+                    Some(email) if email == registered => {}
+                    None if registered.is_empty() => {}
+                    _ => {
+                        return Err(Error::user(
+                            "Confira o e-mail cadastrado neste dispositivo.",
+                        ));
+                    }
+                }
                 db.execute(
                     "UPDATE captures SET state='gap' WHERE state IN ('active','paused')",
                     [],

@@ -1,4 +1,4 @@
-import { useMotion, HomeOrb } from './motion'
+import { useMotion } from './motion'
 import { LaunchIntro } from './launch-intro'
 import { SoundPrint } from './sound-print'
 import {
@@ -11,13 +11,13 @@ import { call, errorText, openAudioPanel } from './api'
 import { Clients } from './clients'
 import { PatientHistory } from './session'
 import { ComparisonDialog } from './comparison'
-import { BackupDialog, ConversationDialog, CreateDialog, SettingsDialog, VaultDialog, type Theme } from './dialogs'
+import { BackupDialog, ConversationDialog, CreateDialog, SettingsDialog, AccountScreen, type Theme } from './dialogs'
 import { dateLabel, Mark, Modal, originName } from './ui'
 import { ConversationWorkspace } from './workspace'
 import { SkillLibrary } from './skills'
 import type { Conversation, Settings, Skill, Status, Tab } from './types'
 
-type Dialog = 'vault' | 'manual' | 'import' | 'settings' | 'models' | 'meet' | 'edit' | 'delete' | 'help' | 'backup' | 'restore' | 'skills' | 'compare' | 'patients' | 'clients'
+type Dialog = 'manual' | 'import' | 'settings' | 'models' | 'meet' | 'edit' | 'delete' | 'help' | 'backup' | 'restore' | 'skills' | 'compare' | 'patients' | 'clients'
 type Pending = 'manual' | 'import' | 'meet'
 const initialStatus: Status = { exists: false, unlocked: false, demo: false }
 
@@ -32,7 +32,6 @@ export function App() {
   const [status, setStatus] = useState<Status>(initialStatus)
   const [initialized, setInitialized] = useState(false)
   const [dialog, setDialog] = useState<Dialog>()
-  const [pending, setPending] = useState<Pending>()
   const [id, setId] = useState<string>()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('active')
@@ -94,21 +93,20 @@ export function App() {
     setClientCode('')
     setError('')
     if (!initialized) { void boot(); return }
-    if (!status.unlocked) { setPending(next); setDialog('vault') }
-    else setDialog(next)
+    if (status.unlocked) setDialog(next)
   }
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return
-      if (document.querySelector('dialog[open]')) return
+      if (document.querySelector('dialog[open]') || !status.unlocked) return
       event.preventDefault()
       setSidebar(true)
       requestAnimationFrame(() => searchRef.current?.focus())
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [])
+  }, [status.unlocked])
 
   const openConversation = (conversationId: string) => {
     setSegmentLink(undefined)
@@ -119,15 +117,15 @@ export function App() {
     if (window.innerWidth <= 760) setSidebar(false)
   }
   function home() { setId(undefined); setQuery(''); setFilter('active'); setError('') }
-  function opened(next: Status) { setStatus(next); setDialog(pending); setPending(undefined); reload() }
+  function opened(next: Status) { setStatus(next); setDialog(undefined); reload() }
   async function demo() {
     setLoading(true); setError('')
-    try { setStatus(await call<Status>('demo')); setDialog(undefined); setPending(undefined); reload() }
+    try { setStatus(await call<Status>('demo')); setDialog(undefined); reload() }
     catch (error) { setError(errorText(error)) }
     finally { setLoading(false) }
   }
   async function lock() {
-    try { const data = await call<Status>('lock'); home(); setStatus(data); setDialog(undefined); setPending(undefined) }
+    try { const data = await call<Status>('lock'); home(); setStatus(data); setDialog(undefined) }
     catch (error) { setError(errorText(error)) }
   }
 
@@ -149,8 +147,13 @@ export function App() {
   const list = pinned.length ? visible.filter(c => !c.pinned) : visible
   const recent = conversations.filter(c => !c.archived).sort((a, b) => b.updated_at - a.updated_at).slice(0, 5)
 
-  return <div data-motion={motion.mode} data-transitions={motion.panels} className={`app-shell ${sidebar ? 'sidebar-open' : ''}`}>
+  return <div data-motion={motion.mode} data-transitions={motion.panels} className={`app-shell ${sidebar && status.unlocked ? 'sidebar-open' : ''}`}>
     <LaunchIntro />
+    {!status.unlocked ? <div className="main">
+      {error && <div className="global-error" role="alert">{error}<button className="button secondary small" onClick={() => void boot()}>Tentar novamente</button></div>}
+      {initialized ? <AccountScreen key={String(status.exists)} status={status} onOpened={opened} onRestore={() => setDialog('restore')}
+        onDemo={demo} onSettings={() => setDialog('settings')} /> : <p className="account-loading" role="status">Carregando Recall…</p>}
+    </div> : <>
     <aside className="sidebar" aria-label="Navegação principal" inert={!sidebar}>
       <div className="sidebar-top">
         <button className="brand-button" aria-label="Recall AI, início" onClick={home}><Mark /><span>Recall<span className="word-ai"> AI</span></span></button>
@@ -159,7 +162,7 @@ export function App() {
       <div className="sidebar-controls">
         <button className="button primary new-button" onClick={() => start('manual')}><Plus size={19} /> Nova conversa</button>
         <form className="find" role="search" onSubmit={event => {
-          event.preventDefault(); if (!status.unlocked) { setPending(undefined); setDialog('vault') }
+          event.preventDefault()
         }}>
           <Search size={16} />
           <input ref={searchRef} type="search" aria-label="Buscar conversas" placeholder="Buscar conversas" value={query} onChange={e => setQuery(e.target.value)} />
@@ -188,13 +191,13 @@ export function App() {
         </>}
       </div>
       <div className="sidebar-end">
-        <button className="nav-item" onClick={() => { if (status.unlocked) setDialog('skills'); else { setPending(undefined); setDialog('vault') } }}><Sparkles size={17} /><span>Biblioteca de Skills</span></button>
+        <button className="nav-item" onClick={() => setDialog('skills')}><Sparkles size={17} /><span>Biblioteca de Skills</span></button>
         <button className="nav-item" onClick={() => setDialog('models')}><Sparkles size={17} /><span>Modelos de IA</span></button>
         <button className="nav-item" onClick={() => setDialog('settings')}><Settings2 size={17} /><span>Configurações</span></button>
         <button className="nav-item" onClick={() => setDialog('help')}><CircleHelp size={17} /><span>Central de ajuda</span></button>
-        <button className="storage-tile" onClick={() => { if (status.unlocked) void lock(); else { setPending(undefined); setDialog('vault') } }}>
+        <button className="storage-tile" onClick={() => void lock()}>
           <div className="storage-icon"><ShieldCheck size={18} /></div>
-          <div><strong>{status.demo ? 'Demonstração' : 'Cofre local'}</strong><small>{status.demo ? 'Sair da demonstração' : status.unlocked ? 'Desbloqueado · Bloquear' : 'Fechado · Abrir cofre'}</small></div>
+          <div><strong>{status.demo ? 'Demonstração' : 'Conta local'}</strong><small>{status.demo ? 'Sair da demonstração' : 'Sair da conta'}</small></div>
           <LockKeyhole size={14} className="storage-lock" />
         </button>
       </div>
@@ -219,7 +222,6 @@ export function App() {
             <div className="recent-list">{results.map(c => <ConversationRow key={c.id} conversation={c} onOpen={() => openConversation(c.id)} />)}</div>
             {!results.length && <p className="muted">{searching ? 'Buscando nas conversas…' : 'Nenhuma conversa encontrada.'}</p>}
           </> : <>
-            {motion.orb && !dialog && !query.trim() && <HomeOrb />}
             <section className="hero">
               <div className="hero-content">
                 <h1>Suas conversas,<em>em palavras.</em></h1>
@@ -261,13 +263,13 @@ export function App() {
           </>}
         </div>}
     </main>
-    {dialog === 'vault' && <VaultDialog status={status} onClose={() => { setDialog(undefined); setPending(undefined) }} onOpened={opened} onRestore={() => setDialog('restore')} />}
+    </>}
     {(dialog === 'manual' || dialog === 'import') && <CreateDialog initial={dialog} initialPatient={clientCode} onClose={() => setDialog(undefined)}
       onCreate={created => { setDialog(undefined); openConversation(created); reload(); setNotice('Conversa criada.') }} />}
     {(dialog === 'settings' || dialog === 'models' || dialog === 'meet') && <SettingsDialog
       tab={dialog === 'settings' ? 'general' : dialog} theme={theme} setTheme={setTheme} status={status} onChanged={reload} onBackup={() => setDialog('backup')} onClose={() => setDialog(undefined)} />}
     {(dialog === 'backup' || dialog === 'restore') && <BackupDialog restore={dialog === 'restore'} onClose={() => setDialog(undefined)}
-      onRestored={data => { setStatus(data); setDialog('vault'); setNotice('Backup restaurado. Desbloqueie o cofre para continuar.') }}
+      onRestored={data => { setStatus(data); setDialog(undefined); setNotice('Backup restaurado. Entre para continuar.') }}
       onExported={() => { setDialog(undefined); setNotice('Backup criptografado gerado.') }} />}
     {dialog === 'clients' && <Clients onClose={() => setDialog(undefined)} onSession={code => { setClientCode(code); setDialog('manual') }} onHistory={code => { setClientCode(code); setDialog('patients') }}/>}
     {dialog === 'patients' && <PatientHistory initialCode={clientCode} onClose={() => setDialog(undefined)} onOpen={session => { setDialog(undefined); openConversation(session); setSkillLink({ tab: 'closing', skill: '' }) }}/>}

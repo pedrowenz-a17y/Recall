@@ -90,6 +90,7 @@ pub enum Command {
     Open {
         password: String,
         create: bool,
+        email: Option<String>,
     },
     Demo,
     Backup {
