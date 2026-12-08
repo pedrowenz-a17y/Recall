@@ -213,7 +213,7 @@ export function App() {
         <button className="status-chip" onClick={() => start('meet')}><Video size={15}/>{settings?.paired && status.unlocked ? 'Extensão conectada' : 'Conectar extensão'}</button>
       </header>
       {error && <div className="global-error" role="alert">{error}<button className="button secondary small" onClick={() => initialized ? setError('') : void boot()}>{initialized ? 'Dispensar' : 'Tentar novamente'}</button></div>}
-      {status.unlocked && id ? <ConversationWorkspace key={id} id={id}
+      {status.unlocked && id ? <ConversationWorkspace key={id} id={id} guest={status.guest}
         onBack={home} onOpen={openConversation} segmentLink={segmentLink} skillLink={skillLink} skills={skills} revision={refresh} onChanged={reload} onSettings={() => setDialog('models')} model={settings?.model ?? ''}
         onEdit={() => setDialog('edit')} onDelete={() => setDialog('delete')} onNotice={setNotice} />
         : <div className="home">

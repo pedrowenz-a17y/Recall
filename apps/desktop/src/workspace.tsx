@@ -18,7 +18,7 @@ const tabs = [
 const summaryLabels: Record<string, string> = { breve: 'Resumido', detalhado: 'Detalhado', decisoes: 'Decisões e tarefas' }
 const captureLabels = { active: 'Capturando', paused: 'Captura pausada', finished: 'Captura finalizada', gap: 'Captura com lacunas' }
 type Props = {
-  id: string; model: string; skills: Skill[]; segmentLink?: string; skillLink?: { tab: Tab; skill: string }; revision: number; onSettings: () => void; onBack: () => void
+  id: string; guest?: boolean; model: string; skills: Skill[]; segmentLink?: string; skillLink?: { tab: Tab; skill: string }; revision: number; onSettings: () => void; onBack: () => void
   onOpen: (id: string) => void; onChanged: () => void; onEdit: () => void; onDelete: () => void; onNotice: (text: string) => void
 }
 
@@ -137,7 +137,7 @@ export function ConversationWorkspace(props: Props) {
           <div className="conversation-meta"><span>{dateLabel(conversation.created_at)}</span><i /><span>{originName[conversation.origin]}</span><i />
             <span>{record.segments.length} {record.segments.length === 1 ? 'trecho' : 'trechos'}</span>{participants.length > 0 && <><i /><span>{participants.length} {participants.length === 1 ? 'participante' : 'participantes'}</span></>}
             {conversation.patient && <button className="patient-chip" onClick={() => setTab('closing')} title="Abrir encerramento e histórico">{conversation.patient}{record.pending_followups > 0 && (' · ' + record.pending_followups + (record.pending_followups === 1 ? ' pendência' : ' pendências'))}</button>}
-            {conversation.demo && <span className="quiet-pill">Dados fictícios</span>}
+            {conversation.demo && <span className="quiet-pill">{props.guest ? "Sessão temporária" : "Dados fictícios"}</span>}
             {record.capture_state && <span className="quiet-pill">{captureLabels[record.capture_state]}</span>}
           </div>
         </div>
