@@ -97,7 +97,8 @@ test('cria o cofre, revisa, pesquisa e reabre conversa com a senha correta', asy
 test('modo fictício separado, navegação móvel e tema escuro', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explorar demonstração' }).click()
+  expect((await page.request.post('/api/call', { data: { op: 'demo' } })).ok()).toBeTruthy()
+  await page.reload()
   await expect(page.getByRole('main').getByText('Dados fictícios', { exact: true })).toBeVisible()
   await page.getByRole('main').getByRole('button', { name: new RegExp(demoTitle) }).click()
   await page.getByRole('tab', { name: 'Transcrição' }).click()
@@ -114,7 +115,8 @@ test('modo fictício separado, navegação móvel e tema escuro', async ({ page 
 
 test('a biblioteca importa instruções declarativas e permite selecioná-las', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explorar demonstração' }).click()
+  expect((await page.request.post('/api/call', { data: { op: 'demo' } })).ok()).toBeTruthy()
+  await page.reload()
   await page.getByRole('main').getByRole('button', { name: new RegExp(demoTitle) }).click()
   await page.getByRole('button', { name: 'Biblioteca de Skills' }).click()
   await page.getByLabel('Importar SKILL.md').setInputFiles({
@@ -142,7 +144,8 @@ test('orienta a recuperação do Ollama e salva modelos após a conexão', async
   })
   await page.setViewportSize({ width: 390, height: 640 })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explorar demonstração' }).click()
+  expect((await page.request.post('/api/call', { data: { op: 'demo' } })).ok()).toBeTruthy()
+  await page.reload()
   await expect(page.getByRole('main').getByText('Dados fictícios', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Configurar IA local' }).click()
   const dialog = page.getByRole('dialog')
@@ -175,7 +178,8 @@ test('orienta a recuperação do Ollama e salva modelos após a conexão', async
 
 test('encerramento reúne revisão, histórico e pendências do mesmo paciente', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explorar demonstração' }).click()
+  expect((await page.request.post('/api/call', { data: { op: 'demo' } })).ok()).toBeTruthy()
+  await page.reload()
   const create = async (title: string, code: string) => {
     await page.getByRole('button', { name: 'Nova conversa', exact: true }).first().click()
     const dialog = page.getByRole('dialog')
@@ -226,7 +230,8 @@ test('encerramento reúne revisão, histórico e pendências do mesmo paciente',
 
 test('cadastra cliente particular antes do primeiro atendimento e inicia sessão vinculada', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', {name:'Explorar demonstração'}).click()
+  expect((await page.request.post('/api/call', { data: { op: 'demo' } })).ok()).toBeTruthy()
+  await page.reload()
   const clients = page.getByRole('button', {name:'Clientes particulares'})
   const dialog = page.getByRole('dialog')
   await clients.click()
@@ -257,7 +262,8 @@ test('cadastra cliente particular antes do primeiro atendimento e inicia sessão
 
 test('conecta o Chrome com código curto e confirma a conexão no aplicativo', async ({ page, request }) => {
   await page.goto('/')
-  await page.getByRole('button', { name:'Explorar demonstração' }).click()
+  expect((await page.request.post('/api/call', { data: { op: 'demo' } })).ok()).toBeTruthy()
+  await page.reload()
   await page.getByRole('button', { name:'Conectar extensão' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name:'Gerar código', exact:true }).click()

@@ -6,7 +6,7 @@ Na tela inicial, escolha **Criar conta** para cadastrar um e-mail e uma senha de
 
 Se você atualizou de uma versão anterior, use **Usar senha de um cofre antigo**. Para associar um e-mail a esse cofre, volte a **Entrar** e use o e-mail escolhido com a senha atual. Depois de entrar, **Sair da conta** fica no rodapé da barra lateral.
 
-**Explorar demonstração** abre uma sessão separada em memória. Ao sair, as alterações dessa sessão são descartadas.
+**Continuar como visitante** abre uma sessão temporária em memória. Ao sair, as alterações dessa sessão são descartadas.
 
 ## Conversas
 
