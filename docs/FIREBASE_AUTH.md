@@ -50,7 +50,7 @@ Em **Settings → Secrets and variables → Actions → Variables**, configure:
 | `RECALL_APPCHECK_SITE_KEY` | Chave pública do site registrada no App Check |
 | `RECALL_GEMINI_MODEL` | ID do modelo de texto do Gemini habilitado no Agent Platform |
 
-Depois do preparo do projeto, as próximas publicações podem ser iniciadas pelo GitHub. O workflow usa credenciais temporárias do Google Cloud.
+As duas variáveis da IA podem ficar vazias para publicar o login e o espaço de conversas antes de ativar o Gemini. Depois do preparo do projeto, as próximas publicações podem ser iniciadas pelo GitHub. O workflow usa credenciais temporárias do Google Cloud.
 
 ## Ativar no desktop
 
