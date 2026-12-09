@@ -20,8 +20,8 @@ const accountProviders = [
   ['google', 'Continuar com Google'],
   ['apple', 'Continuar com Apple'],
   ['email', 'Entrar com e-mail e senha'],
-  ['anonymous', 'Continuar como visitante'],
 ] as const
+const deviceProviders = [...accountProviders, ['anonymous', 'Continuar como visitante']] as const
 
 export function AccountScreen({ status, onOpened, onRestore, onSettings }: {
   status: Status; onOpened: (status: Status) => void; onRestore: () => void
@@ -83,6 +83,12 @@ export function AccountScreen({ status, onOpened, onRestore, onSettings }: {
     try { await recoverFirebasePassword() }
     catch (reason) { setError(errorText(reason)) }
   }
+  async function openOnline(method: Parameters<typeof openFirebaseWeb>[0]) {
+    setError('')
+    try { await openFirebaseWeb(method) }
+    catch (reason) { setError(errorText(reason)) }
+  }
+
   return <main className="account-screen">
     <div className="account-art" aria-hidden="true"><LoginSoundPrint /></div>
     <header className="account-header"><div><Mark size={28} /><strong>Recall</strong></div>
@@ -92,19 +98,24 @@ export function AccountScreen({ status, onOpened, onRestore, onSettings }: {
     <section className="account-card" aria-labelledby="account-title">
       <div className="account-heading">
         <h1 id="account-title">{firebase ? (create ? 'Proteja seu cofre' : 'Vincule seu cofre') : create ? 'Crie sua conta' : mode === 'legacy' ? 'Abra seu cofre antigo' : 'Entre no Recall'}</h1>
+        {webEntry && <p>O login abre o Recall no navegador.</p>}
         {!providerPicker && !webEntry && <p>{firebase ? (create ? 'Escolha uma senha para proteger o cofre deste dispositivo.' : 'Informe a senha atual do cofre para concluir a primeira entrada neste dispositivo.')
           : create ? 'Crie uma conta local para este dispositivo.'
           : mode === 'legacy' ? 'Use a senha que você já usava no Recall.'
           : 'Entre com seu e-mail e a senha da conta local.'}</p>}
       </div>
-      {webEntry ? <div className="account-providers">
-        <button className="button primary account-provider" type="button" onClick={() => {
-          setError('')
-          void openFirebaseWeb().catch(reason => setError(errorText(reason)))
-        }}><ExternalLink size={18} /> Abrir Recall na web</button>
-        <button className="text-button" type="button" onClick={() => { setError(''); setDevice(true) }}>Opções deste dispositivo</button>
+      {webEntry ? <div className="account-providers" aria-label="Métodos de entrada online">
+        {accountProviders.map(([method, label]) =>
+          <button key={method} className="button secondary account-provider" type="button" onClick={() => void openOnline(method)}>
+            <ProviderIcon provider={method}/>{label}
+          </button>)}
+        <div className="account-links">
+          <button type="button" className="text-button" onClick={() => void openOnline('register')}>Criar conta</button>
+          <button type="button" className="text-button" onClick={() => void openOnline('reset')}>Esqueci a senha</button>
+        </div>
+        <button className="text-button" type="button" onClick={() => { setError(''); setDevice(true) }}>Acessar dados deste dispositivo</button>
       </div> : providerPicker ? <div className="account-providers" aria-label="Métodos de entrada">
-        {accountProviders.map(([method, label]) => <button key={method} className="button secondary account-provider" type="button" disabled={busy}
+        {deviceProviders.map(([method, label]) => <button key={method} className="button secondary account-provider" type="button" disabled={busy}
           onClick={() => choose(method)}><ProviderIcon provider={method}/>{label}</button>)}
         <div className="account-links">
           <button type="button" className="text-button" disabled={busy} onClick={() => choose('register')}>Criar conta</button>

@@ -52,8 +52,8 @@ export async function openWithFirebase(method: FirebaseMethod, password: string 
   return invoke<Status>('firebase_open', { method, password, create })
 }
 
-export async function openFirebaseWeb(): Promise<void> {
-  await invoke('firebase_web')
+export async function openFirebaseWeb(method?: 'google' | 'apple' | 'email' | 'register' | 'reset'): Promise<void> {
+  await invoke('firebase_web', { method })
 }
 
 export async function recoverFirebasePassword(): Promise<void> {

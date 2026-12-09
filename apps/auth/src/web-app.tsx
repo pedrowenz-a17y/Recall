@@ -18,7 +18,14 @@ const providers = [
   ['anonymous', 'Continuar como visitante'],
 ] as const
 
-const titles = { methods: 'Entre no Recall', email: 'Entrar com e-mail', register: 'Criar conta', reset: 'Redefinir senha' }
+const titles = {
+  methods: 'Entre no Recall',
+  google: 'Continuar com Google',
+  apple: 'Continuar com Apple',
+  email: 'Entrar com e-mail',
+  register: 'Criar conta',
+  reset: 'Redefinir senha',
+}
 type View = keyof typeof titles
 
 export function WebApp({ app }: { app: FirebaseApp }) {
@@ -61,7 +68,10 @@ export function WebApp({ app }: { app: FirebaseApp }) {
 }
 
 function Login({ auth }: { auth: Auth }) {
-  const [view, setView] = useState<View>('methods')
+  const [view, setView] = useState<View>(() => {
+    const requested = new URLSearchParams(location.search).get('signin')
+    return requested && Object.hasOwn(titles, requested) ? requested as View : 'methods'
+  })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -94,7 +104,7 @@ function Login({ auth }: { auth: Auth }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (view === 'methods') return
+    if (view === 'methods' || view === 'google' || view === 'apple') return
     const fields = new FormData(event.currentTarget)
     const password = String(fields.get('password') ?? '')
     if (view === 'register' && password !== fields.get('confirmation')) {
@@ -118,16 +128,19 @@ function Login({ auth }: { auth: Auth }) {
         <button className="text-button" disabled={busy} onClick={() => show('reset')}>Esqueci a senha</button>
       </div>
     </> : <>
-      {view === 'reset' && <p>Informe o e-mail da sua conta para receber o link de recuperação.</p>}
-      <form key={view} onSubmit={submit}>
-        <label>E-mail<input name="email" type="email" autoComplete="username" required maxLength={254} disabled={busy} /></label>
-        {view !== 'reset' && <label>Senha<input name="password" type="password" required
-          autoComplete={view === 'register' ? 'new-password' : 'current-password'}
-          minLength={view === 'register' ? 6 : undefined} maxLength={128} disabled={busy} /></label>}
-        {view === 'register' && <label>Confirme a senha<input name="confirmation" type="password"
-          autoComplete="new-password" required maxLength={128} disabled={busy} /></label>}
-        <button disabled={busy}>{view === 'reset' ? 'Enviar link' : view === 'register' ? 'Criar conta' : 'Entrar'}</button>
-      </form>
+      {view === 'google' || view === 'apple' ? <button className="secondary provider" type="button" disabled={busy}
+        onClick={() => void run(view)}><ProviderIcon provider={view} /> {titles[view]}</button> : <>
+        {view === 'reset' && <p>Informe o e-mail da sua conta para receber o link de recuperação.</p>}
+        <form key={view} onSubmit={submit}>
+          <label>E-mail<input name="email" type="email" autoComplete="username" required maxLength={254} disabled={busy} /></label>
+          {view !== 'reset' && <label>Senha<input name="password" type="password" required
+            autoComplete={view === 'register' ? 'new-password' : 'current-password'}
+            minLength={view === 'register' ? 6 : undefined} maxLength={128} disabled={busy} /></label>}
+          {view === 'register' && <label>Confirme a senha<input name="confirmation" type="password"
+            autoComplete="new-password" required maxLength={128} disabled={busy} /></label>}
+          <button disabled={busy}>{view === 'reset' ? 'Enviar link' : view === 'register' ? 'Criar conta' : 'Entrar'}</button>
+        </form>
+      </>}
       <button className="text-button back" type="button" disabled={busy} onClick={() => show('methods')}>
         <ChevronLeft size={16} /> Voltar para entrar
       </button>

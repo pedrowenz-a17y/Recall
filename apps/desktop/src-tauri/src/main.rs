@@ -36,8 +36,7 @@ fn firebase_enabled(
     if enabled && needs_password {
         needs_password = device_vault::DeviceVault(config.1.clone())
             .load()
-            .map_err(|e| e.to_string())?
-            .is_none();
+            .map_or(true, |key| key.is_none());
     }
     #[cfg(not(windows))]
     {
@@ -114,14 +113,27 @@ fn firebase_recover(config: State<'_, FirebaseConfiguration>) -> Result<(), Stri
 }
 
 #[tauri::command]
-fn firebase_web(config: State<'_, FirebaseConfiguration>) -> Result<(), String> {
+fn firebase_web(
+    config: State<'_, FirebaseConfiguration>,
+    method: Option<String>,
+) -> Result<(), String> {
     let firebase = config
         .0
         .as_ref()
         .map_err(Clone::clone)?
         .as_ref()
         .ok_or("O Firebase ainda não foi configurado neste Recall.")?;
-    open_system_browser(&firebase.site_url()).map_err(|e| e.to_string())
+    let mut url = firebase.site_url();
+    if let Some(method) = method.as_deref() {
+        match method {
+            "google" | "apple" | "email" | "register" | "reset" => {
+                url.push_str("?signin=");
+                url.push_str(method);
+            }
+            _ => return Err("Método de entrada inválido.".into()),
+        }
+    }
+    open_system_browser(&url).map_err(|e| e.to_string())
 }
 
 fn open_system_browser(url: &str) -> recall_core::Result<()> {

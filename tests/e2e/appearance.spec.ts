@@ -60,7 +60,7 @@ test('o painel usa o cursor normal e as preferências persistem', async ({ page 
   await expect(page.getByRole('heading', { name: 'Entre no Recall' })).toBeVisible()
 })
 
-test('a entrada Firebase pede a senha do cofre apenas durante a vinculação', async ({ page }) => {
+test('a entrada online abre cada provedor sem pedir a senha do cofre', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.addInitScript(() => {
     const fixture = {
@@ -83,10 +83,16 @@ test('a entrada Firebase pede a senha do cofre apenas durante a vinculação', a
   })
   await page.goto('/')
   await expect(page.getByLabel('Senha atual do cofre')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Abrir Recall na web' }).click()
-  await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('last-command') ?? '{}').command))
-    .toBe('firebase_web')
-  await page.getByRole('button', { name: 'Opções deste dispositivo' }).click()
+  for (const [label, method] of [
+    ['Continuar com Google', 'google'], ['Continuar com Apple', 'apple'],
+    ['Entrar com e-mail e senha', 'email'], ['Criar conta', 'register'], ['Esqueci a senha', 'reset'],
+  ]) {
+    await page.getByRole('button', { name: label, exact: true }).click()
+    await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('last-command') ?? '{}')))
+      .toEqual({ command: 'firebase_web', args: { method } })
+    await expect(page.locator('input[type=password]')).toHaveCount(0)
+  }
+  await page.getByRole('button', { name: 'Acessar dados deste dispositivo' }).click()
   const google = page.getByRole('button', { name: 'Continuar com Google' })
   await expect(google).toBeVisible()
   await expect(page.getByRole('button', { name: 'Continuar com Apple' })).toBeVisible()
@@ -103,7 +109,7 @@ test('a entrada Firebase pede a senha do cofre apenas durante a vinculação', a
     .toEqual({ method: 'google', password: null, create: false })
   await page.evaluate(() => sessionStorage.setItem('needs-link', 'yes'))
   await page.reload()
-  await page.getByRole('button', { name: 'Opções deste dispositivo' }).click()
+  await page.getByRole('button', { name: 'Acessar dados deste dispositivo' }).click()
   await google.click()
   await expect(page.getByLabel('Senha atual do cofre')).toBeVisible()
 })
