@@ -10,6 +10,8 @@ Os botões Google, Apple e e-mail abrem a tela correspondente do Recall no naveg
 
 O teste de interface verificou as chamadas do instalador para cada método e confirmou que o fluxo online não abre o formulário do cofre. A entrada fim a fim com contas reais aguarda a publicação e a habilitação dos provedores no Firebase. [Configuração do Firebase](docs/FIREBASE_AUTH.md)
 
+O instalador 0.5.8 passou pela instalação e pelo teste de transcrição no Windows. A publicação do login parou na verificação da identidade de publicação do Firebase. [Instalador](https://github.com/pedrowenz-a17y/Recall/releases/tag/v0.5.8) · [Teste no Windows](https://github.com/pedrowenz-a17y/Recall/actions/runs/48211873379) · [Publicação do login](https://github.com/pedrowenz-a17y/Recall/actions/runs/48211848936)
+
 ## IA na nuvem e instalador único · 0.5.7
 
 O painel web pode resumir a transcrição aberta e responder a perguntas pelo Firebase AI Logic. O pedido requer uma conta verificada na interface e envia o texto ao provedor quando o usuário aciona um dos botões. O App Check usa tokens de uso limitado na integração. O desktop abre o Recall web a partir das abas Assistente e Resumo. A extensão e o Whisper são instalados pelo mesmo arquivo NSIS.

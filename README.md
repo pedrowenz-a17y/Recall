@@ -12,7 +12,7 @@ O projeto usa Firebase Hosting, Authentication e Cloud Firestore. Resumos e perg
 
 ## Download para Windows
 
-O instalador 0.5.7 para Windows x64 inclui o Recall, o Whisper e a extensão Chrome em um único arquivo. O login e a IA pela internet dependem da publicação do projeto no Firebase. [Baixar no GitHub](https://github.com/pedrowenz-a17y/Recall/releases/tag/v0.5.7)
+O instalador 0.5.8 para Windows x64 inclui o Recall, o Whisper e a extensão Chrome em um único arquivo. O login e a IA pela internet dependem da publicação do projeto no Firebase. [Baixar no GitHub](https://github.com/pedrowenz-a17y/Recall/releases/tag/v0.5.8)
 
 Para usar Google, Apple ou e-mail pelo Firebase, configure um projeto e publique a página de entrada do Recall. [Configurar Firebase Authentication](docs/FIREBASE_AUTH.md)
 
