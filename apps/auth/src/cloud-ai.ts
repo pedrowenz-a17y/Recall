@@ -16,11 +16,7 @@ function modelFor(app: FirebaseApp) {
 
   if (!siteKey || !modelName) throw new Error('A IA na nuvem ainda não foi configurada.')
   const configuration = { siteKey, modelName }
-  const initializing = Promise.all([import('firebase/app-check'), import('firebase/ai')]).then(([check, ai]) => {
-    check.initializeAppCheck(app, {
-      provider: new check.ReCaptchaEnterpriseProvider(configuration.siteKey),
-      isTokenAutoRefreshEnabled: true,
-    })
+  const initializing = import('firebase/ai').then(ai => {
     return ai.getGenerativeModel(ai.getAI(app, {
       backend: new ai.AgentPlatformBackend('global'),
       useLimitedUseAppCheckTokens: true,

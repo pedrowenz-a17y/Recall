@@ -25,9 +25,8 @@ jobs:
             echo '::error::Configure a identidade de publicação do Firebase nas variáveis do repositório.'
             exit 1
           fi
-          if [[ -n "$VITE_RECALL_APPCHECK_SITE_KEY" && -z "$VITE_RECALL_GEMINI_MODEL" ]] ||
-             [[ -z "$VITE_RECALL_APPCHECK_SITE_KEY" && -n "$VITE_RECALL_GEMINI_MODEL" ]]; then
-            echo '::error::Preencha as duas variáveis da IA ou deixe ambas vazias para publicar somente a entrada e as conversas.'
+          if [[ -z "$VITE_RECALL_APPCHECK_SITE_KEY" && -n "$VITE_RECALL_GEMINI_MODEL" ]]; then
+            echo '::error::Configure a chave pública do App Check antes de habilitar a IA.'
             exit 1
           fi
       - uses: actions/checkout@v4

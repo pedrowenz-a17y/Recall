@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter'
 import './styles.css'
 import { authenticate, authError, type Method } from './web-auth'
+import { ErrorScreen } from './error-screen'
 import { WebApp } from './web-app'
 
 const labels = {
@@ -119,10 +120,26 @@ async function start() {
     root.render(<main><header>Recall</header><h1>Abra o Recall</h1><p>Inicie a entrada pelo aplicativo para voltar ao seu cofre.</p></main>)
     return
   }
-  const options = isBridge ? await hostingConfig() : publicConfig
-  if (!options.apiKey || !options.projectId || !options.authDomain) throw new Error()
-  root.render(isBridge ? <SignIn options={options} method={method as Method} destination={destination} />
-    : <WebApp app={initializeApp(options)} />)
+  const environment: FirebaseOptions = {
+    apiKey: import.meta.env.VITE_RECALL_FIREBASE_API_KEY,
+    projectId: import.meta.env.VITE_RECALL_FIREBASE_PROJECT_ID,
+    appId: import.meta.env.VITE_RECALL_FIREBASE_APP_ID,
+    authDomain: import.meta.env.VITE_RECALL_FIREBASE_AUTH_DOMAIN,
+  }
+  const options = isBridge ? await hostingConfig() : Object.values(environment).some(Boolean) ? environment : publicConfig
+  if (!options.apiKey || !options.projectId || !options.authDomain || !options.appId) throw new Error()
+  if (isBridge) {
+    root.render(<SignIn options={options} method={method as Method} destination={destination} />)
+    return
+  }
+  const emulator = import.meta.env.MODE === 'emulator'
+  const app = initializeApp(emulator ? { apiKey: 'demo-key', projectId: 'demo-recall-saas', authDomain: 'demo-recall-saas.firebaseapp.com', appId: '1:123:web:abc' } : options)
+  if (emulator) (await import('./emulator')).connectTestServices(app)
+  else if (import.meta.env.VITE_RECALL_APPCHECK_SITE_KEY?.trim()) {
+    const { initializeAppCheck, ReCaptchaEnterpriseProvider } = await import('firebase/app-check')
+    initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(import.meta.env.VITE_RECALL_APPCHECK_SITE_KEY.trim()), isTokenAutoRefreshEnabled: true })
+  }
+  root.render(<ErrorScreen><WebApp app={app} /></ErrorScreen>)
 }
 void start().catch(() => {
   root.render(<main><header>Recall</header><h1>Configuração indisponível</h1><p>Confira a configuração do Recall no Firebase Hosting.</p></main>)

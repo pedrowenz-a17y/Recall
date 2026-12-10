@@ -4,6 +4,10 @@
 
 O Recall AI tem um fluxo utilizável de criação, importação, edição, consulta e reabertura de conversas. A interface em português usa React, TypeScript, Vite e React Flow. O núcleo Rust atende tanto a interface de desenvolvimento quanto a aplicação Tauri 2. O armazenamento usa SQLCipher com sete migrações.
 
+## SaaS individual e PWA
+
+A versão web recebeu instalação opcional, cache público versionado para abertura offline, atualização controlada, perfil por conta e migração explícita das transcrições do cofre. A validação local aprovou o build, quatro testes de PWA e dois de autenticação com o emulador. O parser e o lint oficial passaram nas regras. Os testes comportamentais do Firestore, o popup real do Google e a instalação pelo sistema operacional dependem de um ambiente com acesso e política de instalação apropriados. [Relatório técnico e procedimento de homologação](docs/SAAS_PWA.md)
+
 ## Cofre e conta na interface clássica · 0.5.11
 
 A entrada pelo navegador abre o cofre vinculado à identidade Firebase e mostra as conversas da conta na página inicial do aplicativo. Cada conversa online pode ser editada no Firestore ou copiada para o cofre para uso com as ferramentas locais. Sair da conta fecha o cofre e descarta o token. Uma falha de leitura do Firestore deixa as ferramentas locais disponíveis.

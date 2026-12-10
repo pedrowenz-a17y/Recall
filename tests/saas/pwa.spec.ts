@@ -1,0 +1,75 @@
+import { expect, test } from '@playwright/test'
+
+test('manifesto, instalação opcional, largura móvel e abertura offline', async ({ page, context, request }) => {
+  await page.setViewportSize({width: 375, height: 812})
+  await page.goto('/perfil')
+  await expect(page.getByRole('heading', {name:'Entre no Recall'})).toBeVisible()
+  const manifest = await (await request.get('/manifest.webmanifest')).json()
+  expect(manifest.display).toBe('standalone')
+  for (const icon of manifest.icons) {
+    const content = await (await request.get(icon.src)).body()
+    expect(content.readUInt32BE(16) + 'x' + content.readUInt32BE(20)).toBe(icon.sizes)
+  }
+  await page.getByRole('button',{name:'Instalar aplicativo'}).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.getByRole('button',{name:'Agora não'}).click()
+  await page.evaluate(async () => { await navigator.serviceWorker.ready })
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBeTruthy()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.getByText(/Sem conexão\. A leitura/)).toBeVisible()
+  const entries = await page.evaluate(async () => {
+    const urls: string[] = []
+    for (const name of await caches.keys()) for (const r of await (await caches.open(name)).keys()) urls.push(new URL(r.url).pathname)
+    return urls
+  })
+  expect(entries.length).toBeGreaterThan(5)
+  expect(entries.every(p => /^\/(?:index\.html$|manifest\.webmanifest$|icons\/|assets\/)/.test(p))).toBeTruthy()
+})
+
+test('atualização espera a pessoa concluir o formulário', async ({page, request}) => {
+  await page.goto('/')
+  await page.evaluate(async () => { await navigator.serviceWorker.ready })
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBeTruthy()
+  await page.getByRole('button',{name:'Entrar com e-mail e senha'}).click()
+  await page.getByLabel('E-mail', {exact:true}).fill('exemplo@example.invalid')
+  await request.post('/__test_release')
+  await page.evaluate(async () => { await (await navigator.serviceWorker.ready).update() })
+  await expect(page.getByText('Nova versão disponível')).toBeVisible()
+  await page.getByRole('button',{name:'Atualizar agora'}).click()
+  await expect(page.getByLabel('E-mail',{exact:true})).toHaveValue('exemplo@example.invalid')
+  await expect(page.getByText(/Conclua a edição/)).toBeVisible()
+  await page.getByRole('button',{name:'Voltar para entrar'}).click()
+  await page.getByRole('button',{name:'Atualizar agora'}).click()
+  await expect(page.getByText('Nova versão disponível')).toHaveCount(0)
+})
+test('orienta instalação manual no iPhone e reconhece standalone', async ({ browser }) => {
+  const ctx = await browser.newContext({baseURL:'http://127.0.0.1:4178', userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile Safari/604.1'})
+  try {
+    const p = await ctx.newPage()
+    await p.goto('/')
+    await p.getByRole('button',{name:'Instalar aplicativo'}).click()
+    await expect(p.getByText(/No Safari, toque em Compartilhar/)).toBeVisible()
+    await ctx.addInitScript(() => Object.defineProperty(navigator,'standalone',{value:true}))
+    await p.reload()
+    await expect(p.getByRole('heading',{name:'Entre no Recall'})).toBeVisible()
+    await expect(p.getByRole('button',{name:'Instalar aplicativo'})).toHaveCount(0)
+  } finally { await ctx.close() }
+})
+test('aciona o prompt disponível somente após clique explícito', async ({page}) => {
+  await page.goto('/')
+  await page.getByRole('heading',{name:'Entre no Recall'}).waitFor()
+  await page.evaluate(() => {
+    const e = Object.assign(new Event('beforeinstallprompt',{cancelable:true}), {
+      prompt: async () => { document.body.dataset.installCalled = 'yes' },
+      userChoice: Promise.resolve({outcome:'dismissed'}),
+    })
+    dispatchEvent(e)
+  })
+  await page.getByRole('button',{name:'Instalar aplicativo'}).click()
+  await expect(page.locator('body')).not.toHaveAttribute('data-install-called','yes')
+  await page.getByRole('dialog').getByRole('button',{name:'Instalar aplicativo'}).click()
+  await expect(page.locator('body')).toHaveAttribute('data-install-called','yes')
+  await expect(page.getByText(/Instalação cancelada/)).toBeVisible()
+})

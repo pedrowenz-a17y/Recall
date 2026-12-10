@@ -17,7 +17,7 @@
     "check:browser": "bash scripts/check-browser.sh",
     "build:demo": "tsc --noEmit && vite build --config vite.demo.config.ts",
     "build:desktop": "npm run build && npm run extension:build",
-    "build:auth": "tsc --noEmit && vite build apps/auth"
+    "build:auth": "tsc --noEmit && vite build apps/auth && node scripts/build-pwa.mjs"
   },
   "dependencies": {
     "@farscrl/hunspell-wasm": "1.0.1",

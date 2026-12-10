@@ -27,7 +27,7 @@ export function CloudAssistant({ app, transcript }: { app: FirebaseApp; transcri
     if (question.trim()) void run(question)
   }
 
-  return <section className="cloud-assistant" aria-labelledby="cloud-assistant-title">
+  return <section className="cloud-assistant" aria-busy={pending} aria-labelledby="cloud-assistant-title">
     <div className="cloud-assistant-title">
       <Sparkles size={20} aria-hidden="true" />
       <h2 id="cloud-assistant-title">IA na nuvem</h2>

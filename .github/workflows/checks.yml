@@ -28,6 +28,14 @@ jobs:
       - run: npm audit --omit=dev --audit-level=moderate
       - run: npx playwright install --with-deps chromium
       - run: npm run check:browser
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npx --yes firebase-tools@15.38.1 emulators:exec --project demo-recall-saas --only auth,firestore "bash scripts/check-saas.sh"
+        env:
+          RECALL_TEST_FIRESTORE: '1'
+          RECALL_TEST_GOOGLE_POPUP: '1'
   windows:
     runs-on: windows-2025
     steps:

@@ -1,7 +1,7 @@
 import type { FirebaseApp } from 'firebase/app'
 import {
   browserLocalPersistence, getAuth, inMemoryPersistence, onIdTokenChanged, sendEmailVerification,
-  sendPasswordResetEmail, setPersistence, signOut, type Auth, type User,
+  sendPasswordResetEmail, setPersistence, signOut, updateProfile, type Auth, type User,
 } from 'firebase/auth'
 import { AudioLines, ChevronLeft, LogOut } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
@@ -9,7 +9,8 @@ import { LaunchIntro } from '../../desktop/src/launch-intro'
 import { LoginSoundPrint } from '../../desktop/src/sound-print'
 import { ProviderIcon } from '../../desktop/src/provider-icon'
 import { authenticate, authError, type Method } from './web-auth'
-const Workspace = lazy(() => import('./web-workspace'))
+import { InstallApp, ReleaseNotice, useOnline } from './pwa'
+const Workspace = lazy(() => import('./account-shell'))
 
 const providers = [
   ['google', 'Continuar com Google'],
@@ -29,6 +30,7 @@ const titles = {
 type View = keyof typeof titles
 
 export function WebApp({ app }: { app: FirebaseApp }) {
+  const online = useOnline()
   const [auth] = useState(() => getAuth(app))
   const [account, setAccount] = useState<{ user: User; verified: boolean } | null>()
   const [error, setError] = useState('')
@@ -39,6 +41,7 @@ export function WebApp({ app }: { app: FirebaseApp }) {
     try {
       await signOut(auth)
       await setPersistence(auth, browserLocalPersistence)
+      location.replace('/')
     }
     catch (reason) { setError(authError(reason)) }
   }
@@ -47,10 +50,13 @@ export function WebApp({ app }: { app: FirebaseApp }) {
     <LaunchIntro />
     <header className="site-header">
       <a href="/" className="brand"><AudioLines size={20} aria-hidden="true" /> Recall</a>
+      <div className="header-actions"><InstallApp />
       {account && <button className="secondary sign-out" type="button" onClick={() => void leave()}>
         <LogOut size={17} aria-hidden="true" /> Sair da conta
-      </button>}
+      </button>}</div>
     </header>
+    {!online && <aside className="offline-banner" role="status">Sem conexão. A leitura de novos dados, o login e a IA precisam de internet.</aside>}
+    {(!account || (!account.verified && !account.user.isAnonymous)) && <ReleaseNotice/>}
     {error && <p className="site-error" role="alert">{error}</p>}
     {account && (account.verified || account.user.isAnonymous)
       ? <Suspense fallback={<main className="workspace"><p role="status">Carregando conversas…</p></main>}>
@@ -82,7 +88,7 @@ function Login({ auth }: { auth: Auth }) {
     setNotice('')
   }
 
-  async function run(method: Method, email = '', password = '') {
+  async function run(method: Method, email = '', password = '', name = '') {
     setBusy(true)
     setError('')
     setNotice('')
@@ -96,7 +102,10 @@ function Login({ auth }: { auth: Auth }) {
       } else {
         if (method === 'anonymous') await setPersistence(auth, inMemoryPersistence)
         const credential = await authenticate(auth, method, email, password)
-        if (method === 'register') void sendEmailVerification(credential.user).catch(() => {})
+        if (method === 'register') {
+          await updateProfile(credential.user, { displayName: name })
+          await sendEmailVerification(credential.user)
+        }
       }
     } catch (reason) { setError(authError(reason)) }
     finally { setBusy(false) }
@@ -111,7 +120,9 @@ function Login({ auth }: { auth: Auth }) {
       setError('As senhas precisam coincidir.')
       return
     }
-    void run(view, String(fields.get('email') ?? '').trim(), password)
+    const name = String(fields.get('name') ?? '').trim()
+    if (view === 'register' && !name) { setError('Informe seu nome.'); return }
+    void run(view, String(fields.get('email') ?? '').trim(), password, name)
   }
 
   return <>
@@ -132,6 +143,7 @@ function Login({ auth }: { auth: Auth }) {
         onClick={() => void run(view)}><ProviderIcon provider={view} /> {titles[view]}</button> : <>
         {view === 'reset' && <p>Informe o e-mail da sua conta para receber o link de recuperação.</p>}
         <form key={view} onSubmit={submit}>
+          {view === 'register' && <label>Nome<input name="name" required maxLength={80} autoComplete="name" disabled={busy}/></label>}
           <label>E-mail<input name="email" type="email" autoComplete="username" required maxLength={254} disabled={busy} /></label>
           {view !== 'reset' && <label>Senha<input name="password" type="password" required
             autoComplete={view === 'register' ? 'new-password' : 'current-password'}

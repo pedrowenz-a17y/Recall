@@ -1,30 +1,48 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // accounts/{uid} is a namespace, not a stored document.
-    // Each transcript contains a title, plain text and server timestamps.
-    match /accounts/{uid}/transcripts/{transcriptId} {
-      function isOwner() {
-        return request.auth != null
-          && request.auth.uid == uid
-          && request.auth.token.email_verified == true
-          && request.auth.token.firebase.sign_in_provider != 'anonymous';
-      }
-
-      function isValidTranscript() {
-        let data = request.resource.data;
+    // Individual workspaces. Plans are configured by trusted project administrators.
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+    function verified(uid) { return owner(uid) && request.auth.token.email_verified == true; }
+    function active(uid) {
+      return !exists(/databases/$(database)/documents/accounts/$(uid)/lifecycle/deletion);
+    }
+    function planLimit() {
+      let plan = request.auth.token.get('recall_plan', 'free');
+      let id = plan in ['pro', 'business'] ? plan : 'free';
+      let path = /databases/$(database)/documents/plans/$(id);
+      return exists(path) ? get(path).data.maxTranscriptChars : 100000;
+    }
+    match /accounts/{uid}/transcripts/{id} {
+      function valid() {
+        let d = request.resource.data;
         let fields = ['title', 'text', 'createdAt', 'updatedAt'];
-        return data.keys().hasAll(fields)
-          && data.keys().hasOnly(fields)
-          && data.title is string && data.title.size() > 0 && data.title.size() <= 140
-          && data.text is string && data.text.size() > 0 && data.text.size() <= 100000
-          && data.createdAt is timestamp
-          && data.updatedAt is timestamp && data.updatedAt == request.time;
+        return d.keys().hasOnly(fields) && d.keys().hasAll(fields)
+          && d.title is string && d.title.size() > 0 && d.title.size() <= 140
+          && d.text is string && d.text.size() > 0 && d.text.size() <= 100000
+          && d.text.size() <= planLimit()
+          && d.createdAt is timestamp && d.updatedAt == request.time;
       }
-
-      allow read, delete: if isOwner();
-      allow create: if isOwner() && isValidTranscript() && request.resource.data.createdAt == request.time;
-      allow update: if isOwner() && isValidTranscript() && request.resource.data.createdAt == resource.data.createdAt;
+      allow read, delete: if verified(uid);
+      allow create: if verified(uid) && active(uid) && valid() && request.resource.data.createdAt == request.time;
+      allow update: if verified(uid) && active(uid) && valid() && request.resource.data.createdAt == resource.data.createdAt;
+    }
+    match /accounts/{uid}/settings/preferences {
+      function valid() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['theme', 'notices']) && d.keys().hasAll(['theme', 'notices'])
+          && d.theme in ['system','light','dark'] && d.notices is bool;
+      }
+      allow get, delete: if owner(uid);
+      allow create, update: if verified(uid) && active(uid) && valid();
+    }
+    match /accounts/{uid}/lifecycle/deletion {
+      function valid() { return request.resource.data == {'deleting': true}; }
+      allow get: if owner(uid);
+      allow create, update: if owner(uid) && request.auth.token.auth_time >= request.time.toMillis() / 1000 - 300 && valid();
     }
   }
 }

@@ -15,3 +15,8 @@ playwright-report/
 
 # Credenciais temporárias do GitHub Actions
 gha-creds-*.json
+
+!.env.example
+firebase-debug.log
+firestore-debug.log
+.firebase/

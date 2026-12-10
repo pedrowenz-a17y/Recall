@@ -19,6 +19,9 @@ export function authenticate(auth: Auth, method: SignInMethod, email = '', passw
 export function authError(reason: unknown) {
   const code = reason && typeof reason === 'object' && 'code' in reason ? reason.code : ''
   switch (code) {
+    case 'auth/requires-recent-login': return 'Entre novamente e repita a operação. Se a exclusão já começou, confirme-a novamente em Meu perfil.'
+    case 'permission-denied': return 'O Firestore recusou esta operação. Confira a confirmação do e-mail e as regras do projeto.'
+    case 'unavailable': return 'O serviço está indisponível. Confira a conexão e tente novamente.'
     case 'auth/popup-closed-by-user': return 'A janela de entrada foi fechada. Tente novamente.'
     case 'auth/popup-blocked': return 'Permita a abertura da janela de entrada no navegador.'
     case 'auth/operation-not-allowed': return 'Este método de entrada ainda precisa ser habilitado no Firebase.'

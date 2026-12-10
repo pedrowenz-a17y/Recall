@@ -1,6 +1,6 @@
 # Recall AI
 
-Transforme conversas em conhecimento consultável. O Recall AI reúne transcrições, referências, resumos, anotações e mapas em conversas independentes. A persistência usa um cofre SQLCipher. A IA consulta o Ollama no próprio computador.
+Transforme conversas em conhecimento consultável. O Recall AI reúne transcrições, referências, resumos, anotações e mapas em conversas independentes. A versão web usa o Firebase para contas e conversas. A edição desktop mantém o cofre SQLCipher, o Whisper e a integração com o Ollama.
 
 Veja o [estado da implementação](IMPLEMENTATION_STATUS.md), a [arquitetura](docs/architecture/ARCHITECTURE.md) e o [guia de uso](docs/USER_GUIDE.md).
 
@@ -9,6 +9,22 @@ Veja o [estado da implementação](IMPLEMENTATION_STATUS.md), a [arquitetura](do
 O build web abre com o login centralizado e permite criar, importar, editar e buscar transcrições. Uma conta Firebase com e-mail verificado dá acesso às mesmas conversas em outros dispositivos. O modo visitante mantém as conversas apenas durante a sessão.
 
 O projeto usa Firebase Hosting, Authentication e Cloud Firestore. Resumos e perguntas usam o Firebase AI Logic quando a IA na nuvem está habilitada. [Configurar e publicar a versão web](docs/FIREBASE_AUTH.md)
+
+### Instalar o PWA e mover transcrições
+
+Depois de publicar o build SaaS em HTTPS, abra a página do Recall e escolha **Instalar aplicativo**. No iPhone ou iPad, abra no Safari e use **Compartilhar → Adicionar à Tela de Início**. A página inicial instalada abre offline após o primeiro carregamento completo. Login, leitura dos dados da nuvem, gravação de alterações e IA exigem conexão.
+
+No menu da conta, **Meu perfil** reúne nome, tema, avisos de atualização, exportação, recuperação e exclusão. Em **Migrar do cofre local**, importe os arquivos JSON que você exportou do Recall para Windows. Confira as cópias na lista de conversas antes de decidir o destino dos arquivos locais.
+
+Para testar antes da publicação, instale Node 24, Java 21 e Chromium do Playwright. A suíte usa um projeto de demonstração isolado.
+
+```sh
+npm ci
+npx playwright install chromium
+RECALL_TEST_FIRESTORE=1 RECALL_TEST_GOOGLE_POPUP=1 npx --yes firebase-tools@15.38.1 emulators:exec --only auth,firestore --project demo-recall-saas "bash scripts/check-saas.sh"
+```
+
+O comando de produção é `npm run build:auth`. O conteúdo publicado vem de `apps/auth/dist`. Para configuração, custos, limites, implantação e resultados dos testes, consulte o [relatório da migração SaaS](docs/SAAS_PWA.md).
 
 ## Download para Windows
 

@@ -12,11 +12,13 @@ export type ConversationSource<Version> = {
 }
 type Draft<Version> = Transcript & { conversation?: Conversation<Version> }
 
-export function Conversations<Version>({ source, renderAssistant, onLocalCopy }: {
+export function Conversations<Version>({ source, renderAssistant, onLocalCopy, requireConsent }: {
+  requireConsent?: boolean
   onLocalCopy?: (value: Transcript) => Promise<void>
   source?: ConversationSource<Version>
   renderAssistant?: (text: string) => ReactNode
 }) {
+  const [consent, setConsent] = useState(false)
   const guest = !source
   const [conversations, setConversations] = useState<Conversation<Version | null>[]>([])
   const [draft, setDraft] = useState<Draft<Version | null>>()
@@ -43,6 +45,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy }:
   }, [source, retry])
 
   function open(conversation?: Conversation<Version | null>) {
+    setConsent(false)
     setDraft({ conversation, title: conversation?.title ?? '', text: conversation?.text ?? '' })
     setConfirmDelete(false)
     setError('')
@@ -55,6 +58,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy }:
       const segments = await readTranscript(file)
       const text = segments.map(({ text, speaker }) => speaker ? `${speaker}: ${text}` : text).join('\n\n')
       if (!text || text.length > maxText) throw new Error('O texto está vazio ou excede 100 mil caracteres.')
+      setConsent(false)
       setDraft({ title: file.name.replace(/\.[^.]+$/, '').slice(0, maxTitle), text })
       setConfirmDelete(false)
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Falha ao abrir o arquivo.') }
@@ -97,7 +101,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy }:
   const visible = conversations.filter(item => !term || `${item.title}\n${item.text}`.toLocaleLowerCase('pt-BR').includes(term))
 
   const Container = onLocalCopy ? 'section' : 'main'
-  return <Container className="workspace" aria-label={onLocalCopy ? 'Conversas da conta' : undefined}>
+  return <Container className="workspace" aria-busy={busy} aria-label={onLocalCopy ? 'Conversas da conta' : undefined}>
     <header className="workspace-heading">
       <div>{onLocalCopy ? <h2>Conversas da conta</h2> : <h1>Suas conversas</h1>}<p>{guest ? 'Sessão de visitante. As conversas são descartadas ao sair.' : 'Acesse suas transcrições em qualquer dispositivo com a sua conta.'}</p></div>
       <div className="workspace-actions">
@@ -124,6 +128,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy }:
           onChange={event => setDraft({ ...draft, title: event.target.value })} /></label>
         <label>Transcrição<textarea required value={draft.text} maxLength={maxText} rows={12} disabled={busy}
           onChange={event => setDraft({ ...draft, text: event.target.value })} /></label>
+        {requireConsent && !confirmDelete && <label className="check"><input type="checkbox" required checked={consent} onChange={event => setConsent(event.target.checked)}/>Tenho autorização para salvar esta transcrição na nuvem.</label>}
         {confirmDelete ? <div className="workspace-message" role="group" aria-label="Confirmação de exclusão">
           <p>Excluir esta conversa permanentemente?</p>
           <button type="button" className="button secondary" disabled={busy} onClick={() => void write(draft, true)}>Confirmar exclusão</button>
