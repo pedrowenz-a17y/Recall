@@ -136,9 +136,33 @@ fn firebase_web(
     open_system_browser(&url).map_err(|e| e.to_string())
 }
 
+#[cfg(windows)]
 fn open_system_browser(url: &str) -> recall_core::Result<()> {
-    #[cfg(windows)]
-    let browser = "explorer.exe";
+    use std::ptr::null;
+    use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
+
+    let url: Vec<u16> = url.encode_utf16().chain([0]).collect();
+    // The null-terminated strings remain valid for the duration of the call.
+    let result = unsafe {
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            windows_sys::w!("open"),
+            url.as_ptr(),
+            null(),
+            null(),
+            SW_SHOWNORMAL,
+        )
+    } as isize;
+    if result <= 32 {
+        return Err(Error::user(
+            "O Windows não conseguiu abrir o link. Verifique o navegador padrão nas Configurações.",
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn open_system_browser(url: &str) -> recall_core::Result<()> {
     #[cfg(target_os = "macos")]
     let browser = "open";
     #[cfg(all(unix, not(target_os = "macos")))]

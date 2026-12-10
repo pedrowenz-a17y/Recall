@@ -4,6 +4,10 @@
 
 O Recall AI tem um fluxo utilizável de criação, importação, edição, consulta e reabertura de conversas. A interface em português usa React, TypeScript, Vite e React Flow. O núcleo Rust atende tanto a interface de desenvolvimento quanto a aplicação Tauri 2. O armazenamento usa SQLCipher com sete migrações.
 
+## Abertura do navegador no Windows · 0.5.9
+
+Os links de entrada agora passam pelo `ShellExecuteW` para abrir no navegador padrão. A versão 0.5.8 chamava diretamente o Explorador de Arquivos, que podia abrir a pasta Documentos ao receber o link. O Recall exibe um aviso se o Windows retornar um erro ao abrir o link.
+
 ## Entrada online · 0.5.8
 
 Os botões Google, Apple e e-mail abrem a tela correspondente do Recall no navegador. Cadastro e recuperação de senha seguem pelo mesmo caminho. O acesso ao cofre local fica na opção **Acessar dados deste dispositivo**. Uma chave local ausente ou ilegível não oculta a entrada online.

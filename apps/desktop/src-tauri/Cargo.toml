@@ -15,6 +15,6 @@ tokio.workspace = true
 zeroize = "1.8"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Security_Cryptography", "Win32_Foundation"] }
+windows-sys = { version = "0.61", features = ["Win32_Security_Cryptography", "Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 tempfile = "3"
 uuid = { version = "1", features = ["v4"] }
