@@ -1,5 +1,6 @@
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import type { Status } from './types'
+import type { Transcript } from '../../auth/src/conversations'
 
 export async function call<T>(op: string, args: Record<string, unknown> = {}): Promise<T> {
   const request = { ...args, op }
@@ -58,4 +59,16 @@ export async function openFirebaseWeb(method?: 'google' | 'apple' | 'email' | 'r
 
 export async function recoverFirebasePassword(): Promise<void> {
   return invoke('firebase_recover')
+}
+
+export async function listCloudConversations(): Promise<(Transcript & { id: string; updateTime: string })[]> {
+  return invoke('firebase_cloud_list')
+}
+
+type CloudChange = ({ action: 'create' } & Transcript)
+  | ({ action: 'update'; id: string; updateTime: string } & Transcript)
+  | { action: 'delete'; id: string; updateTime: string }
+
+export async function writeCloudConversation(change: CloudChange): Promise<void> {
+  await invoke('firebase_cloud_write', { change })
 }

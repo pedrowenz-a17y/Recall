@@ -4,6 +4,18 @@
 
 O Recall AI tem um fluxo utilizável de criação, importação, edição, consulta e reabertura de conversas. A interface em português usa React, TypeScript, Vite e React Flow. O núcleo Rust atende tanto a interface de desenvolvimento quanto a aplicação Tauri 2. O armazenamento usa SQLCipher com sete migrações.
 
+## Cofre e conta na interface clássica · 0.5.11
+
+A entrada pelo navegador abre o cofre vinculado à identidade Firebase e mostra as conversas da conta na página inicial do aplicativo. Cada conversa online pode ser editada no Firestore ou copiada para o cofre para uso com as ferramentas locais. Sair da conta fecha o cofre e descarta o token. Uma falha de leitura do Firestore deixa as ferramentas locais disponíveis.
+
+O teste de interface simulou o retorno dos provedores, editou uma conversa online, abriu a cópia no editor local e verificou a criação local e a recuperação da lista após uma recusa de leitura. Passaram 13 testes de navegador, 7 testes TypeScript e 16 testes Rust. A suíte pulou o caso opcional da extensão e dois testes Rust que requerem o Whisper ao lado do executável de teste. Os builds desktop e web, Clippy e a formatação passaram. O instalador x64 foi extraído, os modelos Whisper foram conferidos e o arquivo recuperado por download em partes apresentou o mesmo SHA-256 do instalador. O pacote de teste foi produzido sem assinatura. A execução nativa e a autorização do Firestore com conta real aguardam confirmação no Windows.
+
+## Conversas da conta no aplicativo · 0.5.10
+
+A entrada online usa a página de autenticação no navegador e entrega a confirmação pelo retorno local do Firebase. O Recall solicita o foco da janela ao Windows e abre **Suas conversas** com a conta verificada. A interface permite abrir, pesquisar, importar, criar e editar as transcrições da conta no Firestore. O token fica na memória do núcleo e o usuário pode entrar novamente quando a sessão expirar. O usuário pode abrir o cofre pela opção **Acessar dados deste dispositivo**.
+
+Os builds desktop e web, os sete testes TypeScript e os 16 testes do núcleo Rust passaram. O Clippy e a verificação cruzada para Windows x64 passaram. A suíte de navegador aprovou 13 testes e pulou o teste opcional da extensão. O teste de entrada simulou a confirmação do Firebase, abriu uma conversa fictícia e verificou a edição e a saída da conta. O instalador NSIS para Windows x64 foi compilado em Linux e extraído para conferir o executável, a extensão e os modelos do Whisper por SHA-256. A assinatura do instalador, a execução em Windows e a entrada com uma conta real seguem pendentes.
+
 ## Abertura do navegador no Windows · 0.5.9
 
 Os links de entrada agora passam pelo `ShellExecuteW` para abrir no navegador padrão. A versão 0.5.8 chamava diretamente o Explorador de Arquivos, que podia abrir a pasta Documentos ao receber o link. O Recall exibe um aviso se o Windows retornar um erro ao abrir o link.

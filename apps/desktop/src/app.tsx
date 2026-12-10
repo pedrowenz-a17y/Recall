@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { call, errorText, openAudioPanel } from './api'
+import { AccountConversations } from './cloud-desktop'
 import { Clients } from './clients'
 import { PatientHistory } from './session'
 import { ComparisonDialog } from './comparison'
@@ -141,6 +142,7 @@ export function App() {
   const list = pinned.length ? visible.filter(c => !c.pinned) : visible
   const recent = conversations.filter(c => !c.archived).sort((a, b) => b.updated_at - a.updated_at).slice(0, 5)
 
+
   return <div data-motion={motion.mode} data-transitions={motion.panels} className={`app-shell ${sidebar && status.unlocked ? 'sidebar-open' : ''}`}>
     <LaunchIntro />
     {!status.unlocked ? <div className="main">
@@ -191,7 +193,7 @@ export function App() {
         <button className="nav-item" onClick={() => setDialog('help')}><CircleHelp size={17} /><span>Central de ajuda</span></button>
         <button className="storage-tile" onClick={() => void lock()}>
           <div className="storage-icon"><ShieldCheck size={18} /></div>
-          <div><strong>{status.guest ? 'Visitante' : status.demo ? 'Demonstração' : 'Conta local'}</strong><small>{status.guest ? 'Encerrar sessão' : status.demo ? 'Sair da demonstração' : 'Sair da conta'}</small></div>
+          <div><strong>{status.guest ? 'Visitante' : status.demo ? 'Demonstração' : status.cloud ? 'Conta Recall' : 'Conta local'}</strong><small>{status.guest ? 'Encerrar sessão' : status.demo ? 'Sair da demonstração' : 'Sair da conta'}</small></div>
           <LockKeyhole size={14} className="storage-lock" />
         </button>
       </div>
@@ -251,6 +253,7 @@ export function App() {
                   <div><strong>Nenhuma conversa por aqui</strong><p>Crie ou importe uma transcrição para começar.</p></div>
                 </div>}
             </section>
+            {status.cloud && <AccountConversations onLocalCopy={created => { openConversation(created); reload() }} />}
             <footer className="local-footer"><ShieldCheck size={15} /> Armazenamento local <span /> <button disabled={loading} onClick={() => setDialog('models')}>{settings?.model ? `Modelo selecionado: ${settings.model}` : 'Configurar IA local'}</button></footer>
           </>}
         </div>}

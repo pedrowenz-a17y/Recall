@@ -1,4 +1,6 @@
 //! Desktop Firebase login using the system browser and a single-use loopback callback.
+mod cloud;
+
 use crate::{App, Error, Result, store};
 use axum::{
     Json, Router,
@@ -8,6 +10,7 @@ use axum::{
     routing::get,
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+pub use cloud::{CloudConversation, CloudSession, CloudWrite};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
@@ -85,6 +88,8 @@ struct User {
     local_id: String,
     #[serde(default)]
     disabled: bool,
+    #[serde(default)]
+    email_verified: bool,
 }
 
 type Token = Zeroizing<String>;
@@ -215,6 +220,41 @@ impl Firebase {
             .attempt
             .try_lock()
             .map_err(|_| Error::user("Já há um login pelo Firebase em andamento."))?;
+        let (config, token, claims, user) = self.browser_sign_in(method, launch).await?;
+        let account = format!("{}:{}", self.project, claims.sub);
+        let cloud = if anonymous {
+            None
+        } else {
+            Some(
+                self.cloud_session(method, config, token, claims, user)
+                    .await
+                    .map(Arc::new)
+                    .map_err(|e| e.to_string()),
+            )
+        };
+        tokio::task::spawn_blocking(move || {
+            if anonymous {
+                app.open_temporary(&mut *app.session()?, true)
+            } else {
+                app.open_vault(
+                    &password,
+                    create,
+                    None,
+                    Some(&account),
+                    protect.as_deref(),
+                    cloud,
+                )
+            }
+        })
+        .await
+        .map_err(|_| Error::user("Não foi possível abrir o cofre."))?
+    }
+
+    async fn browser_sign_in(
+        &self,
+        method: Method,
+        launch: impl FnOnce(&str) -> Result<()>,
+    ) -> Result<(PublicConfig, Token, Claims, User)> {
         let hosting = self.site_url();
         let config = self
             .client
@@ -246,17 +286,8 @@ impl Firebase {
             .append_pair("return", &format!("{origin}{path}"));
         launch(url.as_str())?;
         let token = wait_for_callback(listener, router, receiver).await?;
-        let subject = self.verify(&config.api_key, &token, method).await?;
-        let account = format!("{}:{subject}", self.project);
-        tokio::task::spawn_blocking(move || {
-            if anonymous {
-                app.open_temporary(&mut *app.session()?, true)
-            } else {
-                app.open_vault(&password, create, None, Some(&account), protect.as_deref())
-            }
-        })
-        .await
-        .map_err(|_| Error::user("Não foi possível abrir o cofre."))?
+        let (claims, user) = self.verify(&config.api_key, &token, method).await?;
+        Ok((config, token, claims, user))
     }
 
     pub fn open_recovery(&self, launch: impl FnOnce(&str) -> Result<()>) -> Result<()> {
@@ -266,7 +297,7 @@ impl Firebase {
         ))
     }
 
-    async fn verify(&self, api_key: &str, token: &str, method: Method) -> Result<String> {
+    async fn verify(&self, api_key: &str, token: &str, method: Method) -> Result<(Claims, User)> {
         let invalid =
             || Error::user("O Firebase não confirmou este login. Tente entrar novamente.");
         let claims: Claims = token
@@ -303,13 +334,12 @@ impl Firebase {
             .json::<Lookup>()
             .await
             .map_err(|_| invalid())?;
-        if lookup.users.len() != 1
-            || lookup.users[0].disabled
-            || lookup.users[0].local_id != claims.sub
-        {
+        let mut users = lookup.users.into_iter();
+        let user = users.next().ok_or_else(invalid)?;
+        if users.next().is_some() || user.disabled || user.local_id != claims.sub {
             return Err(invalid());
         }
-        Ok(claims.sub)
+        Ok((claims, user))
     }
 }
 
@@ -405,24 +435,66 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let app = App::new(temp.path().join("test.sqlite")).unwrap();
         let password = "senha-ficticia-de-teste";
-        app.open_vault(password, true, Some("teste@example.invalid"), None, None)
-            .unwrap();
+        app.open_vault(
+            password,
+            true,
+            Some("teste@example.invalid"),
+            None,
+            None,
+            None,
+        )
+        .unwrap();
         app.call(json!({"op":"lock"})).await.unwrap();
-        app.open_vault(password, false, None, Some("project-one:test-uid"), None)
+        let denied = "Confirme seu e-mail para acessar as conversas da conta.";
+        let status = app
+            .open_vault(
+                password,
+                false,
+                None,
+                Some("project-one:test-uid"),
+                None,
+                Some(Err(denied.to_owned())),
+            )
             .unwrap();
-        app.call(json!({"op":"lock"})).await.unwrap();
+        assert_eq!(status["cloud"], true);
+        assert_eq!(app.cloud_session().err().unwrap().to_string(), denied);
+        assert!(app.call(json!({"op":"list"})).await.unwrap().is_array());
+        let closed = app.call(json!({"op":"lock"})).await.unwrap();
+        assert_eq!(closed["cloud"], false);
+        assert!(app.session().unwrap().cloud.is_none());
 
         assert!(
-            app.open_vault(password, false, Some("teste@example.invalid"), None, None)
-                .is_err()
+            app.open_vault(
+                password,
+                false,
+                Some("teste@example.invalid"),
+                None,
+                None,
+                None
+            )
+            .is_err()
         );
         assert!(
-            app.open_vault(password, false, None, Some("project-two:test-uid"), None)
-                .is_err()
+            app.open_vault(
+                password,
+                false,
+                None,
+                Some("project-two:test-uid"),
+                None,
+                None
+            )
+            .is_err()
         );
         assert!(
-            app.open_vault(password, false, None, Some("project-one:other-uid"), None)
-                .is_err()
+            app.open_vault(
+                password,
+                false,
+                None,
+                Some("project-one:other-uid"),
+                None,
+                None
+            )
+            .is_err()
         );
         assert!(
             app.open_vault(
@@ -430,13 +502,21 @@ mod tests {
                 false,
                 None,
                 Some("project-one:test-uid"),
+                None,
                 None
             )
             .is_err()
         );
         assert!(
-            app.open_vault(password, false, None, Some("project-one:test-uid"), None)
-                .is_ok()
+            app.open_vault(
+                password,
+                false,
+                None,
+                Some("project-one:test-uid"),
+                None,
+                None
+            )
+            .is_ok()
         );
     }
 
@@ -448,7 +528,7 @@ mod tests {
         let key = "chave-ficticia-protegida";
         let account = "project-one:test-uid";
         let password = "senha-ficticia-para-backup";
-        app.open_vault(key, true, None, Some(account), Some(&protect))
+        app.open_vault(key, true, None, Some(account), Some(&protect), None)
             .unwrap();
         let original = app
             .call(json!({"op":"create","title":"Sessão protegida","origin":"empty","segments":[]}))
@@ -465,7 +545,7 @@ mod tests {
         assert_eq!(guest["guest"], true);
         assert_eq!(app.call(json!({"op":"list"})).await.unwrap(), json!([]));
         app.call(json!({"op":"lock"})).await.unwrap();
-        app.open_vault(key, false, None, Some(account), Some(&protect))
+        app.open_vault(key, false, None, Some(account), Some(&protect), None)
             .unwrap();
         let list = app.call(json!({"op":"list"})).await.unwrap();
         assert_eq!(list[0]["id"], original);
@@ -475,7 +555,7 @@ mod tests {
             .await
             .unwrap();
         restored
-            .open_vault(password, false, None, Some(account), None)
+            .open_vault(password, false, None, Some(account), None, None)
             .unwrap();
         assert_eq!(
             restored.call(json!({"op":"list"})).await.unwrap()[0]["title"],

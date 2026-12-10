@@ -54,7 +54,7 @@ As duas variáveis da IA podem ficar vazias para publicar o login e o espaço de
 
 ## Ativar no desktop
 
-No Recall 0.5.8, os botões Google, Apple e e-mail abrem a conta online no navegador, onde o usuário acessa o espaço de trabalho web. A opção **Acessar dados deste dispositivo** abre o fluxo de um cofre local existente.
+No Recall 0.5.11 para Windows, confirme sua identidade no navegador. A janela do aplicativo volta para a frente e abre o cofre na interface clássica. Em **Conversas da conta**, você pode consultar e editar as mesmas transcrições que aparecem no site. **Abrir cópia no cofre local** permite usar as ferramentas do dispositivo com uma cópia independente. Se o Firestore recusar a leitura ou o token expirar, o cofre continua disponível. Para renovar a sessão online, saia e entre novamente.
 
 O instalador usa por padrão o projeto `recall-806ea`. Para selecionar outro projeto no Windows, crie `%LOCALAPPDATA%\com.recallai.desktop\firebase-project.txt` com apenas o ID do projeto na primeira linha e reabra o Recall. É a mesma pasta de dados em que o Recall guarda o cofre. Crie a pasta se estiver ativando o Firebase antes do primeiro uso.
 

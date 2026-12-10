@@ -1,7 +1,7 @@
 import { MotionControls } from './motion'
 import { Check, Database, Download, ExternalLink, FileText, Settings as SettingsIcon, FolderOpen, KeyRound, LoaderCircle, Monitor, Moon, Plus, ShieldCheck, Sun, Video } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { bundledChromeExtension, openExtensionsPage, call, errorText, firebaseEnabled, openFirebaseWeb, openWithFirebase, recoverFirebasePassword, type FirebaseMethod } from './api'
+import { bundledChromeExtension, openExtensionsPage, call, errorText, firebaseEnabled, openWithFirebase, recoverFirebasePassword, type FirebaseMethod } from './api'
 import { parseTranscript, readTranscript } from './import'
 import type { Conversation, SegmentInput, Settings, Status } from './types'
 import { PatientField } from './session'
@@ -43,7 +43,7 @@ export function AccountScreen({ status, onOpened, onRestore, onSettings }: {
       .catch(reason => { if (active) setFirebaseError(errorText(reason)) })
     return () => { active = false }
   }, [])
-  const webEntry = availability.enabled && !device
+  const webEntry = availability.enabled && !device && !firebase && mode === 'login'
   const providerPicker = availability.enabled && device && mode === 'login' && !firebase
   const create = firebase ? !status.exists : mode === 'register'
   function changeMode(next: typeof mode) {
@@ -83,12 +83,6 @@ export function AccountScreen({ status, onOpened, onRestore, onSettings }: {
     try { await recoverFirebasePassword() }
     catch (reason) { setError(errorText(reason)) }
   }
-  async function openOnline(method: Parameters<typeof openFirebaseWeb>[0]) {
-    setError('')
-    try { await openFirebaseWeb(method) }
-    catch (reason) { setError(errorText(reason)) }
-  }
-
   return <main className="account-screen">
     <div className="account-art" aria-hidden="true"><LoginSoundPrint /></div>
     <header className="account-header"><div><Mark size={28} /><strong>Recall</strong></div>
@@ -98,7 +92,7 @@ export function AccountScreen({ status, onOpened, onRestore, onSettings }: {
     <section className="account-card" aria-labelledby="account-title">
       <div className="account-heading">
         <h1 id="account-title">{firebase ? (create ? 'Proteja seu cofre' : 'Vincule seu cofre') : create ? 'Crie sua conta' : mode === 'legacy' ? 'Abra seu cofre antigo' : 'Entre no Recall'}</h1>
-        {webEntry && <p>O login abre o Recall no navegador.</p>}
+        {webEntry && <p>Confirme sua conta no navegador. Volte ao app para acessar seu cofre e as conversas da conta.</p>}
         {!providerPicker && !webEntry && <p>{firebase ? (create ? 'Escolha uma senha para proteger o cofre deste dispositivo.' : 'Informe a senha atual do cofre para concluir a primeira entrada neste dispositivo.')
           : create ? 'Crie uma conta local para este dispositivo.'
           : mode === 'legacy' ? 'Use a senha que você já usava no Recall.'
@@ -106,14 +100,15 @@ export function AccountScreen({ status, onOpened, onRestore, onSettings }: {
       </div>
       {webEntry ? <div className="account-providers" aria-label="Métodos de entrada online">
         {accountProviders.map(([method, label]) =>
-          <button key={method} className="button secondary account-provider" type="button" onClick={() => void openOnline(method)}>
+          <button key={method} className="button secondary account-provider" type="button" disabled={busy} onClick={() => choose(method)}>
             <ProviderIcon provider={method}/>{label}
           </button>)}
         <div className="account-links">
-          <button type="button" className="text-button" onClick={() => void openOnline('register')}>Criar conta</button>
-          <button type="button" className="text-button" onClick={() => void openOnline('reset')}>Esqueci a senha</button>
+          <button type="button" className="text-button" disabled={busy} onClick={() => choose('register')}>Criar conta</button>
+          <button type="button" className="text-button" disabled={busy} onClick={() => void recover()}>Esqueci a senha</button>
         </div>
-        <button className="text-button" type="button" onClick={() => { setError(''); setDevice(true) }}>Acessar dados deste dispositivo</button>
+        <button className="text-button" type="button" disabled={busy} onClick={() => { setError(''); setDevice(true) }}>Acessar dados deste dispositivo</button>
+        {busy && <p role="status">Conclua a entrada no navegador.</p>}
       </div> : providerPicker ? <div className="account-providers" aria-label="Métodos de entrada">
         {deviceProviders.map(([method, label]) => <button key={method} className="button secondary account-provider" type="button" disabled={busy}
           onClick={() => choose(method)}><ProviderIcon provider={method}/>{label}</button>)}
@@ -134,7 +129,7 @@ export function AccountScreen({ status, onOpened, onRestore, onSettings }: {
       </form>}
       {(error || firebaseError) && <p className="form-error" role="alert">{error || firebaseError}</p>}
       {!webEntry && <div className="account-actions">
-        {providerPicker && <button type="button" className="text-button" disabled={busy} onClick={() => { setError(''); setDevice(false) }}>Voltar ao Recall na web</button>}
+        {providerPicker && <button type="button" className="text-button" disabled={busy} onClick={() => { setError(''); setDevice(false) }}>Voltar para a conta online</button>}
         {(mode !== 'login' || firebase) && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('login')}>Voltar para entrar</button>}
         {mode === 'login' && !firebase && !status.exists && !availability.enabled && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('register')}>Criar conta</button>}
         {mode === 'login' && !firebase && status.exists && (!availability.enabled || availability.needsPassword) && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('legacy')}>Usar senha de um cofre antigo</button>}

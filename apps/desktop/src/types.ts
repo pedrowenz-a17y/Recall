@@ -1,5 +1,5 @@
 export type Origin = 'manual' | 'empty' | 'import' | 'meet'
-export type Status = { exists: boolean; unlocked: boolean; demo: boolean; guest?: boolean; device_key?: boolean }
+export type Status = { cloud?: boolean; exists: boolean; unlocked: boolean; demo: boolean; guest?: boolean; device_key?: boolean }
 export type Conversation = {
   id: string; title: string; origin: Origin; created_at: number; updated_at: number
   pinned: boolean; archived: boolean; demo: boolean; folder: string; tags: string[]; segment_count: number; patient: string

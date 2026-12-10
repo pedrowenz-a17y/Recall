@@ -60,20 +60,44 @@ test('o painel usa o cursor normal e as preferências persistem', async ({ page 
   await expect(page.getByRole('heading', { name: 'Entre no Recall' })).toBeVisible()
 })
 
-test('a entrada online abre cada provedor sem pedir a senha do cofre', async ({ page }) => {
+test('a entrada online volta ao app e abre as conversas da conta', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.addInitScript(() => {
     const fixture = {
       isTauri: true,
       __TAURI_INTERNALS__: {
         invoke: async (command: string, args: Record<string, unknown>) => {
+          async function local(request: unknown) {
+            const response = await fetch('/api/call', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request) })
+            const result = await response.json()
+            if (!response.ok) throw new Error(result.error)
+            return result
+          }
+          if (command === 'call') {
+            const request = args.request as { op: string }
+            const result = await local(request)
+            if (['status', 'lock'].includes(request.op)) return { ...result, exists: true, demo: false, cloud: result.unlocked }
+            return result
+          }
           if (command === 'firebase_enabled') {
             return { enabled: true, needsPassword: sessionStorage.getItem('needs-link') === 'yes' }
           }
-          if (command === 'firebase_open' || command === 'firebase_recover' || command === 'firebase_web') {
+          if (command === 'firebase_cloud_list') {
+            if (sessionStorage.getItem('deny-read')) throw new Error('O Firebase recusou o acesso às suas conversas.')
+            return [{ id: 'example', title: 'Conversa fictícia', text: sessionStorage.getItem('cloud-text') ?? 'Texto inicial', updateTime: '2026-12-10T12:00:00Z' }]
+          }
+          if (command === 'firebase_cloud_write') {
+            const change = args.change as { text: string }
+            sessionStorage.setItem('cloud-text', change.text)
+            sessionStorage.setItem('cloud-change', JSON.stringify(change))
+            return
+          }
+          if (['firebase_open', 'firebase_recover'].includes(command)) {
             sessionStorage.setItem('last-command', JSON.stringify({ command, args }))
             if (command !== 'firebase_open') return
-            throw new Error('Retorno simulado do navegador')
+            if (sessionStorage.getItem('fail-login')) throw new Error('Retorno simulado do navegador')
+            await local({ op: 'demo' })
+            return { exists: true, unlocked: true, demo: false, cloud: true }
           }
           return { exists: true, unlocked: false, demo: false }
         },
@@ -85,12 +109,42 @@ test('a entrada online abre cada provedor sem pedir a senha do cofre', async ({ 
   await expect(page.getByLabel('Senha atual do cofre')).toHaveCount(0)
   for (const [label, method] of [
     ['Continuar com Google', 'google'], ['Continuar com Apple', 'apple'],
-    ['Entrar com e-mail e senha', 'email'], ['Criar conta', 'register'], ['Esqueci a senha', 'reset'],
+    ['Entrar com e-mail e senha', 'email'], ['Criar conta', 'register'],
   ]) {
     await page.getByRole('button', { name: label, exact: true }).click()
     await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('last-command') ?? '{}')))
-      .toEqual({ command: 'firebase_web', args: { method } })
+      .toEqual({ command: 'firebase_open', args: { method, create: false, password: null } })
+    await expect(page.getByRole('heading', { name: 'Conversas da conta' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Acesso rápido' })).toBeVisible()
     await expect(page.locator('input[type=password]')).toHaveCount(0)
+    if (method === 'google') {
+      await page.getByRole('button', { name: /Conversa fictícia/ }).click()
+      await page.getByLabel('Transcrição').fill('Texto editado no app')
+      await page.getByRole('button', { name: 'Salvar conversa' }).click()
+      await expect(page.getByRole('button', { name: /Conversa fictícia/ })).toContainText('Texto editado no app')
+      expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('cloud-change') ?? '{}'))).toEqual({
+        action: 'update', id: 'example', updateTime: '2026-12-10T12:00:00Z', title: 'Conversa fictícia', text: 'Texto editado no app',
+      })
+    }
+    if (method === 'google') {
+      await page.getByRole('button', { name: /Conversa fictícia/ }).click()
+      await page.getByRole('button', { name: 'Abrir cópia no cofre local' }).click()
+      await expect(page.getByRole('tab', { name: 'Transcrição' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Conversa fictícia' })).toBeVisible()
+    }
+    if (method === 'apple') {
+      await page.evaluate(() => sessionStorage.setItem('deny-read', 'yes'))
+      await page.reload()
+      await expect(page.getByRole('alert')).toContainText('O Firebase recusou')
+      await page.getByRole('button', { name: /Inserir texto/ }).click()
+      await expect(page.getByRole('dialog').getByLabel('Transcrição', { exact: true })).toBeVisible()
+      await page.getByRole('button', { name: 'Fechar', exact: true }).click()
+      await page.evaluate(() => sessionStorage.removeItem('deny-read'))
+      await page.getByRole('button', { name: 'Tentar novamente' }).click()
+      await expect(page.getByRole('button', { name: /Conversa fictícia/ })).toBeVisible()
+    }
+    await page.getByRole('button', { name: /Sair da conta/ }).click()
+    await expect(page.getByRole('heading', { name: 'Entre no Recall' })).toBeVisible()
   }
   await page.getByRole('button', { name: 'Acessar dados deste dispositivo' }).click()
   const google = page.getByRole('button', { name: 'Continuar com Google' })
@@ -103,6 +157,7 @@ test('a entrada online abre cada provedor sem pedir a senha do cofre', async ({ 
   await page.getByRole('button', { name: 'Esqueci a senha' }).click()
   await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('last-command') ?? '{}').command))
     .toBe('firebase_recover')
+  await page.evaluate(() => sessionStorage.setItem('fail-login', 'yes'))
   await google.click()
   await expect(page.getByRole('alert')).toContainText('Retorno simulado')
   expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('last-command') ?? '{}').args))

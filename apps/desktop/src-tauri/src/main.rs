@@ -2,7 +2,7 @@
 
 use recall_core::{
     App, Error,
-    firebase::{Firebase, Method},
+    firebase::{CloudConversation, CloudWrite, Firebase, Method},
 };
 use serde_json::Value;
 use zeroize::Zeroizing;
@@ -49,6 +49,7 @@ fn firebase_enabled(
 async fn firebase_open(
     config: State<'_, FirebaseConfiguration>,
     app: State<'_, Arc<App>>,
+    window: tauri::WebviewWindow,
     method: Method,
     password: Option<String>,
     create: bool,
@@ -87,7 +88,7 @@ async fn firebase_open(
     let protect = None;
     #[cfg(not(windows))]
     let _ = anonymous;
-    firebase
+    let result = firebase
         .open(
             app.inner().clone(),
             method,
@@ -96,8 +97,31 @@ async fn firebase_open(
             protect,
             open_system_browser,
         )
+        .await;
+    let _ = window.unminimize();
+    let _ = window.set_focus();
+    if !window.is_focused().unwrap_or(false) {
+        let _ = window.request_user_attention(Some(tauri::UserAttentionType::Informational));
+    }
+    result.map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+async fn firebase_cloud_list(app: State<'_, Arc<App>>) -> Result<Vec<CloudConversation>, String> {
+    app.cloud_session()
+        .map_err(|error| error.to_string())?
+        .list()
         .await
-        .map_err(|e| e.to_string())
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+async fn firebase_cloud_write(app: State<'_, Arc<App>>, change: CloudWrite) -> Result<(), String> {
+    app.cloud_session()
+        .map_err(|error| error.to_string())?
+        .write(change)
+        .await
+        .map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -271,6 +295,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             call,
             firebase_enabled,
+            firebase_cloud_list,
+            firebase_cloud_write,
             firebase_open,
             firebase_web,
             firebase_recover,

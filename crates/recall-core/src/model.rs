@@ -78,6 +78,7 @@ pub struct Workspace {
 
 #[derive(Serialize)]
 pub struct Status {
+    pub cloud: bool,
     pub exists: bool,
     pub unlocked: bool,
     pub demo: bool,

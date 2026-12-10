@@ -51,7 +51,10 @@ fn value(data: impl Serialize) -> Result<Value> {
     Ok(serde_json::to_value(data)?)
 }
 
+type CloudAccess = std::result::Result<std::sync::Arc<firebase::CloudSession>, String>;
+
 struct Session {
+    cloud: Option<CloudAccess>,
     db: Option<Connection>,
     demo: bool,
     guest: bool,
@@ -76,6 +79,7 @@ impl Session {
         for (_, job) in self.jobs.drain() {
             job.cancel();
         }
+        self.cloud = None;
         self.pair = None;
         self.invitation = None;
         self.epoch = self.epoch.wrapping_add(1);
@@ -95,6 +99,14 @@ pub struct App {
     ollama_test_url: Option<String>,
 }
 impl App {
+    pub fn cloud_session(&self) -> Result<std::sync::Arc<firebase::CloudSession>> {
+        self.session()?
+            .cloud
+            .clone()
+            .ok_or_else(|| Error::user("Entre na conta para acessar suas conversas."))?
+            .map_err(Error::user)
+    }
+
     pub fn vault_exists(&self) -> bool {
         self.path.exists()
     }
@@ -114,6 +126,7 @@ impl App {
             ollama_test_url: None,
             capture_ready: false.into(),
             session: Mutex::new(Session {
+                cloud: None,
                 db: None,
                 demo: false,
                 guest: false,
@@ -172,7 +185,7 @@ impl App {
             } => {
                 let password = Zeroizing::new(password);
                 tokio::task::block_in_place(|| {
-                    self.open_vault(&password, create, email.as_deref(), None, None)
+                    self.open_vault(&password, create, email.as_deref(), None, None, None)
                 })
             }
             other => tokio::task::block_in_place(|| self.local(other)),
@@ -185,6 +198,7 @@ impl App {
         email: Option<&str>,
         firebase_account: Option<&str>,
         device_key: Option<&firebase::ProtectKey>,
+        cloud: Option<CloudAccess>,
     ) -> Result<Value> {
         let mut session = self.session()?;
         if session.db.is_some() {
@@ -233,8 +247,10 @@ impl App {
         }
         tx.commit()?;
         session.change(Some(db), false);
+        session.cloud = cloud;
         session.managed_key = device_key.map(|_| Zeroizing::new(password.to_owned()));
         value(Status {
+            cloud: session.cloud.is_some(),
             exists: true,
             unlocked: true,
             demo: false,
@@ -254,6 +270,7 @@ impl App {
         session.change(Some(db), true);
         session.guest = guest;
         value(Status {
+            cloud: session.cloud.is_some(),
             exists: self.path.exists(),
             unlocked: true,
             demo: true,
@@ -266,6 +283,7 @@ impl App {
         let mut session = self.session()?;
         match command {
             Command::Status => value(Status {
+                cloud: session.cloud.is_some(),
                 exists: self.path.exists(),
                 unlocked: session.db.is_some(),
                 demo: session.demo,
@@ -297,6 +315,7 @@ impl App {
                 let password = Zeroizing::new(password);
                 backup::restore(&self.path, &password, &backup)?;
                 value(Status {
+                    cloud: session.cloud.is_some(),
                     exists: true,
                     unlocked: false,
                     demo: false,
@@ -314,6 +333,7 @@ impl App {
                 }
                 session.change(None, false);
                 value(Status {
+                    cloud: session.cloud.is_some(),
                     exists: self.path.exists(),
                     unlocked: false,
                     demo: false,
