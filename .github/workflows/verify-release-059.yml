@@ -1,0 +1,68 @@
+name: Validar e publicar o instalador 0.5.9
+on:
+  push:
+    branches: [recall-v0.5.9-release-assets]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run build:desktop
+      - name: Empacotar os componentes do Recall
+        shell: pwsh
+        run: |
+          $target = New-Item -ItemType Directory -Force target/x86_64-pc-windows-gnu/release
+          Copy-Item packaging/recall-desktop.exe,packaging/WebView2Loader.dll $target
+          $cache = New-Item -ItemType Directory -Force target/whisper-downloads
+          curl.exe -fL --retry 3 'https://github.com/Yumi-Lab/whisper-models/releases/download/v1/ggml-small-q5_1.bin' -o "$cache/ggml-small-q5_1.bin"
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao obter os pesos do modelo.' }
+          python scripts/prepare-whisper.py
+          if ($LASTEXITCODE -ne 0) { throw 'Falha na verificação dos recursos.' }
+          npm run desktop -- bundle --target x86_64-pc-windows-gnu --bundles nsis --ci
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao gerar o instalador.' }
+          $assets = New-Item -ItemType Directory release-assets
+          Copy-Item "$target/bundle/nsis/*_x64-setup.exe" "$assets/Recall-AI-Setup-Windows-x64.exe"
+      - name: Instalar e validar o Whisper incluído
+        shell: pwsh
+        run: |
+          $folder = Join-Path $env:RUNNER_TEMP 'recall-059'
+          $setup = Start-Process -FilePath release-assets/Recall-AI-Setup-Windows-x64.exe -ArgumentList @('/S', "/D=$folder") -PassThru -Wait
+          if ($setup.ExitCode -ne 0) { throw "Falha no instalador ($($setup.ExitCode))." }
+          $model = Join-Path $folder 'whisper/ggml-small-q5_1.bin'
+          if ((Get-FileHash $model).Hash -ne 'ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb') { throw 'Modelo incorreto.' }
+          $extension = Join-Path $folder 'chrome-extension/manifest.json'
+          if ((Get-Content -Raw $extension | ConvertFrom-Json).manifest_version -ne 3) { throw 'Extensão ausente ou inválida.' }
+          $probe = Join-Path $folder 'whisper-regression.exe'
+          Copy-Item packaging/whisper-regression.exe $probe
+          & $probe --exact --ignored whisper::tests::transcribes_synthetic_portuguese_through_pipes
+          if ($LASTEXITCODE -ne 0) { throw 'O Whisper não devolveu as palavras esperadas.' }
+      - name: Publicar um único instalador
+        shell: bash
+        working-directory: release-assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view v0.5.9 >/dev/null 2>&1; then
+            exit 0
+          fi
+          cat > notes.md <<'NOTES'
+          ## Recall AI para Windows x64
+
+          O instalador inclui o Recall, a extensão Chrome e o Whisper para transcrição local. Os botões Google, Apple e e-mail abrem a opção selecionada no navegador padrão do Windows.
+
+          O login e a IA pela internet dependem da publicação do Firebase pelo administrador do projeto. Consulte o estado da publicação antes de distribuir. O instalador está sem assinatura digital.
+
+          [Estado da publicação](https://github.com/pedrowenz-a17y/Recall/blob/main/IMPLEMENTATION_STATUS.md)
+
+          NOTES
+          printf 'SHA-256 do instalador: `%s`\n' "$(sha256sum Recall-AI-Setup-Windows-x64.exe | cut -d' ' -f1)" >> notes.md
+          gh release create v0.5.9 --target 7238d44417da5934ed761884f22367adf586d65e --prerelease --title 'Recall AI 0.5.9 para Windows x64' --notes-file notes.md Recall-AI-Setup-Windows-x64.exe
