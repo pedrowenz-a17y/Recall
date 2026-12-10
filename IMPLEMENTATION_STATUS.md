@@ -8,6 +8,8 @@ O Recall AI tem um fluxo utilizável de criação, importação, edição, consu
 
 Os links de entrada agora passam pelo `ShellExecuteW` para abrir no navegador padrão. A versão 0.5.8 chamava diretamente o Explorador de Arquivos, que podia abrir a pasta Documentos ao receber o link. O Recall exibe um aviso se o Windows retornar um erro ao abrir o link.
 
+O executável compilou para Windows x64. O teste de interface verificou os destinos selecionados, e o GitHub instalou a versão empacotada e validou o Whisper no Windows. A abertura do navegador no computador do usuário ainda precisa ser confirmada. [Instalador](https://github.com/pedrowenz-a17y/Recall/releases/tag/v0.5.9) · [Validação no Windows](https://github.com/pedrowenz-a17y/Recall/actions/runs/48614208496)
+
 ## Entrada online · 0.5.8
 
 Os botões Google, Apple e e-mail abrem a tela correspondente do Recall no navegador. Cadastro e recuperação de senha seguem pelo mesmo caminho. O acesso ao cofre local fica na opção **Acessar dados deste dispositivo**. Uma chave local ausente ou ilegível não oculta a entrada online.
