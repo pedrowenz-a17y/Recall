@@ -1,3 +1,4 @@
+import { Download } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 type InstallEvent = Event & {
@@ -49,7 +50,9 @@ export function InstallApp() {
     window.dispatchEvent(new Event('recall-install'))
   }
   return <>
-    <button className="secondary" onClick={() => { setMessage(''); dialog.current?.showModal() }}>Instalar aplicativo</button>
+    <button className="secondary install" title="Instalar aplicativo" aria-label="Instalar aplicativo" onClick={() => { setMessage(''); dialog.current?.showModal() }}>
+      <Download size={16} aria-hidden="true"/><span>Instalar aplicativo</span>
+    </button>
     <dialog ref={dialog} aria-labelledby="install-title">
       <img src="/icons/recall-192.png" width="48" height="48" alt="" />
       <h2 id="install-title">Instalar Recall AI</h2>

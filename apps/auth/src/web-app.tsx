@@ -3,10 +3,8 @@ import {
   browserLocalPersistence, getAuth, inMemoryPersistence, onIdTokenChanged, sendEmailVerification,
   sendPasswordResetEmail, setPersistence, signOut, updateProfile, type Auth, type User,
 } from 'firebase/auth'
-import { AudioLines, ChevronLeft, LogOut } from 'lucide-react'
+import { AudioLines, ChevronLeft, ChevronRight, LogOut } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
-import { LaunchIntro } from '../../desktop/src/launch-intro'
-import { LoginSoundPrint } from '../../desktop/src/sound-print'
 import { ProviderIcon } from '../../desktop/src/provider-icon'
 import { authenticate, authError, type Method } from './web-auth'
 import { InstallApp, ReleaseNotice, useOnline } from './pwa'
@@ -16,7 +14,6 @@ const providers = [
   ['google', 'Continuar com Google'],
   ['apple', 'Continuar com Apple'],
   ['email', 'Entrar com e-mail e senha'],
-  ['anonymous', 'Continuar como visitante'],
 ] as const
 
 const titles = {
@@ -47,12 +44,11 @@ export function WebApp({ app }: { app: FirebaseApp }) {
   }
 
   return <>
-    <LaunchIntro />
     <header className="site-header">
       <a href="/" className="brand"><AudioLines size={20} aria-hidden="true" /> Recall</a>
       <div className="header-actions"><InstallApp />
-      {account && <button className="secondary sign-out" type="button" onClick={() => void leave()}>
-        <LogOut size={17} aria-hidden="true" /> Sair da conta
+      {account && <button aria-label="Sair da conta" title="Sair da conta" className="secondary sign-out" type="button" onClick={() => void leave()}>
+        <LogOut size={17} aria-hidden="true" /> <span>Sair da conta</span>
       </button>}</div>
     </header>
     {!online && <aside className="offline-banner" role="status">Sem conexão. A leitura de novos dados, o login e a IA precisam de internet.</aside>}
@@ -63,7 +59,7 @@ export function WebApp({ app }: { app: FirebaseApp }) {
         <Workspace key={account.user.uid} app={app} user={account.user} />
       </Suspense>
       : <main className="sign-in">
-        <div className="sign-in-art" aria-hidden="true"><LoginSoundPrint /></div>
+        <div className="sound-art" aria-hidden="true" />
         <section className="sign-in-card" aria-label="Conta Recall">
           {account === undefined ? <p role="status">Carregando o Recall…</p>
             : account ? <VerifyEmail auth={auth} user={account.user} />
@@ -128,15 +124,21 @@ function Login({ auth }: { auth: Auth }) {
   return <>
     <h1>{titles[view]}</h1>
     {view === 'methods' ? <>
+      <p className="login-caption">Transcreva, organize e revisite suas conversas.</p>
       <div className="providers" aria-label="Métodos de entrada">
-        {providers.map(([method, label]) => <button key={method} className="secondary provider" type="button" disabled={busy}
+        {providers.map(([method, label]) => <button key={method} className={method === 'google' ? 'provider' : 'secondary provider'} type="button" disabled={busy}
           onClick={() => method === 'email' ? show('email') : void run(method)}>
-          <ProviderIcon provider={method} /> {label}
+          <ProviderIcon provider={method} /> {label}<ChevronRight size={16} aria-hidden="true"/>
         </button>)}
       </div>
       <div className="account-links">
         <button className="text-button" disabled={busy} onClick={() => show('register')}>Criar conta</button>
         <button className="text-button" disabled={busy} onClick={() => show('reset')}>Esqueci a senha</button>
+      </div>
+      <div className="guest-option">
+        <button className="text-button" disabled={busy} onClick={() => void run('anonymous')}>
+          <ProviderIcon provider="anonymous" /> Continuar como visitante
+        </button>
       </div>
     </> : <>
       {view === 'google' || view === 'apple' ? <button className="secondary provider" type="button" disabled={busy}

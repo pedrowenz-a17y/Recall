@@ -1,4 +1,4 @@
-import { FileText, FileUp, Plus, Search } from 'lucide-react'
+import { ChevronRight, FileUp, MessageSquare, Plus, Search, Save, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { WebCapture } from './web-capture'
 import { readTranscript } from '../../desktop/src/import'
@@ -103,25 +103,28 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
   const term = search.trim().toLocaleLowerCase('pt-BR')
   const visible = conversations.filter(item => !term || `${item.title}\n${item.text}`.toLocaleLowerCase('pt-BR').includes(term))
 
+  const searchBox = <label className="workspace-search">
+    <Search size={17} aria-hidden="true" />
+    <input type="search" placeholder="Buscar conversas" aria-label="Buscar conversas" value={search} onChange={event => setSearch(event.target.value)} />
+  </label>
+
+  const editTitle = draft?.conversation ? 'Editar conversa' : 'Nova conversa'
   const Container = onLocalCopy ? 'section' : 'main'
   return <Container className="workspace" aria-busy={busy} aria-label={onLocalCopy ? 'Conversas da conta' : undefined}>
-    {classicHome && !draft && <>
-      <section className="classic-hero">
-        <div><h1>Suas conversas, <em>em palavras.</em></h1>
-        <p>Revise suas transcrições e encontre cada conversa no seu espaço de trabalho.</p>
-        <button className="button primary" onClick={() => open()}><Plus size={18}/> Nova conversa</button></div>
-      </section>
-      <section className="classic-quick"><h2>Acesso rápido</h2>
-        <div><button className="secondary" onClick={() => open()}><FileText/><strong>Inserir texto</strong><small>Cole e organize uma conversa.</small></button>
-        <button className="secondary" disabled={busy} onClick={() => importInput.current?.click()}><FileUp/><strong>Importar transcrição</strong><small>Abra um arquivo de transcrição.</small></button></div>
-      </section>
-      <WebCapture onImport={() => importInput.current?.click()} onTranscript={(title, text) => {
-        setConsent(false); setConfirmDelete(false); setError(''); setDraft({ title, text })
-      }}/>
-    </>}
+    {classicHome && !draft && <WebCapture busy={busy} onCreate={() => open()} onImport={() => importInput.current?.click()} onTranscript={(title, text) => {
+      setConsent(false)
+      setConfirmDelete(false)
+      setError('')
+      setDraft({ title, text })
+    }}/>}
     <header className="workspace-heading">
-      <div>{onLocalCopy ? <h2>Conversas da conta</h2> : classicHome ? <h2>{draft ? 'Espaço de trabalho' : 'Conversas recentes'}</h2> : <h1>Suas conversas</h1>}<p>{guest ? 'Sessão de visitante. As conversas são descartadas ao sair.' : 'Acesse suas transcrições em qualquer dispositivo com a sua conta.'}</p></div>
-      <div className="workspace-actions" style={classicHome ? {display: 'none'} : undefined}>
+      <div>
+        {onLocalCopy ? <h2>Conversas da conta</h2> : classicHome && !draft ? <h2>Conversas recentes</h2> :
+          <h1>{draft ? editTitle : 'Suas conversas'}</h1>}
+        {guest && <p>Sessão de visitante. As conversas são descartadas ao sair.</p>}
+        {!guest && !classicHome && !draft && <p>Acesse suas transcrições em qualquer dispositivo com a sua conta.</p>}
+      </div>
+      <div className="workspace-actions" hidden={classicHome || (!!draft && !onLocalCopy)}>
         <label className="button secondary import-file"><FileUp size={17} /> Importar texto
           <input ref={importInput} type="file" accept=".txt,.md,.srt,.vtt,.json" disabled={busy || !!draft}
             onChange={event => {
@@ -132,6 +135,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
         </label>
         <button className="button primary" disabled={busy || !!draft} onClick={() => open()}><Plus size={18} /> Nova conversa</button>
       </div>
+      {classicHome && !draft && searchBox}
     </header>
     {error && <p role="alert">{error}</p>}
     {connectionError && <div className="workspace-message">
@@ -140,7 +144,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
     </div>}
     {draft ? <>
       <form className="conversation-editor" onSubmit={save}>
-        <h2>{draft.conversation ? 'Editar conversa' : 'Nova conversa'}</h2>
+        {onLocalCopy && <h2>{editTitle}</h2>}
         <label>Título<input required value={draft.title} maxLength={maxTitle} disabled={busy}
           onChange={event => setDraft({ ...draft, title: event.target.value })} /></label>
         <label>Transcrição<textarea required value={draft.text} maxLength={maxText} rows={12} disabled={busy}
@@ -151,7 +155,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
           <button type="button" className="button secondary" disabled={busy} onClick={() => void write(draft, true)}>Confirmar exclusão</button>
           <button type="button" className="button secondary" disabled={busy} onClick={() => setConfirmDelete(false)}>Voltar à edição</button>
         </div> : <div className="workspace-actions">
-          <button className="button primary" disabled={busy}>{busy ? 'Salvando…' : 'Salvar conversa'}</button>
+          <button className="button primary" disabled={busy}>{!onLocalCopy && <Save size={16}/>}{busy ? 'Salvando…' : 'Salvar conversa'}</button>
           <button type="button" className="button secondary" disabled={busy} onClick={() => { setDraft(undefined); setError('') }}>Fechar edição</button>
           {onLocalCopy && draft.conversation && <button type="button" className="button secondary" disabled={busy || !draft.title.trim() || !draft.text.trim()} onClick={async () => {
             setBusy(true)
@@ -160,21 +164,24 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
             catch (reason) { setError(reason instanceof Error ? reason.message : 'Não foi possível copiar a conversa para o cofre.') }
             finally { setBusy(false) }
           }}>Abrir cópia no cofre local</button>}
-          {draft.conversation && <button type="button" className="text-button" disabled={busy} onClick={() => setConfirmDelete(true)}>Excluir conversa</button>}
+          {draft.conversation && <button type="button" className="text-button" disabled={busy} onClick={() => setConfirmDelete(true)}>{!onLocalCopy && <Trash2 size={16}/>}Excluir conversa</button>}
         </div>}
       </form>
       {!confirmDelete && renderAssistant?.(draft.text)}
     </> : <>
-      <label className="workspace-search"><Search size={17} aria-hidden="true" />
-        <input type="search" placeholder="Buscar conversas" aria-label="Buscar conversas" value={search} onChange={event => setSearch(event.target.value)} />
-      </label>
+      {!classicHome && searchBox}
       {loading ? <p role="status">Carregando conversas…</p> : visible.length ? <ul className="conversation-list">
         {visible.map(conversation => <li key={conversation.id}>
           <button className="button secondary" onClick={() => open(conversation)} disabled={busy}>
+            {!onLocalCopy && <MessageSquare size={18}/>}
             <strong>{conversation.title}</strong><span>{conversation.text.slice(0, 150)}</span>
+            {!onLocalCopy && <ChevronRight size={16}/>}
           </button>
         </li>)}
-      </ul> : !connectionError && <p>{term ? 'Nenhuma conversa encontrada.' : 'Nenhuma conversa salva ainda.'}</p>}
+      </ul> : !connectionError && <div className="empty-list">
+        {!onLocalCopy && <MessageSquare size={20}/>}
+        <p>{term ? 'Nenhuma conversa encontrada.' : 'Nenhuma conversa salva ainda.'}</p>
+      </div>}
     </>}
   </Container>
 }
