@@ -6,9 +6,11 @@ Veja o [estado da implementação](IMPLEMENTATION_STATUS.md), a [arquitetura](do
 
 ## Recall no navegador
 
-O build web abre com o login centralizado e permite criar, importar, editar e buscar transcrições. Uma conta Firebase com e-mail verificado dá acesso às mesmas conversas em outros dispositivos. O modo visitante mantém as conversas apenas durante a sessão.
+No navegador, use **Transcrever áudio** para abrir o Whisper local ou **Importar** para carregar uma transcrição. Uma conta Firebase com e-mail verificado dá acesso às mesmas conversas em outros dispositivos. O modo visitante mantém as conversas apenas durante a sessão.
 
-O projeto usa Firebase Hosting, Authentication e Cloud Firestore. Resumos e perguntas usam o Firebase AI Logic quando a IA na nuvem está habilitada. [Configurar e publicar a versão web](docs/FIREBASE_AUTH.md)
+Abra uma conversa ou escolha uma ferramenta na barra lateral. **Resumo** seleciona frases e filtra decisões e tarefas por palavras-chave. **Mapa mental** liga até seis trechos ao título e permite baixar uma imagem PNG. **Linha do tempo** mantém a ordem do texto e mostra os horários disponíveis. Selecione um trecho para localizá-lo na transcrição.
+
+Essas três ferramentas rodam no navegador. O assistente opcional usa Firebase AI Logic quando configurado. O projeto usa Firebase Hosting, Authentication e Cloud Firestore. [Configurar e publicar a versão web](docs/FIREBASE_AUTH.md)
 
 ### Instalar o PWA e mover transcrições
 

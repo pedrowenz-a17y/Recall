@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AudioLines, CircleStop, FileAudio, HardDrive, Mic, MonitorSpeaker, Play, X } from 'lucide-react'
+import { Signal } from './signal'
 import { clock, LiveAudio, readAudio, type InputMode, type Meter, type Segment } from './live-audio'
 
 const sources = [
@@ -11,7 +12,8 @@ const sources = [
 type Phase = 'setup' | 'loading' | 'ready' | 'requesting' | 'listening' | 'paused' | 'failed'
 type Job = { samples: Float32Array; source: string; start: number }
 
-export function AudioDialog({ onClose, onTranscript }: {
+export function AudioDialog({ onClose, onTranscript, paused }: {
+  paused: boolean
   onClose: () => void
   onTranscript: (title: string, text: string) => void
 }) {
@@ -188,10 +190,9 @@ export function AudioDialog({ onClose, onTranscript }: {
       </div>
       {(!canShare || !canRecord) && <p>Para compartilhar o som do PC, use o Chrome ou Edge no computador.</p>}
       {mode === 'system' && <>
-        <p>Escolha uma aba ou tela no seletor do navegador e marque <strong>Compartilhar áudio</strong>. A disponibilidade do som do sistema depende do navegador e do sistema operacional.</p>
-        <label className="check"><input type="checkbox" checked={microphone} onChange={e => setMicrophone(e.target.checked)}/> Incluir meu microfone em uma faixa separada</label>
+        <p>Escolha uma aba ou tela e marque <strong>Compartilhar áudio</strong>.</p>
+        <label className="check"><input type="checkbox" checked={microphone} onChange={e => setMicrophone(e.target.checked)}/> Incluir meu microfone</label>
       </>}
-      {mode === 'mic' && <p>Use o microfone do dispositivo para ditar ou acompanhar uma conversa presencial.</p>}
       {isFile && <label className="audio-picker"><FileAudio size={22}/>{audio?.name || 'Escolher áudio'}
         <small>Até 30 minutos e 64 MB</small>
         <input type="file" accept="audio/*,.m4a,.wav,.mp3,.webm" onChange={event => {
@@ -203,11 +204,11 @@ export function AudioDialog({ onClose, onTranscript }: {
       <div className="model-row">
         <HardDrive size={19}/>
         <div><strong>{model ? 'Whisper Small · PC' : 'Whisper Tiny · Automático'}</strong>
-          <small>{model ? model.name : 'O navegador baixa o modelo no primeiro uso.'}</small></div>
+          <small>{model ? model.name : 'Download no primeiro uso.'}</small></div>
         {model ? <button className="text-button" onClick={() => setModel(undefined)}>Automático</button> :
         <label className="import-file secondary">Usar modelo do PC<input type="file" accept=".bin" onChange={event => setModel(event.target.files?.[0])}/></label>}
       </div>
-      <p className="model-help">Já tem o Recall para Windows? Selecione <b>ggml-small-q5_1.bin</b> na pasta <b>whisper</b> da instalação.</p>
+      <details className="model-help"><summary>Opções do modelo</summary><p>Para usar o Whisper Small, selecione o arquivo ggml-small-q5_1.bin na pasta whisper do Recall para Windows.</p></details>
       {!isFile && <label className="check"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)}/> Tenho autorização para transcrever esta conversa.</label>}
       <button className="prepare" disabled={isFile ? !audio || !!error : !consent} onClick={() => void prepare()}>
         <AudioLines size={18}/>{isFile ? 'Transcrever arquivo' : 'Preparar Whisper'}
@@ -218,12 +219,13 @@ export function AudioDialog({ onClose, onTranscript }: {
       {!isFile && phase !== 'loading' && <div className="studio">
         <div className="studio-bar"><strong>{listening ? 'Capturando' : phase === 'paused' ? 'Pausado' : phase === 'ready' ? 'Whisper pronto' : 'Captura parada'}</strong>
           <time>{clock(meter.elapsed)}</time></div>
+        {listening && <Signal paused={paused} level={Math.max(0,...meter.levels)}/>}
         {mode === 'system' && <label>Som compartilhado<meter min="0" max="100" value={meter.levels[0] ?? 0}/></label>}
         {(mode === 'mic' || microphone) && <label>Microfone<meter min="0" max="100" value={meter.levels[mode === 'mic' ? 0 : 1] ?? 0}/></label>}
         {segments.length > 0 && <div className="live-text" ref={preview}>{segments.map(({start,source,text},i) =>
           <p key={i}><strong>{clock(start)} · {source}</strong>{text}</p>)}</div>}
         {pending > 0 && <p role="status">{status || 'Transcrevendo…'} · {pending} na fila</p>}
-        {listening && !segments.length && !pending && <p>Os primeiros trechos aparecem após 8 a 12 segundos de fala e o processamento do Whisper.</p>}
+        {listening && !segments.length && !pending && <p>Aguardando o primeiro trecho…</p>}
         {phase === 'paused' && !pending && !segments.length && <p>Nenhuma fala reconhecida. Confira o nível de áudio e tente novamente.</p>}
       </div>}
       <div className="workspace-actions">
@@ -238,6 +240,6 @@ export function AudioDialog({ onClose, onTranscript }: {
     </>}
     {result.length > 100000 && <p role="alert">A transcrição excede o limite do editor. Copie o texto em partes.</p>}
     {error && <p role="alert">{error}</p>}
-    <p className="privacy">O áudio é processado neste dispositivo. Você revisa o texto antes de salvar.</p>
+    <p className="privacy">Áudio processado neste dispositivo.</p>
   </dialog>
 }

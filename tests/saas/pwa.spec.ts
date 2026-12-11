@@ -18,7 +18,7 @@ test('manifesto, instalação opcional, largura móvel e abertura offline', asyn
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
   await context.setOffline(true)
   await page.reload()
-  await expect(page.getByText(/Sem conexão\. A leitura/)).toBeVisible()
+  await expect(page.getByText(/Sem conexão\. Login e sincronização indisponíveis/)).toBeVisible()
   const entries = await page.evaluate(async () => {
     const urls: string[] = []
     for (const name of await caches.keys()) for (const r of await (await caches.open(name)).keys()) urls.push(new URL(r.url).pathname)

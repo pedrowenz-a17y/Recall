@@ -4,6 +4,14 @@
 
 O Recall AI tem um fluxo utilizável de criação, importação, edição, consulta e reabertura de conversas. A interface em português usa React, TypeScript, Vite e React Flow. O núcleo Rust atende tanto a interface de desenvolvimento quanto a aplicação Tauri 2. O armazenamento usa SQLCipher com sete migrações.
 
+## Leitura de conversas no site e no PWA
+
+A barra lateral recolhível abre **Resumo**, **Mapa mental** e **Linha do tempo**. No celular, use o menu ou as abas da própria conversa. As ondas respondem ao ponteiro na tela inicial e ao nível do áudio durante a captura. A animação aceita pausa e respeita a preferência de movimento reduzido.
+
+O resumo seleciona até cinco frases por recorrência de termos, diversidade e indicações de ação. O filtro de decisões e tarefas usa palavras-chave em português e pode errar. O mapa automático liga o título a até seis trechos, com exportação PNG. O editor de mapas do Windows continua separado. A linha do tempo usa a ordem da transcrição e mostra horários disponíveis, inclusive nas novas importações de SRT, VTT e JSON. Selecionar o texto de um trecho destaca a passagem original. O cálculo local usa somente a conversa aberta, sem solicitar serviços de IA ou criar coleções no Firestore.
+
+Passaram 7 testes TypeScript e 12 de navegador com dados fictícios, incluindo Whisper Small com fontes simuladas, exportação, navegação até a frase original e importação VTT. As verificações de janela Google e do Firestore entre contas ficaram fora desta execução. As compilações web, interface desktop e extensão passaram. A inspeção no Chromium cobriu larguras de 320 a 1440 px. O pacote para Hosting foi comparado arquivo por arquivo com o build de produção. A publicação depende de uma sessão Firebase autorizada.
+
 ## SaaS individual e PWA
 
 A versão web recebeu instalação opcional, cache público versionado para abertura offline, atualização controlada, perfil por conta e migração explícita das transcrições do cofre. A validação local aprovou o build, quatro testes de PWA e dois de autenticação com o emulador. O parser e o lint oficial passaram nas regras. Os testes comportamentais do Firestore, o popup real do Google e a instalação pelo sistema operacional dependem de um ambiente com acesso e política de instalação apropriados. [Relatório técnico e procedimento de homologação](docs/SAAS_PWA.md)

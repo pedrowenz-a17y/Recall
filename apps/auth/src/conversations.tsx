@@ -1,5 +1,7 @@
-import { ChevronRight, Download, FileUp, MessageSquare, Plus, Search, Save, Trash2 } from 'lucide-react'
+import { ChevronRight, Download, FileText, FileUp, MessageSquare, Plus, Search, Save, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Sidebar, type Navigation } from './sidebar'
+import { Insights, tools, type View } from './insights'
 import { WebCapture } from './web-capture'
 import { readTranscript } from '../../desktop/src/import'
 
@@ -27,13 +29,17 @@ function exportText({ title, text }: Transcript) {
 
 const dateLabel = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 
-export function Conversations<Version>({ source, renderAssistant, onLocalCopy, requireConsent, classicHome }: {
-  classicHome?: boolean
+export function Conversations<Version>({ source, renderAssistant, onLocalCopy, requireConsent, navigation, hidden }: {
+  navigation?: Navigation
+  hidden?: boolean
   requireConsent?: boolean
   onLocalCopy?: (value: Transcript) => Promise<void>
   source?: ConversationSource<Version>
   renderAssistant?: (text: string) => ReactNode
 }) {
+  const [view, setView] = useState<View>('text')
+  const editor = useRef<HTMLTextAreaElement>(null)
+  const classicHome = navigation?.route === '/' && view === 'text'
   const [consent, setConsent] = useState(false)
   const importInput = useRef<HTMLInputElement>(null)
   const guest = !source
@@ -70,7 +76,32 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
     })
   }, [source, retry])
 
+  function select(next: View, path: string) {
+    if (!navigation || busy) return
+    if (next === 'text' && draft) {
+      if (edited && !window.confirm('Descartar as alterações desta conversa?')) return
+      setDraft(undefined)
+      setError('')
+    }
+    setView(next)
+    setSearch('')
+    navigation.navigate(path)
+  }
+
+  function reveal(start: number, end: number) {
+    setView('text')
+    requestAnimationFrame(() => {
+      const area = editor.current
+      if (!area) return
+      area.focus()
+      area.setSelectionRange(end,end)
+      area.setSelectionRange(start,end)
+      area.scrollIntoView({ block: 'center' })
+    })
+  }
+
   function open(conversation?: Conversation<Version | null>) {
+    if (!conversation) setView('text')
     setConsent(false)
     setDraft({ conversation, title: conversation?.title ?? '', text: conversation?.text ?? '' })
     setConfirmDelete(false)
@@ -82,7 +113,13 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
     setError('')
     try {
       const segments = await readTranscript(file)
-      const text = segments.map(({ text, speaker }) => speaker ? `${speaker}: ${text}` : text).join('\n\n')
+      const text = segments.map(({ text, speaker, start_ms }) => {
+        const body = speaker ? `${speaker}: ${text}` : text
+        if (!navigation || start_ms == null) return body
+        const seconds = Math.floor(start_ms / 1000)
+        const time = [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2,'0')).join(':')
+        return `[${time}] ${body}`
+      }).join('\n\n')
       if (!text || text.length > maxText) throw new Error('O texto está vazio ou excede 100 mil caracteres.')
       setConsent(false)
       setDraft({ title: file.name.replace(/\.[^.]+$/, '').slice(0, maxTitle), text })
@@ -112,6 +149,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
         await source.write(previous, remove ? null : { title, text })
       }
       setDraft(undefined)
+      setView('text')
       if (!previous) setSearch('')
     } catch (reason) {
       const firebaseError = reason && typeof reason === 'object' && 'code' in reason
@@ -134,7 +172,10 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
 
   const editTitle = draft?.conversation ? 'Editar conversa' : 'Nova conversa'
   const Container = onLocalCopy ? 'section' : 'main'
-  return <Container className="workspace" data-unsaved={unsaved || undefined} aria-busy={busy} aria-label={onLocalCopy ? 'Conversas da conta' : undefined}>
+  const selectedTool = tools.find(tool => tool.key === view)
+  return <>
+    {navigation && <Sidebar navigation={navigation} view={view} select={select}/>}
+    <Container hidden={hidden} className="workspace" data-unsaved={unsaved || undefined} aria-busy={busy} aria-label={onLocalCopy ? 'Conversas da conta' : undefined}>
     {classicHome && !draft && <WebCapture busy={busy} onCreate={() => open()} onImport={() => importInput.current?.click()} onTranscript={(title, text) => {
       setConsent(false)
       setConfirmDelete(false)
@@ -143,10 +184,11 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
     }}/>}
     <header className="workspace-heading">
       <div>
-        {onLocalCopy ? <h2>Conversas da conta</h2> : classicHome && !draft ? <h2>Conversas recentes</h2> :
-          <h1>{draft ? editTitle : 'Suas conversas'}</h1>}
-        {guest && <p>Sessão de visitante. As conversas são descartadas ao sair.</p>}
-        {!guest && !classicHome && !draft && <p>Acesse suas transcrições em qualquer dispositivo com a sua conta.</p>}
+        {onLocalCopy ? <h2>Conversas da conta</h2> : classicHome && !draft ? <h1>Suas conversas</h1> :
+          <h1>{draft ? editTitle : selectedTool?.label ?? 'Suas conversas'}</h1>}
+        {guest && <p>Sessão temporária</p>}
+        {selectedTool && !draft && <p>Escolha uma conversa</p>}
+        {onLocalCopy && !draft && <p>Acesse suas transcrições em qualquer dispositivo com a sua conta.</p>}
       </div>
       <div className="workspace-actions" hidden={classicHome || (!!draft && !onLocalCopy)}>
         <label className="button secondary import-file"><FileUp size={17} /> Importar texto
@@ -171,11 +213,17 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
         {onLocalCopy && <h2>{editTitle}</h2>}
         <label>Título<input required value={draft.title} maxLength={maxTitle} disabled={busy}
           onChange={event => setDraft({ ...draft, title: event.target.value })} /></label>
-        {!onLocalCopy && <div className="editor-tools">
+        {navigation && <div className="reading-tabs" role="group" aria-label="Visualização">
+          <button type="button" className="secondary" aria-pressed={view === 'text'} onClick={() => setView('text')}><FileText size={16}/> Transcrição</button>
+          {tools.map(({key,label,Icon}) => <button type="button" key={key} className="secondary" aria-pressed={view === key} onClick={() => setView(key)}><Icon size={16}/>{label}</button>)}
+        </div>}
+        {view !== 'text' && <Insights key={view} view={view} title={draft.title} text={draft.text} reveal={reveal}
+          download={text => exportText({title: draft.title + ' - ' + selectedTool?.label, text})}/>}
+        {!onLocalCopy && view === 'text' && <div className="editor-tools">
           <span>{draft.text.trim() ? draft.text.trim().split(/\s+/).length : 0} palavras</span>
           <button type="button" className="text-button" disabled={!draft.text.trim()} onClick={() => exportText(draft)}><Download size={16}/> Baixar TXT</button>
         </div>}
-        <label>Transcrição<textarea aria-label="Transcrição" required value={draft.text} maxLength={maxText} rows={12} disabled={busy}
+        <label hidden={view !== 'text'}>Transcrição<textarea ref={editor} aria-label="Transcrição" required={view === 'text'} value={draft.text} maxLength={maxText} rows={12} disabled={busy}
           onChange={event => setDraft({ ...draft, text: event.target.value })} /></label>
         {requireConsent && !confirmDelete && <label className="check"><input type="checkbox" required checked={consent} onChange={event => setConsent(event.target.checked)}/>Tenho autorização para salvar esta transcrição na nuvem.</label>}
         {confirmDelete ? <div className="workspace-message" role="group" aria-label="Confirmação de exclusão">
@@ -187,6 +235,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
           <button type="button" className="button secondary" disabled={busy} onClick={() => {
             if (!onLocalCopy && edited && !window.confirm('Fechar e descartar as alterações desta conversa?')) return
             setDraft(undefined)
+            setView('text')
             setError('')
           }}>Fechar edição</button>
           {onLocalCopy && draft.conversation && <button type="button" className="button secondary" disabled={busy || !draft.title.trim() || !draft.text.trim()} onClick={async () => {
@@ -199,7 +248,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
           {draft.conversation && <button type="button" className="text-button" disabled={busy} onClick={() => setConfirmDelete(true)}>{!onLocalCopy && <Trash2 size={16}/>}Excluir conversa</button>}
         </div>}
       </form>
-      {!confirmDelete && renderAssistant?.(draft.text)}
+      {!confirmDelete && renderAssistant && <details className="assistant-details"><summary>Assistente</summary>{renderAssistant(draft.text)}</details>}
     </> : <>
       {!classicHome && searchBox}
       {loading ? <p role="status">Carregando conversas…</p> : visible.length ? <ul className="conversation-list">
@@ -217,4 +266,5 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
       </div>}
     </>}
   </Container>
+  </>
 }

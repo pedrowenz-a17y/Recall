@@ -1,5 +1,5 @@
 import type { FirebaseApp } from 'firebase/app'
-import type { User } from 'firebase/auth'
+import type { Navigation } from './sidebar'
 import {
   addDoc, collection, doc, getFirestore, onSnapshot, limit, orderBy, query, runTransaction, serverTimestamp,
   type Timestamp,
@@ -9,7 +9,8 @@ import { cloudAIConfigured } from './cloud-ai'
 import { CloudAssistant } from './cloud-assistant'
 import { Conversations, type ConversationSource, type Transcript } from './conversations'
 
-export default function Workspace({ app, user, home }: { home: boolean; app: FirebaseApp; user: User }) {
+export default function Workspace({ app, navigation, hidden }: { navigation: Navigation; hidden: boolean; app: FirebaseApp }) {
+  const user = navigation.user
   const [count, setCount] = useState(40)
   const [more, setMore] = useState(false)
   const [sync, setSync] = useState('Sincronizando…')
@@ -55,7 +56,7 @@ export default function Workspace({ app, user, home }: { home: boolean; app: Fir
     }
   }, [app, isAnonymous, uid, count])
 
-  return <><Conversations classicHome={home} requireConsent={!!source} source={source} renderAssistant={source && cloudAIConfigured ? text => <CloudAssistant app={app} transcript={text} /> : undefined} />
-    {source && (sync || more) && <footer className="sync-footer"><span role="status">{sync}</span>{more && <button className="secondary" onClick={() => setCount(n => n + 40)}>Carregar mais conversas</button>}</footer>}
+  return <><Conversations navigation={navigation} hidden={hidden} requireConsent={!!source} source={source} renderAssistant={source && cloudAIConfigured ? text => <CloudAssistant app={app} transcript={text} /> : undefined} />
+    {!hidden && source && (sync || more) && <footer className="sync-footer"><span role="status">{sync}</span>{more && <button className="secondary" onClick={() => setCount(n => n + 40)}>Carregar mais conversas</button>}</footer>}
   </>
 }

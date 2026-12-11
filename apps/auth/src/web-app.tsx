@@ -5,6 +5,7 @@ import {
 } from 'firebase/auth'
 import { AudioLines, ChevronLeft, ChevronRight, LogOut } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
+import { Signal, MotionControl, useSignalMotion } from './signal'
 import { ProviderIcon } from '../../desktop/src/provider-icon'
 import { authenticate, authError, type Method } from './web-auth'
 import { InstallApp, ReleaseNotice, useOnline } from './pwa'
@@ -28,6 +29,7 @@ type View = keyof typeof titles
 
 export function WebApp({ app }: { app: FirebaseApp }) {
   const online = useOnline()
+  const motion = useSignalMotion()
   const [auth] = useState(() => getAuth(app))
   const [account, setAccount] = useState<{ user: User; verified: boolean } | null>()
   const [error, setError] = useState('')
@@ -45,28 +47,25 @@ export function WebApp({ app }: { app: FirebaseApp }) {
   }
 
   return <>
-    <header className="site-header">
-      <a href="/" className="brand" onClick={event => {
-        if (!account || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-        event.preventDefault()
-        if (location.pathname !== '/') history.pushState(null, '', '/')
-        window.dispatchEvent(new PopStateEvent('popstate'))
-        window.scrollTo(0, 0)
-      }}><AudioLines size={20} aria-hidden="true" /> Recall</a>
+    {(!account || (!account.verified && !account.user.isAnonymous)) && <header className="site-header">
+      <a href="/" className="brand"><AudioLines size={20} aria-hidden="true"/> Recall</a>
       <div className="header-actions"><InstallApp />
       {account && <button aria-label="Sair da conta" title="Sair da conta" className="secondary sign-out" type="button" onClick={() => void leave()}>
         <LogOut size={17} aria-hidden="true" /> <span>Sair da conta</span>
       </button>}</div>
-    </header>
-    {!online && <aside className="offline-banner" role="status">Sem conexão. A leitura de novos dados, o login e a IA precisam de internet.</aside>}
+    </header>}
+    {!online && <aside className="offline-banner" role="status">Sem conexão. Login e sincronização indisponíveis.</aside>}
     {(!account || (!account.verified && !account.user.isAnonymous)) && <ReleaseNotice/>}
     {error && <p className="site-error" role="alert">{error}</p>}
     {account && (account.verified || account.user.isAnonymous)
       ? <Suspense fallback={<main className="workspace"><p role="status">Carregando conversas…</p></main>}>
-        <Workspace key={account.user.uid} app={app} user={account.user} />
+        <Workspace key={account.user.uid} app={app} user={account.user} leave={leave} />
       </Suspense>
       : <main className="sign-in">
-        <div className="sound-art" aria-hidden="true" />
+        <div className="sign-signal">
+          <Signal paused={motion.paused}/>
+          <MotionControl paused={motion.paused} onToggle={motion.toggle}/>
+        </div>
         <section className="sign-in-card" aria-label="Conta Recall">
           {account === undefined ? <p role="status">Carregando o Recall…</p>
             : account ? <VerifyEmail auth={auth} user={account.user} />
@@ -131,7 +130,6 @@ function Login({ auth }: { auth: Auth }) {
   return <>
     <h1>{titles[view]}</h1>
     {view === 'methods' ? <>
-      <p className="login-caption">Transcreva, organize e revisite suas conversas.</p>
       <div className="providers" aria-label="Métodos de entrada">
         {providers.map(([method, label]) => <button key={method} className={method === 'google' ? 'provider' : 'secondary provider'} type="button" disabled={busy}
           onClick={() => method === 'email' ? show('email') : void run(method)}>

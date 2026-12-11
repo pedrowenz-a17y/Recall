@@ -22,7 +22,7 @@ function manualInstall() {
     return 'No Safari, toque em Compartilhar, escolha Adicionar à Tela de Início e confirme em Adicionar.'
   }
   if (/Safari/.test(navigator.userAgent) && !/Chrom/.test(navigator.userAgent)) return 'No Safari do Mac, abra Arquivo e escolha Adicionar ao Dock, quando disponível.'
-  return 'Abra o menu do navegador e procure Instalar aplicativo ou Adicionar à tela inicial. Se a opção estiver indisponível, você pode continuar usando o Recall nesta aba.'
+  return 'Abra o menu do navegador e procure Instalar aplicativo ou Adicionar à tela inicial. '
 }
 export function InstallApp() {
   const [state, refresh] = useState({ installed, available: !!promptEvent })
@@ -45,7 +45,7 @@ export function InstallApp() {
       await event.prompt()
       const { outcome } = await event.userChoice
       if (outcome === 'accepted') dialog.current?.close()
-      else setMessage('Instalação cancelada. Você pode continuar pelo navegador.')
+      else setMessage('Instalação cancelada.')
     } catch { setMessage(manualInstall()) }
     window.dispatchEvent(new Event('recall-install'))
   }
@@ -55,8 +55,7 @@ export function InstallApp() {
     </button>
     <dialog ref={dialog} aria-labelledby="install-title">
       <img src="/icons/recall-192.png" width="48" height="48" alt="" />
-      <h2 id="install-title">Instalar Recall AI</h2>
-      <p>Abra o Recall pela tela inicial ou pelo menu de aplicativos, em uma janela própria.</p>
+      <h2 id="install-title">Instalar Recall</h2>
       {state.available ? <button onClick={() => void install()}>Instalar aplicativo</button> : <p>{manualInstall()}</p>}
       {message && <p role="status">{message}</p>}
       <div className="workspace-actions"><button className="secondary" onClick={() => dialog.current?.close()}>Continuar pelo navegador</button>
