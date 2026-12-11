@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 npm run build:auth
-node_modules/.bin/playwright test --config playwright.saas.config.ts pwa.spec
+node_modules/.bin/playwright test --config playwright.saas.config.ts pwa.spec web-capture.spec
 dist=$(mktemp -d)
 trap 'rm -rf -- "$dist"' EXIT
 node_modules/.bin/vite build apps/auth --mode emulator --outDir "$dist"

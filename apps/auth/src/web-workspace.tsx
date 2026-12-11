@@ -5,6 +5,7 @@ import {
   type Timestamp,
 } from 'firebase/firestore'
 import { useMemo, useState } from 'react'
+import { cloudAIConfigured } from './cloud-ai'
 import { CloudAssistant } from './cloud-assistant'
 import { Conversations, type ConversationSource, type Transcript } from './conversations'
 
@@ -24,9 +25,13 @@ export default function Workspace({ app, user, home }: { home: boolean; app: Fir
           setSync(snapshot.metadata.hasPendingWrites ? 'Alterações pendentes' : snapshot.metadata.fromCache ? 'Aguardando conexão com o servidor' : 'Sincronização concluída')
           onData(snapshot.docs.slice(0, count).map(document => {
             const data = document.data() as Transcript & { updatedAt: Timestamp | null }
-            return { id: document.id, title: data.title, text: data.text, version: data.updatedAt }
+            return {
+              id: document.id, title: data.title, text: data.text, version: data.updatedAt,
+              updated: data.updatedAt?.toMillis?.(),
+            }
           }))
         }, error => {
+          setMore(false)
           setSync('')
           onError(error.code === 'permission-denied' ? 'O Firestore recusou o acesso às conversas desta conta.' : 'Não foi possível carregar suas conversas do Firestore. Tente novamente.')
         })
@@ -50,7 +55,7 @@ export default function Workspace({ app, user, home }: { home: boolean; app: Fir
     }
   }, [app, isAnonymous, uid, count])
 
-  return <><Conversations classicHome={home} requireConsent={!!source} source={source} renderAssistant={source && (text => <CloudAssistant app={app} transcript={text} />)} />
+  return <><Conversations classicHome={home} requireConsent={!!source} source={source} renderAssistant={source && cloudAIConfigured ? text => <CloudAssistant app={app} transcript={text} /> : undefined} />
     {source && (sync || more) && <footer className="sync-footer"><span role="status">{sync}</span>{more && <button className="secondary" onClick={() => setCount(n => n + 40)}>Carregar mais conversas</button>}</footer>}
   </>
 }

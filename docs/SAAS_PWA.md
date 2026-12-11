@@ -40,7 +40,7 @@ Cada conta individual é um espaço privado. As regras conferem UID, provedor, v
 
 O cliente não pode alterar documentos de plano nem atribuir privilégios. O backend das regras lê a custom claim `recall_plan` e a configuração administrativa em `plans/free`, `plans/pro` ou `plans/business`. O campo inteiro `maxTranscriptChars` pode restringir o tamanho de uma transcrição até o teto de 100.000 caracteres. Com os planos sem configuração, aplica-se o limite anterior. O projeto não tem cobrança, cartões, preços, organizações colaborativas, painel administrativo global ou concessão de cargos por interface. Esta implantação mantém espaços individuais. Colaboração, convites e transferência de propriedade exigem um modelo de dados e permissões próprio antes de serem oferecidos.
 
-A aplicação usa avisos internos. Não solicita notificações push. O armazenamento de objetos não faz parte do fluxo de transcrições. O arquivo de regras de Storage nega todas as operações e fica disponível para uma futura configuração dedicada. O deploy proposto seleciona apenas Hosting e Firestore. Nenhum serviço Cloud Run ou Functions é necessário para este fluxo. A IA em nuvem permanece optativa e os controles nativos de captura e Whisper continuam no Windows.
+A aplicação usa avisos internos. Não solicita notificações push. O armazenamento de objetos não faz parte do fluxo de transcrições. O arquivo de regras de Storage nega todas as operações e fica disponível para uma futura configuração dedicada. O deploy proposto seleciona apenas Hosting e Firestore. Nenhum serviço Cloud Run ou Functions é necessário para este fluxo. A IA em nuvem é opcional. A versão web também oferece [captura e transcrição com o modelo local](AUDITORIA_WEB.md).
 
 ## Configurar e publicar
 

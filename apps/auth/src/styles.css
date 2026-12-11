@@ -266,3 +266,50 @@ dialog .close { position:absolute; top:18px; right:18px; min-height:36px; paddin
   .provider { min-height:48px; font-size:14px; }
   .account-links { margin-bottom:12px; }
 }
+
+.recorder { width:min(570px,calc(100% - 24px)); padding:clamp(16px,4vw,28px); max-height:92dvh; }
+.recorder-heading,.studio-bar,.model-row { display:flex; gap:12px; align-items:center; }
+.recorder-heading h2 { margin:0 35px 0 0; }
+.recorder .close { top:clamp(16px,4vw,28px); right:clamp(16px,4vw,28px); }
+.sources { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:24px 0 16px; }
+.sources button { flex-direction:column; padding:15px 4px; gap:9px; font-size:13px; background:var(--field); border-color:var(--line); }
+.sources [aria-pressed=true] { color:var(--accent); background:var(--tint); border-color:var(--accent); }
+.recorder .check { font-size:14px; margin:14px 0; }
+.recorder p { margin:12px 0; }
+.model-row { border-top:1px solid var(--line); padding-top:18px; margin:20px 0 8px; }
+.model-row > svg { color:var(--accent); }
+.model-row > div { flex:1; font-size:13px; overflow-wrap:anywhere; }
+.model-row small,.audio-picker small { color:var(--muted); display:block; font-size:12px; margin-top:4px; font-weight:400; }
+.model-row .import-file { padding:0 10px; min-height:38px; font-size:12px; }
+.recorder .model-help,.recorder .privacy { font-size:12px; margin:8px 0 16px; }
+.recorder .privacy { margin:15px 0 0; text-align:center; }
+.prepare { width:100%; min-height:46px; }
+.audio-picker { overflow-wrap:anywhere; position:relative; padding:20px; text-align:center; justify-items:center; border-radius:12px; border:1px dashed var(--accent); background:var(--tint); color:var(--accent); }
+.audio-picker input { position:absolute; opacity:0; inset:0; height:100%; cursor:pointer; }
+.audio-picker:focus-within { outline:2px solid var(--accent); outline-offset:2px; }
+.studio { border:1px solid var(--line); border-radius:14px; background:var(--field); padding:18px; margin:20px 0; }
+.studio-bar { justify-content:space-between; margin-bottom:14px; font-size:15px; }
+.studio time { font-size:24px; font-variant-numeric:tabular-nums; color:var(--accent); }
+.studio label { font-size:13px; gap:3px; margin-top:8px; }
+.studio meter { width:100%; height:15px; }
+.studio meter::-webkit-meter-bar { background:var(--line); border:0; }
+.studio meter::-webkit-meter-optimum-value { background:linear-gradient(90deg,#8060df,#7addd7); }
+.live-text { max-height:26dvh; overflow:auto; margin-top:14px; }
+.live-text p { color:var(--ink); }
+.live-text strong { display:block; font-size:12px; color:var(--accent); }
+@media(max-width:480px) {
+  .sources button { font-size:12px; }
+  .model-row { flex-wrap:wrap; gap:8px; }
+  .model-row > div { flex-basis:80%; }
+  .model-row .import-file { width:100%; }
+}
+.editor-tools { display:flex; gap:12px; justify-content:space-between; align-items:center; font-size:13px; color:var(--muted); }
+.editor-tools + label { margin-top:-12px; }
+.conversation-list button { grid-template-columns:auto minmax(0,1fr) auto auto; }
+.conversation-list time { grid-column:3; grid-row:1/3; font-weight:420; color:var(--muted); font-size:12px; }
+.conversation-list svg:last-child { grid-column:4; }
+@media(max-width:600px) {
+  .conversation-list button { grid-template-columns:auto minmax(0,1fr) auto; }
+  .conversation-list time { grid-column:2; grid-row:3; }
+  .conversation-list svg:last-child { grid-column:3; }
+}

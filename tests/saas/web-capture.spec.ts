@@ -25,10 +25,10 @@ test('worker Whisper inicia e solicita os arquivos do modelo sob a política do 
   await context.route('https://huggingface.co/**', r => { requested = true; return r.fulfill({status:503,body:'Teste sem modelo'}) })
   await page.goto('/')
   const result = await page.evaluate(() => new Promise<string>((resolve,reject) => {
-    const w = new Worker('/whisper/transcribe-v1.js',{type:'module'})
+    const w = new Worker('/whisper/audio-v2.js',{type:'module'})
     w.onerror = () => { w.terminate(); reject(new Error('Falha ao carregar worker')) }
     w.onmessage = e => { if (e.data.error) { w.terminate(); resolve(e.data.error) } }
-    w.postMessage(new Float32Array(16000))
+    w.postMessage({type:'load'})
   }))
   expect(requested).toBeTruthy()
   expect(result).toContain('modelo')

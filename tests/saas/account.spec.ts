@@ -79,3 +79,50 @@ test('início clássico mantém a conversa ao navegar entre início e lista', as
   await expect(page.getByRole('heading',{name:'Acesso rápido'})).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
 })
+
+test('Whisper local reconhece a fala compartilhada e encerra as duas fontes antes da revisão', async ({page}) => {
+  const model = process.env.RECALL_TEST_WHISPER_MODEL
+  test.skip(!model, 'Requer o modelo Small Q5_1 da edição Windows.')
+  test.setTimeout(120000)
+  const { readFile } = await import('node:fs/promises')
+  const sample = await readFile('tests/fixtures/whisper-pt.pcm')
+  await page.goto('/')
+  await page.getByRole('button',{name:'Continuar como visitante'}).click()
+  await page.getByRole('button',{name:'Transcrever áudio'}).click()
+  const tracks = await page.evaluateHandle(encoded => {
+    const streams: MediaStream[] = []
+    function createStream(play: boolean) {
+      const ctx = new AudioContext({sampleRate:16000})
+      const sink = ctx.createMediaStreamDestination()
+      const pcm = new Int16Array(Uint8Array.from(atob(encoded), c => c.charCodeAt(0)).buffer)
+      const audio = ctx.createBuffer(1, pcm.length, 16000)
+      audio.getChannelData(0).set(Float32Array.from(pcm, x => x / 32768))
+      const source = ctx.createBufferSource()
+      source.buffer = audio
+      source.connect(sink)
+      if (play) source.start(ctx.currentTime + 0.5)
+      streams.push(sink.stream)
+      return sink.stream
+    }
+    Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{value:async () => createStream(true)})
+    Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async () => createStream(false)})
+    return streams
+  }, sample.toString('base64'))
+  await page.getByLabel('Usar modelo do PC').setInputFiles(model!)
+  await page.getByLabel(/Incluir meu microfone/).check()
+  await page.getByLabel(/Tenho autorização/).check()
+  await page.getByRole('button',{name:'Preparar Whisper'}).click()
+  await page.getByRole('button',{name:'Iniciar captura'}).click({timeout:30000})
+  await expect(page.locator('.studio time')).toHaveText('00:05',{timeout:15000})
+  await page.getByRole('button',{name:'Parar captura'}).click()
+  expect(await tracks.evaluate(streams => streams.map(s => s.getAudioTracks()[0].readyState))).toEqual(['ended','ended'])
+  await page.getByRole('button',{name:'Revisar transcrição'}).click({timeout:65000})
+  const text = await page.getByRole('textbox',{name:'Transcrição',exact:true}).inputValue()
+  expect(text).toMatch(/Computador: .*teste de áudio/i)
+  const downloading = page.waitForEvent('download')
+  await page.getByRole('button',{name:'Baixar TXT'}).click()
+  expect(await readFile(await (await downloading).path(),'utf8')).toBe(text)
+  await page.getByRole('button',{name:'Salvar conversa'}).click()
+  await page.getByRole('searchbox').fill('audio')
+  await expect(page.getByRole('button',{name:/teste de áudio/})).toBeVisible()
+})

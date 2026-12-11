@@ -16,7 +16,8 @@ A relação completa de versões fica em `Cargo.lock` e `package-lock.json`. As 
 | VERO (dictionary-pt 4.0.0) | MPL-2.0 ou LGPL-3.0 | Vocabulário e flexões do português brasileiro |
 | Hunspell 1.7.3 e bindings @farscrl/hunspell-wasm 1.0.1 | Hunspell sob MPL/GPL/LGPL, bindings MIT | Revisão ortográfica offline |
 | Silero VAD 6.2 | MIT | Detecção local de voz antes da transcrição |
-| whisper.cpp e Whisper Small multilíngue (Q5_1) | MIT | Transcrição local no Windows |
+| whisper.cpp e Whisper Small multilíngue (Q5_1) | MIT | Transcrição local no Windows e leitura opcional do modelo no navegador |
+| @fugood/node-whisper-wasm 1.2.0-rc.3 | MIT | Motor WebAssembly de uma thread em apps/auth/public/whisper/local |
 
 A arquitetura observou o repositório [google-meet-captions-exporter](https://github.com/nikooo777/google-meet-captions-exporter) em `ae70f8a`. O checkout consultado não apresentou um arquivo de licença. O Recall implementa seu próprio adaptador e não incorpora código ou recursos gráficos daquele repositório.
 

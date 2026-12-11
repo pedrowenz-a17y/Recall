@@ -3,7 +3,7 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { resolve, extname, sep } from 'node:path'
 const root = resolve(process.env.RECALL_TEST_DIST || 'apps/auth/dist')
-const types = { '.webmanifest': 'application/manifest+json', '.js': 'application/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.woff2': 'font/woff2', '.mp4': 'video/mp4' }
+const types = { '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json', '.js': 'application/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.woff2': 'font/woff2', '.mp4': 'video/mp4' }
 const hosting = JSON.parse(await readFile('firebase.json', 'utf8')).hosting
 const emulator = Boolean(process.env.RECALL_TEST_DIST)
 let revision = 0

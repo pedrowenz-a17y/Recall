@@ -36,10 +36,17 @@ export default function AccountShell({ app, user }: { app: FirebaseApp; user: Us
     }
   }, [menu])
   useEffect(() => {
-    function pop() { setRoute(location.pathname); setMenu(false) }
+    function pop() {
+      if (document.querySelector('.recorder[open]')) {
+        history.replaceState(null, '', route)
+        return
+      }
+      setRoute(location.pathname)
+      setMenu(false)
+    }
     window.addEventListener('popstate', pop)
     return () => window.removeEventListener('popstate', pop)
-  }, [])
+  }, [route])
   useEffect(() => {
     if (user.isAnonymous) return
     return onSnapshot(preferenceRef(db, user.uid), snapshot => {
@@ -62,6 +69,8 @@ export default function AccountShell({ app, user }: { app: FirebaseApp; user: Us
     if (path !== location.pathname) history.pushState(null, '', path)
     setRoute(path); setMenu(false)
   }
+  const profile = route === '/perfil' && !user.isAnonymous
+  const knownRoute = ['/', '/conversas', '/perfil'].includes(route)
   return <>
     <button className="secondary menu-toggle" aria-label={menu ? 'Fechar menu' : 'Abrir menu'} aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X/> : <Menu/>}</button>
     <nav className={menu ? "account-nav expanded" : "account-nav"} aria-label="Menu da conta">
@@ -71,9 +80,11 @@ export default function AccountShell({ app, user }: { app: FirebaseApp; user: Us
     </nav>
     {deleting && <aside className="preference-warning" role="status">Exclusão em andamento. Para concluir, abra Meu perfil e confirme a exclusão novamente. <button onClick={() => navigate('/perfil')}>Meu perfil</button></aside>}
     {warning && route === '/perfil' && <p className="preference-warning" role="status">{warning}</p>}
-    {route === '/perfil' && !user.isAnonymous ? <Profile db={db} user={user} prefs={prefs}/>
-      : ['/', '/conversas', '/perfil'].includes(route) ? <Workspace home={route === '/'} app={app} user={user}/>
-      : <main className="workspace"><h1>Página não encontrada</h1><button onClick={() => navigate('/conversas')}>Abrir conversas</button></main>}
+    {profile && <Profile db={db} user={user} prefs={prefs}/>}
+    <div hidden={profile || !knownRoute}>
+      <Workspace home={route === '/'} app={app} user={user}/>
+    </div>
+    {!knownRoute && <main className="workspace"><h1>Página não encontrada</h1><button onClick={() => navigate('/conversas')}>Abrir conversas</button></main>}
     <ReleaseNotice enabled={prefs.notices}/>
   </>
 }

@@ -34,6 +34,7 @@ export function WebApp({ app }: { app: FirebaseApp }) {
   useEffect(() => onIdTokenChanged(auth, user => setAccount(user ? { user, verified: user.emailVerified } : null)), [auth])
 
   async function leave() {
+    if (document.querySelector('[data-unsaved]') && !window.confirm('Sair da conta e descartar as alterações desta sessão?')) return
     setError('')
     try {
       await signOut(auth)
@@ -45,7 +46,13 @@ export function WebApp({ app }: { app: FirebaseApp }) {
 
   return <>
     <header className="site-header">
-      <a href="/" className="brand"><AudioLines size={20} aria-hidden="true" /> Recall</a>
+      <a href="/" className="brand" onClick={event => {
+        if (!account || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        if (location.pathname !== '/') history.pushState(null, '', '/')
+        window.dispatchEvent(new PopStateEvent('popstate'))
+        window.scrollTo(0, 0)
+      }}><AudioLines size={20} aria-hidden="true" /> Recall</a>
       <div className="header-actions"><InstallApp />
       {account && <button aria-label="Sair da conta" title="Sair da conta" className="secondary sign-out" type="button" onClick={() => void leave()}>
         <LogOut size={17} aria-hidden="true" /> <span>Sair da conta</span>
