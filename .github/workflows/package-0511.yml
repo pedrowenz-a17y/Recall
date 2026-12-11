@@ -1,0 +1,65 @@
+name: Instalar e publicar Recall 0.5.11
+on:
+  push:
+    branches: [package-recall-0511]
+permissions:
+  contents: write
+jobs:
+  installer:
+    runs-on: windows-2025
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run build:desktop
+      - name: Montar o pacote com o executável e os recursos verificados
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Check($path, $hash) {
+            if ((Get-FileHash -LiteralPath $path).Hash -ne $hash) { throw "Falha de integridade em $path" }
+          }
+          gh release download v0.5.9 -p Recall-AI-Setup-Windows-x64.exe -D "$env:RUNNER_TEMP"
+          $prior = "$env:RUNNER_TEMP/Recall-AI-Setup-Windows-x64.exe"
+          Check $prior '14459fc603331ed8367b4ee2cf3c7312622384a5e99636f85a005b6890182082'
+          $old = "$env:RUNNER_TEMP\recall-059-resources"
+          & 7z x -y "-o$old" "$prior" 'whisper/*'
+          if ($LASTEXITCODE -ne 0) { throw 'Erro ao extrair Whisper' }
+          Check "$old/whisper/ggml-small-q5_1.bin" 'ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb'
+          Copy-Item "$old/whisper" apps/desktop/src-tauri/whisper -Recurse
+          $target = New-Item -ItemType Directory -Force target/x86_64-pc-windows-gnu/release
+          python -c "import gzip, pathlib; pathlib.Path('target/x86_64-pc-windows-gnu/release/recall-desktop.exe').write_bytes(gzip.open('packaging/recall-desktop.exe.gz').read())"
+          Check "$target/recall-desktop.exe" '4bda79ac98a988baa52928e2bf314eda0238947423915b8f8f8c888f981de75a'
+          Check packaging/WebView2Loader.dll '86545b66cdb0603bc26b626fb9ad610cb6e71f28d468f5ea66df23b03dda96d5'
+          Copy-Item packaging/WebView2Loader.dll $target
+          npm run desktop -- bundle --target x86_64-pc-windows-gnu --bundles nsis --ci
+          if ($LASTEXITCODE -ne 0) { throw 'Erro ao criar instalador' }
+          Copy-Item "$target/bundle/nsis/*_x64-setup.exe" packaging/Recall-AI-Setup-Windows-x64.exe
+      - name: Testar instalação no Windows e publicar
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $folder = "$env:RUNNER_TEMP\recall-installed-0511"
+          $result = Start-Process -FilePath packaging/Recall-AI-Setup-Windows-x64.exe -ArgumentList @('/S', "/D=$folder") -Wait -PassThru
+          if ($result.ExitCode -ne 0) { throw 'Erro ao instalar' }
+          foreach ($file in @('whisper/whisper-cli.exe','whisper/ggml-small-q5_1.bin','chrome-extension/manifest.json')) {
+            if (!(Test-Path "$folder/$file" -PathType Leaf)) { throw "Recurso ausente: $file" }
+          }
+          $desktop = Get-ChildItem $folder -Filter '*.exe' | Where-Object Name -NotLike 'uninstall*' | Select-Object -First 1
+          if (!$desktop) { throw 'Executável instalado ausente' }
+          $process = Start-Process -FilePath $desktop.FullName -PassThru
+          Start-Sleep -Seconds 5
+          if ($process.HasExited) { throw 'O Recall encerrou ao iniciar' }
+          Stop-Process -Id $process.Id
+          if ((Get-FileHash packaging/Recall-SaaS-PWA.zip).Hash -ne '78157957b2d9c750b36af2d008d01cf760917a4e56fa8dcc157bc297c5f64338') { throw 'Pacote web inválido' }
+          gh release upload recall-0.5.11 packaging/Recall-AI-Setup-Windows-x64.exe packaging/Recall-SaaS-PWA.zip --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'Erro no envio dos arquivos' }
+          gh release edit recall-0.5.11 --draft=false --prerelease --notes-file packaging/release.md
+          if ($LASTEXITCODE -ne 0) { throw 'Erro na publicação' }
