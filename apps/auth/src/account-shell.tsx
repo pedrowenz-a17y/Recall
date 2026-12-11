@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { doc, getFirestore, onSnapshot } from 'firebase/firestore'
 import type { FirebaseApp } from 'firebase/app'
 import type { User } from 'firebase/auth'
-import { BookOpen, Menu, UserRound, X } from 'lucide-react'
+import { BookOpen, House, Menu, UserRound, X } from 'lucide-react'
 import Workspace from './web-workspace'
 import { Profile } from './profile'
 import { defaults, preferenceRef, type Preferences } from './account-data'
@@ -44,14 +44,15 @@ export default function AccountShell({ app, user }: { app: FirebaseApp; user: Us
   }
   return <>
     <button className="secondary menu-toggle" aria-label={menu ? 'Fechar menu' : 'Abrir menu'} aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X/> : <Menu/>}</button>
-    {menu && <nav className="account-nav" aria-label="Menu da conta">
-      <button className="secondary" onClick={() => navigate('/conversas')}><BookOpen size={17}/> Conversas</button>
+    <nav className={menu ? "account-nav expanded" : "account-nav"} aria-label="Menu da conta">
+      <button className="secondary" aria-current={route === '/' ? 'page' : undefined} onClick={() => navigate('/')}><House size={17}/> Início</button>
+      <button className="secondary" aria-current={route === '/conversas' ? 'page' : undefined} onClick={() => navigate('/conversas')}><BookOpen size={17}/> Conversas</button>
       {!user.isAnonymous && <button className="secondary" onClick={() => navigate('/perfil')}><UserRound size={17}/> Meu perfil</button>}
-    </nav>}
+    </nav>
     {deleting && <aside className="preference-warning" role="status">Exclusão em andamento. Para concluir, abra Meu perfil e confirme a exclusão novamente. <button onClick={() => navigate('/perfil')}>Meu perfil</button></aside>}
-    {warning && <p className="preference-warning" role="status">{warning}</p>}
+    {warning && route === '/perfil' && <p className="preference-warning" role="status">{warning}</p>}
     {route === '/perfil' && !user.isAnonymous ? <Profile db={db} user={user} prefs={prefs}/>
-      : ['/', '/conversas', '/perfil'].includes(route) ? <Workspace app={app} user={user}/>
+      : ['/', '/conversas', '/perfil'].includes(route) ? <Workspace home={route === '/'} app={app} user={user}/>
       : <main className="workspace"><h1>Página não encontrada</h1><button onClick={() => navigate('/conversas')}>Abrir conversas</button></main>}
     <ReleaseNotice enabled={prefs.notices}/>
   </>

@@ -179,3 +179,7 @@ Os testes exercitam a rejeição de senhas incorretas, o isolamento entre conver
 ## Continuidade
 
 Valide a instalação e a abertura do WebView em um Windows limpo. Execute a extensão em uma reunião fictícia autorizada e a IA em um Ollama com modelo real. O [roadmap](ROADMAP.md) registra as etapas pendentes.
+
+### Início clássico no site e no PWA
+A raiz autenticada abre a capa clássica do Recall, com a arte do aplicativo, acesso rápido a texto e importação, navegação e conversas recentes. A lista completa continua em /conversas. As preferências usam o tema padrão enquanto indisponíveis. A falha de leitura de conversas continua visível e permite repetir a operação.
+Validação com Chromium: build de produção, quatro testes de PWA e três de conta e navegação aprovados. O teste de navegação criou uma conversa fictícia e conferiu a lista e o retorno ao início em largura móvel. Popup Google e sincronização com Firestore não foram executados nessa rodada. O Hosting ainda servia o build anterior e a CLI do ambiente estava sem conta autorizada.

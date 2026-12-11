@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react'
 import { CloudAssistant } from './cloud-assistant'
 import { Conversations, type ConversationSource, type Transcript } from './conversations'
 
-export default function Workspace({ app, user }: { app: FirebaseApp; user: User }) {
+export default function Workspace({ app, user, home }: { home: boolean; app: FirebaseApp; user: User }) {
   const [count, setCount] = useState(40)
   const [more, setMore] = useState(false)
   const [sync, setSync] = useState('Sincronizando…')
@@ -26,7 +26,10 @@ export default function Workspace({ app, user }: { app: FirebaseApp; user: User 
             const data = document.data() as Transcript & { updatedAt: Timestamp | null }
             return { id: document.id, title: data.title, text: data.text, version: data.updatedAt }
           }))
-        }, () => { setSync('Falha na sincronização'); onError('Não foi possível carregar suas conversas. Confira a conexão e o acesso ao Firestore.') })
+        }, error => {
+          setSync('')
+          onError(error.code === 'permission-denied' ? 'O Firestore recusou o acesso às conversas desta conta.' : 'Não foi possível carregar suas conversas do Firestore. Tente novamente.')
+        })
       },
       async write(previous, value) {
         if (!navigator.onLine) throw new Error('Conecte-se à internet para salvar. Seu texto continua aberto nesta janela.')
@@ -47,7 +50,7 @@ export default function Workspace({ app, user }: { app: FirebaseApp; user: User 
     }
   }, [app, isAnonymous, uid, count])
 
-  return <><Conversations requireConsent={!!source} source={source} renderAssistant={source && (text => <CloudAssistant app={app} transcript={text} />)} />
-    {source && <footer className="sync-footer"><span role="status">{sync}</span>{more && <button className="secondary" onClick={() => setCount(n => n + 40)}>Carregar mais conversas</button>}</footer>}
+  return <><Conversations classicHome={home} requireConsent={!!source} source={source} renderAssistant={source && (text => <CloudAssistant app={app} transcript={text} />)} />
+    {source && (sync || more) && <footer className="sync-footer"><span role="status">{sync}</span>{more && <button className="secondary" onClick={() => setCount(n => n + 40)}>Carregar mais conversas</button>}</footer>}
   </>
 }

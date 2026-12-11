@@ -1,5 +1,5 @@
-import { FileUp, Plus, Search } from 'lucide-react'
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { FileText, FileUp, Plus, Search } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { readTranscript } from '../../desktop/src/import'
 
 const maxTitle = 140
@@ -12,13 +12,15 @@ export type ConversationSource<Version> = {
 }
 type Draft<Version> = Transcript & { conversation?: Conversation<Version> }
 
-export function Conversations<Version>({ source, renderAssistant, onLocalCopy, requireConsent }: {
+export function Conversations<Version>({ source, renderAssistant, onLocalCopy, requireConsent, classicHome }: {
+  classicHome?: boolean
   requireConsent?: boolean
   onLocalCopy?: (value: Transcript) => Promise<void>
   source?: ConversationSource<Version>
   renderAssistant?: (text: string) => ReactNode
 }) {
   const [consent, setConsent] = useState(false)
+  const importInput = useRef<HTMLInputElement>(null)
   const guest = !source
   const [conversations, setConversations] = useState<Conversation<Version | null>[]>([])
   const [draft, setDraft] = useState<Draft<Version | null>>()
@@ -102,11 +104,22 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
 
   const Container = onLocalCopy ? 'section' : 'main'
   return <Container className="workspace" aria-busy={busy} aria-label={onLocalCopy ? 'Conversas da conta' : undefined}>
+    {classicHome && !draft && <>
+      <section className="classic-hero">
+        <div><h1>Suas conversas, <em>em palavras.</em></h1>
+        <p>Revise suas transcrições e encontre cada conversa no seu espaço de trabalho.</p>
+        <button className="button primary" onClick={() => open()}><Plus size={18}/> Nova conversa</button></div>
+      </section>
+      <section className="classic-quick"><h2>Acesso rápido</h2>
+        <div><button className="secondary" onClick={() => open()}><FileText/><strong>Inserir texto</strong><small>Cole e organize uma conversa.</small></button>
+        <button className="secondary" disabled={busy} onClick={() => importInput.current?.click()}><FileUp/><strong>Importar transcrição</strong><small>Abra um arquivo de transcrição.</small></button></div>
+      </section>
+    </>}
     <header className="workspace-heading">
-      <div>{onLocalCopy ? <h2>Conversas da conta</h2> : <h1>Suas conversas</h1>}<p>{guest ? 'Sessão de visitante. As conversas são descartadas ao sair.' : 'Acesse suas transcrições em qualquer dispositivo com a sua conta.'}</p></div>
-      <div className="workspace-actions">
+      <div>{onLocalCopy ? <h2>Conversas da conta</h2> : classicHome ? <h2>{draft ? 'Espaço de trabalho' : 'Conversas recentes'}</h2> : <h1>Suas conversas</h1>}<p>{guest ? 'Sessão de visitante. As conversas são descartadas ao sair.' : 'Acesse suas transcrições em qualquer dispositivo com a sua conta.'}</p></div>
+      <div className="workspace-actions" style={classicHome ? {display: 'none'} : undefined}>
         <label className="button secondary import-file"><FileUp size={17} /> Importar texto
-          <input type="file" accept=".txt,.md,.srt,.vtt,.json" disabled={busy || !!draft}
+          <input ref={importInput} type="file" accept=".txt,.md,.srt,.vtt,.json" disabled={busy || !!draft}
             onChange={event => {
               const file = event.target.files?.[0]
               event.target.value = ''

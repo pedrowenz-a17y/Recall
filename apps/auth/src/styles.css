@@ -97,3 +97,26 @@ dialog .workspace-actions { margin-top:14px; }
 [data-theme=light] button:not(.secondary):not(.text-button) { background:#27272a; color:white; }
 [data-theme=light] [role=alert] { color:#921d25; }
 @media(max-width:460px) { .header-actions { gap:4px; } .header-actions button { padding:8px; } .site-header:has(~ .menu-toggle) .brand svg,.sign-out svg { display:none; } }
+
+.classic-hero { background:#101012 url('../../desktop/src/assets/sound-sculpture.webp') right center / auto 120% no-repeat; border:1px solid #37373b; border-radius:16px; overflow:hidden; color:white; }
+.classic-hero > div { padding:clamp(24px,4vw,52px); background:linear-gradient(90deg,#101012 25%,#101012dc 48%,transparent 85%); }
+.classic-hero h1 { font-size:clamp(36px,4.5vw,67px); line-height:1.02; margin:0; letter-spacing:-.06em; }
+.classic-hero h1 em { display:block; font:italic 1.05em/1.04 Georgia,serif; }
+.classic-hero p, [data-theme=light] .classic-hero p { max-width:32ch; color:#ddd; margin:16px 0 22px; }
+.classic-quick { margin:28px 0; }
+.classic-quick > div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.classic-quick button { display:grid; text-align:left; gap:8px; padding:18px; }
+.classic-quick small { font-weight:400; }
+.account-nav { display:none; } .account-nav.expanded { display:grid; }
+@media(min-width:1000px) {
+  .account-nav { display:grid; position:fixed; inset:70px auto 0 0; align-content:start; width:195px; border-radius:0; border-width:0 1px 0 0; }
+  .account-nav button { text-align:left; }
+  .account-nav [aria-current=page] { border-color:currentColor; }
+  .menu-toggle { display:none; }
+  .site-header:has(~ .menu-toggle) { padding-left:18px; }
+  .account-nav ~ :is(.workspace,.sync-footer,.preference-warning) { width:min(calc(100% - 260px),1100px); margin-left:max(225px,calc((100% - 1100px + 195px)/2)); }
+}
+@media(max-width:520px) {
+  .classic-quick > div { grid-template-columns:1fr; }
+  .classic-hero > div { background:linear-gradient(90deg,#101012ed,#1010128a); }
+}
