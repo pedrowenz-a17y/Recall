@@ -120,3 +120,8 @@ dialog .workspace-actions { margin-top:14px; }
   .classic-quick > div { grid-template-columns:1fr; }
   .classic-hero > div { background:linear-gradient(90deg,#101012ed,#1010128a); }
 }
+.web-capture { display:grid; gap:12px; margin:24px 0; }
+.web-capture details { border:1px solid #7777; padding:14px; border-radius:10px; }
+.web-capture summary { cursor:pointer; font-weight:650; }
+.web-capture a { color:inherit; text-decoration:underline; }
+.web-capture .text-button { margin-inline-start:12px; }

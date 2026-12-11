@@ -1,5 +1,6 @@
 import { FileText, FileUp, Plus, Search } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { WebCapture } from './web-capture'
 import { readTranscript } from '../../desktop/src/import'
 
 const maxTitle = 140
@@ -114,6 +115,9 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
         <div><button className="secondary" onClick={() => open()}><FileText/><strong>Inserir texto</strong><small>Cole e organize uma conversa.</small></button>
         <button className="secondary" disabled={busy} onClick={() => importInput.current?.click()}><FileUp/><strong>Importar transcrição</strong><small>Abra um arquivo de transcrição.</small></button></div>
       </section>
+      <WebCapture onImport={() => importInput.current?.click()} onTranscript={(title, text) => {
+        setConsent(false); setConfirmDelete(false); setError(''); setDraft({ title, text })
+      }}/>
     </>}
     <header className="workspace-heading">
       <div>{onLocalCopy ? <h2>Conversas da conta</h2> : classicHome ? <h2>{draft ? 'Espaço de trabalho' : 'Conversas recentes'}</h2> : <h1>Suas conversas</h1>}<p>{guest ? 'Sessão de visitante. As conversas são descartadas ao sair.' : 'Acesse suas transcrições em qualquer dispositivo com a sua conta.'}</p></div>
