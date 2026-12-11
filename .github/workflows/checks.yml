@@ -2,7 +2,7 @@ name: Validação
 on:
   pull_request:
   push:
-    tags: ['v[0-9]*']
+    tags: ['v[0-9]*', 'recall-0.5.11']
   workflow_dispatch:
 permissions:
   contents: read
@@ -113,6 +113,20 @@ jobs:
         with:
           name: recall-release-assets
           path: release-assets
+      - uses: actions/checkout@v4
+        with:
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Empacotar código e build da PWA
+        working-directory: source
+        run: |
+          npm ci
+          npm run build:auth
+          git archive --format=zip --output=../release-assets/Recall-SaaS-PWA.zip HEAD
+          zip -qr ../release-assets/Recall-SaaS-PWA.zip apps/auth/dist
       - name: Publicar pré-release
         shell: bash
         working-directory: release-assets
@@ -121,6 +135,8 @@ jobs:
           ## Recall AI para Windows x64
 
           O instalador inclui seis Skills nativas, a extensão do Chrome e o Whisper Small multilíngue (Q5_1). O Recall transcreve o microfone e o áudio de uma aba do Chrome em português e permite revisar o texto antes de salvar no cofre local.
+
+          Para instalar o aplicativo no Windows 64 bits, baixe e execute **Recall-AI-Setup-Windows-x64.exe**. O pacote **Recall-SaaS-PWA.zip** contém o código e o build web para hospedagem HTTPS.
 
           Depois de instalar, abra **Configurações → Chamadas** para localizar a pasta da extensão e fazer o pareamento. Para transcrever uma chamada do Google Meet ou do Click Life no Chrome, escolha **Transcrever áudio**.
 
@@ -138,5 +154,5 @@ jobs:
           if [ "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" != true ]; then
             exit 0
           fi
-          gh release upload "$RELEASE_TAG" --clobber Recall-AI-Setup-Windows-x64.exe
+          gh release upload "$RELEASE_TAG" --clobber Recall-AI-Setup-Windows-x64.exe Recall-SaaS-PWA.zip
           gh release edit "$RELEASE_TAG" --draft=false --prerelease --notes-file notes.md
