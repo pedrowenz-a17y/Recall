@@ -19,7 +19,6 @@ const modes=[
 const faq=[
   ['Preciso instalar o Recall?', 'Você pode usar o navegador ou instalar o Recall pelo menu do aplicativo. As duas opções usam a mesma versão web.'],
   ['Posso transcrever uma reunião?', 'Sim. Em Capturar reunião, selecione a aba e permita o compartilhamento de áudio. A disponibilidade depende do navegador e do dispositivo. Peça autorização aos participantes antes de gravar.'],
-  ['Posso usar sem criar conta?', 'Sim. Entre como visitante para testar o Recall. Baixe ou copie o que quiser guardar antes de encerrar a sessão.'],
   ['Como acesso as conversas em outro dispositivo?', 'Entre com a mesma conta verificada e abra Conversas. O texto salvo na conta fica disponível nos seus dispositivos. Os arquivos de áudio permanecem no aparelho de origem.'],
 ]
 const sampleTitle='Primeiro episódio'
@@ -96,7 +95,7 @@ function Example(){
   </section>
 }
 
-export function Landing({guest,busy,error,online}:{guest:()=>void;busy:boolean;error:string;online:boolean}){
+export function Landing({ online }: { online: boolean }){
   return <div className="landing" id="inicio">
     <header className="public-bar">
       <a className="recall-type" href="#inicio"><AudioLines size={33} strokeWidth={1.85}/>Recall</a>
@@ -111,10 +110,9 @@ export function Landing({guest,busy,error,online}:{guest:()=>void;busy:boolean;e
           <h1 id="promise"><span>Sua voz,</span> <span>em texto.</span></h1>
           <p>Transcreva áudio e vídeo no seu dispositivo. Transforme a conversa em resumo, mapa mental ou relatório.</p>
           <div className="cover-actions">
-            <button className="try-recall" disabled={busy||!online} aria-busy={busy} onClick={guest}>{busy?'Abrindo…':'Testar sem conta'} <ArrowRight size={18}/></button>
-            <a href="/?signin=register">Criar conta</a>
+            <a className="try-recall" href="/?signin=register">Criar conta <ArrowRight size={18}/></a>
+            <a href="#recursos">Ver exemplo</a>
           </div>
-          {error&&<p role="alert">{error}</p>}
         </div>
         <VoiceForm/>
         <a className="down" href="#recursos" aria-label="Ver como funciona"><ArrowDown size={19}/></a>
@@ -146,6 +144,11 @@ export function Landing({guest,busy,error,online}:{guest:()=>void;busy:boolean;e
     </main>
     <footer className="public-footer">
       <a className="recall-type" href="#inicio"><AudioLines size={24}/>Recall</a>
+      <span className="creator-credit">
+        Criado por <a href="https://github.com/pedrowenz-a17y" target="_blank" rel="noreferrer">
+          Pedro Wenz <ArrowUpRight size={14} aria-hidden="true"/>
+        </a>
+      </span>
       <SettingsMenu/><InstallApp/>
     </footer>
   </div>

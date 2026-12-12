@@ -1,5 +1,11 @@
 # Estado da implementação
 
+## 12/12/2026 · Cadastro e autoria na página pública
+
+A página inicial destaca **Criar conta** e **Ver exemplo**. O exemplo usa conteúdo fictício e abre sem autenticar. O rodapé identifica Pedro Wenz e leva ao seu perfil público no GitHub. A página deixou de oferecer o teste sem conta, mas a tela de login mantém **Continuar como visitante**.
+
+O build web passou, assim como 16 testes unitários, 10 testes de PWA e captura e 2 de entrada com emuladores. A conferência em 320, 375 e 1440 px não identificou rolagem lateral nem violações nas regras verificadas pelo axe. O ZIP contém a atualização do Hosting. A publicação no Firebase ainda depende de uma conta autorizada.
+
 ## 12/12/2026 · Landing direta e pacote para atualização
 
 A página pública abre sem a tela de abertura. A abertura animada fica no acesso à área de trabalho, na tela de entrada e no PWA instalado conforme as preferências. A demonstração interativa agora inclui mapa mental com acesso à fala de origem. A seção de privacidade distingue transcrição local de texto sincronizado pela conta.

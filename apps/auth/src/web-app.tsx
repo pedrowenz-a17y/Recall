@@ -40,7 +40,6 @@ export function WebApp({ app }: { app: FirebaseApp }) {
   const motion = useSignalMotion()
   const [publicEntry] = useState(() => location.pathname === '/' && !new URLSearchParams(location.search).has('signin')
     && !matchMedia('(display-mode: standalone)').matches && !(navigator as Navigator & {standalone?:boolean}).standalone)
-  const [entering,setEntering] = useState(false)
   const [opening,setOpening] = useState(() => {
     const signin = new URLSearchParams(location.search).get('signin')
     return location.pathname === '/' && (!signin || signin === 'methods')
@@ -85,20 +84,8 @@ export function WebApp({ app }: { app: FirebaseApp }) {
     catch (reason) { setError(authError(reason)) }
   }
 
-  async function tryGuest(){
-    if (entering) return
-    setEntering(true)
-    setError('')
-    try {
-      await setPersistence(auth,inMemoryPersistence)
-      await authenticate(auth,'anonymous')
-      window.scrollTo(0,0)
-    } catch(reason) { setError(authError(reason)) }
-    finally { setEntering(false) }
-  }
-
   if (account === undefined) return <main aria-busy="true" aria-label="Carregando o Recall"/>
-  if (publicEntry && account === null) return <Landing guest={tryGuest} busy={entering} error={error} online={online}/>
+  if (publicEntry && account === null) return <Landing online={online}/>
   if (canShowOpening) return <Opening audible={motion.sound} finish={finish}/>
   return <>
     {(!account || (!account.verified && !account.user.isAnonymous)) && <header className="site-header">

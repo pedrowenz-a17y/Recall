@@ -73,7 +73,8 @@ for (const providerId of ['google.com','apple.com']) test('emulador aceita crede
 })
 test('entrada pela página pública mantém a conversa ao navegar entre início e lista', async ({page}) => {
   await page.goto('/')
-  await page.getByRole('button',{name:'Testar sem conta'}).click()
+  await page.getByRole('link',{name:'Entrar',exact:true}).click()
+  await page.getByRole('button',{name:'Continuar como visitante'}).click()
   await expect(page.getByRole('heading',{name:'Nova transcrição'})).toBeVisible()
   await page.getByRole('button',{name:'Mais opções'}).click()
   await page.getByRole('button',{name:'Nova conversa'}).click()
@@ -224,7 +225,7 @@ test('entrada, efeitos independentes, preferência local e cartões sem conta', 
   await button('Recolher barra').click()
   await button('Menu do perfil').click()
   await button('Sair da conta').click()
-  await expect(button('Testar sem conta')).toBeVisible()
+  await expect(page.getByRole('link',{name:'Entrar',exact:true})).toBeVisible()
 })
 
 test('tarefas, calendário, documentos e busca do trecho de origem como visitante', async ({page}) => {
