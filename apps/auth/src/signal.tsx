@@ -213,7 +213,7 @@ export function Signal({ level, paused = false, dial = false, entry = false, pre
 
 type Pattern = 'orbit' | 'ribbon' | 'spectrum'
 type Motion = { home: Pattern; entry: Pattern; speed: 'soft' | 'normal' | 'fast'; intro: boolean; panels: boolean; sound: boolean }
-const defaults: Motion = { entry:'orbit', home:'ribbon', speed:'normal', intro:true, panels:true, sound:false }
+const defaults: Motion = { entry:'orbit', home:'ribbon', speed:'normal', intro:true, panels:true, sound:true }
 const patterns = { orbit:'Órbita', ribbon:'Ondas', spectrum:'Espectro' }
 const key = 'recall-visual-v2'
 function loadMotion(): Motion {
@@ -239,7 +239,7 @@ function update(patch: Partial<Motion>) {
 }
 export function useSignalMotion() { return useSyncExternalStore(subscribe, () => motion) }
 
-export function chime() {
+function chime() {
   if (motion.sound) void new Audio(sound).play().catch(() => {})
 }
 
@@ -272,7 +272,7 @@ export function MotionSettings() {
         <option value="soft">Suave</option><option value="normal">Normal</option><option value="fast">Rápida</option>
       </select></label>
       <p className="reduce-note">Seu dispositivo está com movimento reduzido.</p>
-      {([['intro','Animação de abertura'],['panels','Transições da interface'],['sound','Som ao entrar']] as const).map(([field,label]) =>
+      {([['intro','Animação de abertura'],['panels','Transições da interface'],['sound','Som da abertura']] as const).map(([field,label]) =>
         <label className="check" key={field}><input type="checkbox" checked={p[field]} onChange={() => {
           update({[field]:!p[field]})
           if (field === 'sound') chime()

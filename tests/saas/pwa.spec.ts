@@ -152,3 +152,27 @@ test('menu e animações em celular com movimento reduzido',async ({page})=>{
   await expect(page.locator('.console-hero canvas')).toHaveAttribute('data-pattern','spectrum')
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
 })
+
+test('abertura sonora antes do login, nova tentativa por toque e preferência desligada', async ({page})=>{
+  await page.addInitScript(()=>{
+    let attempts = 0
+    const play = HTMLMediaElement.prototype.play
+    HTMLMediaElement.prototype.play = function () {
+      if (!attempts++) return Promise.reject(new DOMException('Autoplay', 'NotAllowedError'))
+      this.addEventListener('ended',()=>{document.body.dataset.chime='ended'})
+      return play.call(this)
+    }
+  })
+  await page.goto('/')
+  const button = page.getByRole('button',{name:'Entrar com som'})
+  await expect(button).toBeVisible()
+  await expect(page.getByRole('heading',{name:'Entre no Recall'})).toHaveCount(0)
+  await button.click()
+  await expect(page.getByRole('heading',{name:'Entre no Recall'})).toBeVisible()
+  await expect(page.locator('body')).toHaveAttribute('data-chime','ended')
+  await page.getByRole('button',{name:'Animações'}).click()
+  await page.getByLabel('Animação de abertura').uncheck()
+  await page.reload()
+  await expect(page.getByRole('heading',{name:'Entre no Recall'})).toBeVisible({timeout:2000})
+  await expect(page.locator('.opening')).toHaveCount(0)
+})

@@ -4,8 +4,9 @@ import {
   sendPasswordResetEmail, setPersistence, signOut, updateProfile, type Auth, type User,
 } from 'firebase/auth'
 import { AudioLines, ChevronLeft, ChevronRight, LogOut, CirclePlay } from 'lucide-react'
-import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
-import { Signal, MotionSettings, useSignalMotion, chime } from './signal'
+import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Opening } from './opening'
+import { Signal, MotionSettings, useSignalMotion } from './signal'
 import { ProviderIcon } from '../../desktop/src/provider-icon'
 import { authenticate, authError, type Method } from './web-auth'
 import { InstallApp, ReleaseNotice, useOnline } from './pwa'
@@ -32,6 +33,9 @@ type View = keyof typeof titles
 export function WebApp({ app }: { app: FirebaseApp }) {
   const online = useOnline()
   const motion = useSignalMotion()
+  const [opening,setOpening] = useState(() => motion.intro && location.pathname === '/' &&
+    !new URLSearchParams(location.search).has('signin') && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const finish = useCallback(() => setOpening(false), [])
   const [demo,setDemo] = useState(false)
   useEffect(() => {
     document.documentElement.dataset.panels = String(motion.panels)
@@ -53,6 +57,8 @@ export function WebApp({ app }: { app: FirebaseApp }) {
     catch (reason) { setError(authError(reason)) }
   }
 
+  if (opening && account === undefined) return <main className="opening" aria-label="Carregando o Recall"/>
+  if (opening && account === null) return <Opening audible={motion.sound} finish={finish}/>
   if (demo && account === null) return <Suspense fallback={<main>Carregando…</main>}><Demo leave={() => setDemo(false)}/></Suspense>
   return <>
     {(!account || (!account.verified && !account.user.isAnonymous)) && <header className="site-header">
@@ -109,7 +115,6 @@ function Login({ auth, demo }: { auth: Auth; demo: () => void }) {
         }
         setNotice('Se houver uma conta para este endereço, você receberá um link.')
       } else {
-        chime()
         if (method === 'anonymous') await setPersistence(auth, inMemoryPersistence)
         const credential = await authenticate(auth, method, email, password)
         if (method === 'register') {
@@ -150,7 +155,7 @@ function Login({ auth, demo }: { auth: Auth; demo: () => void }) {
         <button className="text-button" disabled={busy} onClick={() => show('reset')}>Esqueci a senha</button>
       </div>
       <div className="guest-option">
-        <button className="secondary try-recall" disabled={busy} onClick={() => { chime(); demo() }}>
+        <button className="secondary try-recall" disabled={busy} onClick={demo}>
           <CirclePlay size={18}/> Explorar demonstração
         </button>
         <button className="text-button" disabled={busy} onClick={() => void run('anonymous')}>

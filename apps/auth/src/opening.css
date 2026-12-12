@@ -1,0 +1,33 @@
+.opening {
+  position:fixed; inset:0; width:100%; height:100%; overflow:hidden; margin:0; padding:0;
+  display:grid; place-items:center; color:#faf6f2;
+  background:radial-gradient(ellipse closest-side,#25130d 0%,#120e0c 62%,#0b0b0c 100%);
+}
+.iris { position:absolute; width:min(116vw,96dvh); aspect-ratio:1; pointer-events:none; animation:aperture 2.7s both; }
+.iris svg { width:100%; height:100%; fill:none; stroke:#ff985c; stroke-width:.85; animation:revolve 2.7s ease-in-out both; filter:drop-shadow(0 0 9px #ff672a55); }
+.signature {
+  display:flex; align-items:center; gap:.23em; font-size:clamp(34px,min(11vw,10dvh),92px);
+  font-weight:650; line-height:1; letter-spacing:-.065em; animation:focus-mark 2.7s both;
+}
+.signature div { height:.88em; display:flex; align-items:center; gap:.057em; filter:drop-shadow(0 0 .16em #ff712975); }
+.signature i { display:block; width:.085em; border-radius:1em; background:linear-gradient(#ffcb9f,#ff7e3f 65%,#ed571d); animation:resonate 1.35s ease-in-out both; }
+.skip-opening,.skip-opening:hover:enabled {
+  position:absolute; bottom:max(4dvh,env(safe-area-inset-bottom)); color:#d9c9c1; background:#101010ba;
+  font-size:13px; font-weight:480; border:1px solid #ffffff21; border-radius:28px;
+}
+.skip-opening:hover:enabled { border-color:#ff905b; }
+@keyframes aperture {
+  0% { opacity:0; transform:scale(.12); }
+  24% { opacity:1; transform:scale(1.06); }
+  50% { transform:scale(.96); }
+  78% { opacity:1; transform:scale(1); }
+  100% { opacity:0; transform:scale(1.66); }
+}
+@keyframes revolve { from { transform:rotate(-44deg); } to { transform:rotate(49deg); } }
+@keyframes focus-mark {
+  0%,7% { opacity:0; transform:scale(.88); filter:blur(8px); }
+  28%,82% { opacity:1; transform:scale(1); filter:none; }
+  100% { opacity:0; transform:scale(1.07); filter:blur(6px); }
+}
+@keyframes resonate { 0% { transform:scaleY(.03); } 24% { transform:scaleY(1.28); } 41%,70% { transform:scaleY(.48); } 55%,100% { transform:scaleY(1); } }
+@media(prefers-reduced-motion:reduce) { .opening * { animation:none; } }
