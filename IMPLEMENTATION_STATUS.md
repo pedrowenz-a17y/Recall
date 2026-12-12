@@ -6,6 +6,12 @@ Na raiz do site, a abertura de 2,7 segundos antecede o login e usa a gravação 
 
 O build de produção e os oito testes de PWA passaram no Chromium. O teste de bloqueio simulado confirmou o fim da reprodução após um toque. Com reprodução automática permitida, o áudio tocou por 0,9 segundo. A abertura foi conferida em 1152 × 648 e 390 × 844. A publicação em produção depende de uma sessão autorizada do Firebase.
 
+## Paletas do site e do PWA
+
+Em **Animações → Cor**, escolha laranja, preto e branco, azul, verde, violeta ou rosa. A escolha é local ao navegador e se aplica à abertura, ao login, à interface, às animações e à exportação PNG do mapa mental. Restaurar o padrão recupera o laranja. O tema claro ou escuro continua independente.
+
+A compilação de produção, nove testes de PWA e nove testes unitários passaram. A verificação incluiu persistência após recarregar, restauração, prévia em 320 px e inspeção das telas no Chromium. O pacote para Hosting foi conferido com o build de produção. A publicação no Firebase depende de sessão autorizada.
+
 ## Visão geral
 
 O Recall AI tem um fluxo utilizável de criação, importação, edição, consulta e reabertura de conversas. A interface em português usa React, TypeScript, Vite e React Flow. O núcleo Rust atende tanto a interface de desenvolvimento quanto a aplicação Tauri 2. O armazenamento usa SQLCipher com sete migrações.

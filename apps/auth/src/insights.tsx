@@ -81,7 +81,8 @@ function saveMap(title: string, parts: Passage[]) {
   const mid = canvas.height / 4
   ctx.fillStyle = '#0c0c0d'
   ctx.fillRect(0,0,1080,mid * 2)
-  ctx.strokeStyle = '#ff9465'
+  const accent = getComputedStyle(document.documentElement).getPropertyValue('--bright').trim() || '#ff9465'
+  ctx.strokeStyle = accent
   ctx.lineWidth = 2
   ctx.beginPath()
   ctx.moveTo(320,mid)
@@ -98,7 +99,7 @@ function saveMap(title: string, parts: Passage[]) {
     ctx.roundRect(x,y - 40,width,80,14)
     ctx.fillStyle = '#19191a'
     ctx.fill()
-    ctx.strokeStyle = x === 40 ? '#ff9465' : '#39393b'
+    ctx.strokeStyle = x === 40 ? accent : '#39393b'
     ctx.stroke()
     ctx.fillStyle = '#f6f5f1'
     ctx.font = '500 19px "Inter Variable", sans-serif'

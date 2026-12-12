@@ -47,11 +47,11 @@ button,.import-file {
   border:1px solid transparent;
   display:inline-flex; align-items:center; justify-content:center; gap:9px;
   padding:0 17px; min-height:44px; border-radius:10px;
-  background:#ff905b; color:#241008;
+  background:var(--bright-color,#ff905b); color:var(--button-ink,#241008);
   font:600 14px/1.3 "Inter Variable",system-ui,sans-serif; letter-spacing:-.015em;
   cursor:pointer;
 }
-button:hover:enabled { background:#ffab80; }
+button:hover:enabled { background:var(--shine,#ffab80); }
 button:disabled,.import-file:has(:disabled) { opacity:.54; cursor:default; }
 .secondary { background:var(--panel); color:var(--ink); border-color:var(--edge); }
 .secondary:hover:enabled,.import-file:hover { background:var(--hover); border-color:var(--accent); }
@@ -183,7 +183,7 @@ dialog .close { position:absolute; top:18px; right:18px; min-height:36px; paddin
 .studio label { font-size:13px; gap:3px; margin-top:8px; }
 .studio meter { width:100%; height:15px; }
 .studio meter::-webkit-meter-bar { background:var(--line); border:0; }
-.studio meter::-webkit-meter-optimum-value { background:linear-gradient(90deg,#f14c20,#ffc378); }
+.studio meter::-webkit-meter-optimum-value { background:linear-gradient(90deg,var(--shade,#f14c20),var(--bright-color,#ffc378)); }
 .live-text { max-height:26dvh; overflow:auto; margin-top:14px; }
 .live-text p { color:var(--ink); }
 .live-text strong { display:block; font-size:12px; color:var(--accent); }
@@ -240,7 +240,7 @@ dialog .close { position:absolute; top:18px; right:18px; min-height:36px; paddin
 .console-hero {
   position:relative; height:clamp(310px,45vh,480px); isolation:isolate;
   margin-inline:calc((100% - 100vw + var(--rail)) / 2); overflow:hidden;
-  background:radial-gradient(ellipse 48% 47% at 50% 47%,#ff5f0914,transparent);
+  background:radial-gradient(ellipse 48% 47% at 50% 47%,var(--tint-color,#ff5f0914),transparent);
 }
 .console-hero .signal { position:absolute; inset:0; width:100%; height:96%; mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent); }
 .record-action,.record-action:hover:enabled {
@@ -251,17 +251,17 @@ dialog .close { position:absolute; top:18px; right:18px; min-height:36px; paddin
 .dial {
   display:grid; place-items:center; width:100%; height:100%; position:relative; border-radius:50%;
   background:repeating-radial-gradient(circle at center,#242426 0 1px,#141416 1.5px 3px);
-  border:1px solid #6a5043;
-  box-shadow:inset 0 0 0 4px #101011, inset 0 0 0 5px #ffffff16, 0 0 44px #ff612625,0 10px 26px #0005;
+  border:1px solid var(--glow,#6a5043);
+  box-shadow:inset 0 0 0 4px #101011, inset 0 0 0 5px #ffffff16, 0 0 44px var(--halo,#ff612625),0 10px 26px #0005;
 }
 .dial svg {
-  color:#fff9ef; box-sizing:content-box; padding:22px; border-radius:50%;
-  background:radial-gradient(ellipse at 45% 15%,#ffac75,#f66528 58%,#bc380a);
-  box-shadow:inset 0 1px 3px #ffdab5,0 0 16px #ff5e2860,0 3px 9px #000b;
+  color:var(--button-ink,#fff9ef); box-sizing:content-box; padding:22px; border-radius:50%;
+  background:radial-gradient(ellipse at 45% 15%,var(--shine,#ffac75),var(--bright-color,#f66528) 58%,var(--shade,#bc380a));
+  box-shadow:inset 0 1px 3px var(--shine,#ffdab5),0 0 16px var(--glow,#ff5e2860),0 3px 9px #000b;
 }
 .dial::before,.dial::after { content:''; position:absolute; border-radius:50%; pointer-events:none; }
-.dial::before { inset:-10px; background:repeating-conic-gradient(#e6a88a99 0deg .65deg,transparent .75deg 5deg); mask:radial-gradient(closest-side,transparent 94%,#000 95%); }
-.dial::after { inset:-19px; border:1px solid #f0793836; border-top-color:#ffae7870; }
+.dial::before { inset:-10px; background:repeating-conic-gradient(var(--glow,#e6a88a99) 0deg .65deg,transparent .75deg 5deg); mask:radial-gradient(closest-side,transparent 94%,#000 95%); }
+.dial::after { inset:-19px; border:1px solid var(--halo,#f0793836); border-top-color:var(--glow,#ffae7870); }
 [data-theme=light] .console-hero .signal,[data-theme=light] .studio .signal { filter:saturate(1.6) brightness(.78); }
 .quick-grid { display:flex; justify-content:center; flex-wrap:wrap; gap:12px; margin:-2px auto 48px; position:relative; }
 .quick-grid button { border-radius:12px; padding:0 22px; min-height:48px; border-color:var(--line); font-weight:530; }
@@ -303,7 +303,7 @@ summary { color:var(--muted); font-size:14px; cursor:pointer; }
   .workspace,dialog[open],.sign-in-card,.insights { animation:reveal .34s ease-out both; }
   .account-nav,#root { transition:width .26s ease,padding-left .26s ease; }
   button,.dial,.quick-grid svg { transition:transform .22s ease,background-color .18s,border-color .18s,box-shadow .22s; }
-  .record-action:hover:enabled .dial { transform:scale(1.08); box-shadow:0 0 65px #ff60284a; }
+  .record-action:hover:enabled .dial { transform:scale(1.08); box-shadow:0 0 65px var(--halo,#ff60284a); }
   .record-action:active:enabled .dial { transform:scale(.94); }
   .quick-grid button:hover:enabled { transform:translateY(-3px); }
   .quick-grid button:hover:enabled svg { transform:scale(1.18); }

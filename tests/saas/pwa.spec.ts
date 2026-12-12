@@ -176,3 +176,27 @@ test('abertura sonora antes do login, nova tentativa por toque e preferência de
   await expect(page.getByRole('heading',{name:'Entre no Recall'})).toBeVisible({timeout:2000})
   await expect(page.locator('.opening')).toHaveCount(0)
 })
+
+test('paleta global, persistência, restauração e prévia em tela pequena', async ({page}) => {
+  await page.setViewportSize({width:320,height:640})
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto('/')
+  const button=(name:string)=>page.getByRole('button',{name,exact:true})
+  const root=page.locator('html')
+  await button('Animações').click()
+  for (const [label,id] of [['Azul','blue'],['Verde','mint'],['Violeta','purple'],['Rosa','pink'],['Laranja','orange'],['Preto e branco','mono']]) {
+    await button(label).click()
+    await expect(root).toHaveAttribute('data-palette',id)
+    await expect(button(label)).toHaveAttribute('aria-pressed','true')
+  }
+  expect(await page.locator('.visuals').evaluate(d=>d.scrollWidth<=d.clientWidth)).toBeTruthy()
+  await button('Concluir').click()
+  await page.reload()
+  await expect(root).toHaveAttribute('data-palette','mono')
+  await expect(page.locator('.brand svg')).toHaveCSS('color','rgb(255, 255, 255)')
+  await button('Explorar demonstração').click()
+  await button('Abrir menu').click()
+  await button('Animações').click()
+  await button('Restaurar padrão').click()
+  await expect(root).toHaveAttribute('data-palette','orange')
+})
