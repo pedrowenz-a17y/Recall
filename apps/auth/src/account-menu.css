@@ -1,0 +1,49 @@
+.profile-dock {
+  position:sticky; bottom:0; flex:none; padding-top:10px; border-top:1px solid var(--line);
+  background:color-mix(in srgb,var(--panel) 64%,var(--bg));
+  box-shadow:0 22px 0 0 color-mix(in srgb,var(--panel) 64%,var(--bg));
+}
+.account-trigger {
+  width:100%; padding:7px 9px; min-height:48px; justify-content:flex-start; gap:10px;
+  background:transparent; color:var(--ink); border:none; border-radius:14px;
+}
+.account-trigger:hover:enabled,.account-trigger[aria-expanded=true] { background:var(--hover); }
+.account-trigger i {
+  width:34px; height:34px; flex:none; display:grid; place-items:center;
+  border-radius:50%; background:var(--tint); color:var(--accent); font-weight:650; font-size:13px;
+  font-style:normal; border:1px solid color-mix(in srgb,var(--accent) 32%,transparent);
+}
+.account-trigger b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:560; }
+.account-trigger > svg { margin-left:auto; color:var(--muted); }
+.account-popup {
+  position:fixed; inset:auto auto calc(82px + env(safe-area-inset-bottom)) 12px; margin:0;
+  width:min(252px,calc(100vw - 24px)); max-height:calc(100dvh - 100px); overflow:auto;
+  padding:6px; border-radius:18px; border:1px solid var(--edge);
+  color:var(--ink); background:var(--panel); box-shadow:0 12px 44px #0004,0 2px 9px #0001;
+}
+.profile-header .account-popup { inset:68px 12px auto auto; }
+.account-popup .identity { padding:10px 12px 13px; border-bottom:1px solid var(--line); margin-bottom:5px; }
+.identity strong,.identity small { display:block; overflow-wrap:anywhere; font-size:14px; }
+.identity small { margin-top:4px; color:var(--muted); font-size:12px; }
+.account-popup > button {
+  display:flex; justify-content:flex-start; padding:0 12px; width:100%; gap:12px; min-height:42px;
+  font-size:14px; font-weight:480; background:transparent; color:var(--ink); border:none;
+}
+.account-popup > button:is(:hover:enabled,[aria-current]) { background:var(--hover); }
+.account-popup > button:focus-visible { outline-offset:-2px; }
+.account-popup > button.account-exit {color:var(--alert); margin-top:6px;}
+.account-popup > button.account-exit:hover {background:color-mix(in srgb,var(--alert) 10%,var(--panel))}
+.account-popup > button span {display:inline!important}
+@media(min-width:901px) {
+  .account-nav.compact .account-trigger {justify-content:center;padding-inline:0}
+  .account-nav.compact .account-trigger > :is(b,svg) {display:none}
+  .account-nav.compact .account-popup button span {position:static;width:auto;height:auto;clip-path:none;overflow:visible}
+}
+@media(max-width:900px) {
+  .profile-dock {padding-bottom:env(safe-area-inset-bottom)}
+  .account-popup {width:min(246px,calc(84vw - 24px))}
+}
+@media(prefers-reduced-motion:no-preference) {
+  :root:not([data-panels=false]) .account-popup:popover-open {animation:profile-enter .19s ease-out}
+  @keyframes profile-enter {from {opacity:0;transform:translateY(7px) scale(.98)}}
+}

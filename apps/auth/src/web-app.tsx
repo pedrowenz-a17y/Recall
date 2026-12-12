@@ -1,3 +1,4 @@
+import { AccountMenu } from './account-menu'
 import { SettingsMenu } from './settings'
 import { clearDraft } from './personal'
 import type { FirebaseApp } from 'firebase/app'
@@ -5,7 +6,7 @@ import {
   browserLocalPersistence, getAuth, inMemoryPersistence, onIdTokenChanged, sendEmailVerification,
   sendPasswordResetEmail, setPersistence, signOut, updateProfile, type Auth, type User,
 } from 'firebase/auth'
-import { AudioLines, ChevronLeft, ChevronRight, LogOut } from 'lucide-react'
+import { AudioLines, ChevronLeft, ChevronRight } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Opening } from './opening'
 import { Signal, useSignalMotion } from './signal'
@@ -73,10 +74,9 @@ export function WebApp({ app }: { app: FirebaseApp }) {
   return <>
     {(!account || (!account.verified && !account.user.isAnonymous)) && <header className="site-header">
       <a href="/" className="brand"><AudioLines size={20} aria-hidden="true"/> Recall</a>
-      <div className="header-actions"><SettingsMenu/><InstallApp />
-      {account && <button aria-label="Sair da conta" title="Sair da conta" className="secondary sign-out" type="button" onClick={() => void leave()}>
-        <LogOut size={17} aria-hidden="true" /> <span>Sair da conta</span>
-      </button>}</div>
+      <div className="header-actions">
+        {account ? <AccountMenu user={account.user} leave={leave}/> : <><SettingsMenu/><InstallApp/></>}
+      </div>
     </header>}
     {!online && <aside className="offline-banner" role="status">Sem conexão. Login e sincronização indisponíveis.</aside>}
     {(!account || (!account.verified && !account.user.isAnonymous)) && <ReleaseNotice/>}

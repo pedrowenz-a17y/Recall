@@ -1,11 +1,10 @@
-import { PanelsTopLeft, AudioLines, House, LogOut, Menu, MessagesSquare, PanelLeftClose, PanelLeftOpen, UserRound, X } from 'lucide-react'
+import { PanelsTopLeft, AudioLines, House, Menu, MessagesSquare, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { SettingsMenu } from './settings'
-import { InstallApp } from './pwa'
+import { AccountMenu } from './account-menu'
 import { tools, type View } from './insights'
 
 export type Navigation = {
-  user: { isAnonymous: boolean; uid?:string }
+  user: { isAnonymous: boolean; uid?:string; displayName?:string|null; email?:string|null }
   route: string
   navigate: (path: string) => void
   leave: () => void
@@ -26,10 +25,10 @@ export function Sidebar({ navigation, view, select, organize }: {
     if (!menu) return
     rail.current?.querySelector<HTMLButtonElement>('.mobile-close')?.focus()
     function dismiss(event: Event) {
-      if (event.target instanceof Element && !event.target.closest('.account-nav,.menu-toggle,.preferences')) setMenu(false)
+      if (event.target instanceof Element && !event.target.closest('.account-nav,.menu-toggle,dialog')) setMenu(false)
     }
     function escape(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
+      if (event.key === 'Escape' && !document.querySelector('dialog[open],.account-popup:popover-open')) {
         setMenu(false)
         toggle.current?.focus()
       }
@@ -52,7 +51,6 @@ export function Sidebar({ navigation, view, select, organize }: {
     setMenu(false)
     select(next, path)
   }
-  const exit = 'Sair da conta'
   const current = (path: string) => view === 'text' && route === path ? 'page' : undefined
   const label = compact ? 'Expandir barra' : 'Recolher barra'
   return <>
@@ -78,11 +76,7 @@ export function Sidebar({ navigation, view, select, organize }: {
       {tools.map(({key, label, Icon}) => <button key={key} title={label} aria-current={view === key && route !== '/perfil' ? 'page' : undefined}
         onClick={() => go('/conversas',key)}><Icon size={18}/><span>{label}</span></button>)}
       <div className="rail-space"/>
-      <SettingsMenu navigation={navigation} onNavigate={()=>setMenu(false)}/>
-      <InstallApp/>
-      <hr/>
-      {user.isAnonymous && <div className="guest-name"><UserRound size={18}/><span>Visitante</span></div>}
-      <button title={exit} onClick={leave}><LogOut size={18}/><span>{exit}</span></button>
+      <AccountMenu user={user} navigation={navigation} leave={leave} onNavigate={()=>setMenu(false)}/>
     </nav>
   </>
 }

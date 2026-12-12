@@ -327,7 +327,7 @@ summary { color:var(--muted); font-size:14px; cursor:pointer; }
   .rail-head .rail-toggle { display:none; }
   .workspace { padding-top:22px; }
   .sign-signal { width:50%; right:-5%; }
-  .workspace-actions button,.import-file { padding-inline:12px; }
+  .workspace-actions button:not(.text-button),.import-file { padding-inline:12px; }
   .sign-in-card { width:min(360px,100%); }
   .mind-graph { padding:18px; }
   input,select,textarea { font-size:16px; }

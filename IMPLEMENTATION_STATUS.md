@@ -249,3 +249,9 @@ A barra lateral abre seis abas animadas com suporte a movimento reduzido. Calend
 Reuniões, pastas, sessões e o estado em andamento são locais por conta e navegador. Visitantes usam armazenamento da aba. As abas de organização que consultam conversas leem toda a coleção do usuário, o que pode aumentar as leituras no Firestore. Não há integração com calendário externo. A implantação do Hosting depende da sessão autorizada do projeto.
 
 Verificação com dados fictícios em Chromium, inclusive largura de 340 px. Conferidos o fluxo pelas seis abas e um ciclo de foco com avanço do relógio. 9 testes unitários, 8 de PWA/captura e 12 com emulador passaram, incluindo a repetição do teste de Whisper com e sem acento no termo áudio. A janela externa Google e o teste completo do Firestore ficaram de fora. O build emitiu aviso de tamanho do módulo da conta. Pacote Hosting conferido com 36 entradas.
+
+## Menu do perfil
+
+O rodapé da barra lateral reúne identificação da sessão e menu de conta. Usuários verificados acessam Meu perfil diretamente. Configurações, instalação quando disponível e saída ficam no mesmo menu. Durante a confirmação de e-mail o menu fica no cabeçalho. O navegador precisa oferecer suporte à API Popover.
+
+Build de produção, 9 testes unitários, 8 de PWA e captura e 4 de conta passaram com dados sintéticos no Chromium. Conferidos abertura do perfil, barra reduzida, menu no celular, fechamento por Esc, instalação e cancelamento da saída com rascunho aberto. A publicação no Hosting requer sessão do Firebase.

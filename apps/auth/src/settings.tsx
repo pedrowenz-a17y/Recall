@@ -55,7 +55,7 @@ function Reading() {
   </>
 }
 
-export function SettingsMenu({navigation,onNavigate}:{navigation?:Navigation;onNavigate?:()=>void}) {
+export function SettingsMenu({navigation,onNavigate,beforeOpen}:{navigation?:Navigation;onNavigate?:()=>void;beforeOpen?:()=>void}) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [section,setSection] = useState<Section>()
   const selected = sections.find(([key])=>key===section)
@@ -72,7 +72,7 @@ export function SettingsMenu({navigation,onNavigate}:{navigation?:Navigation;onN
   }
   return <>
     <button type="button" title="Configurações" aria-label="Configurações" aria-haspopup="dialog" className="secondary visuals-button"
-      onClick={()=>{choose('reading');dialog.current?.showModal()}}>
+      onClick={()=>{beforeOpen?.();choose('reading');dialog.current?.showModal()}}>
       <Settings size={18}/><span>Configurações</span>
     </button>
     {createPortal(<dialog ref={dialog} className="preferences" aria-labelledby="preferences-title" onClose={()=>setSection(undefined)}>

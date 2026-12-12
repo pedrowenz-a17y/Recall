@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { Download } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
@@ -24,7 +25,7 @@ function manualInstall() {
   if (/Safari/.test(navigator.userAgent) && !/Chrom/.test(navigator.userAgent)) return 'No Safari do Mac, abra Arquivo e escolha Adicionar ao Dock, quando disponível.'
   return 'Abra o menu do navegador e procure Instalar aplicativo ou Adicionar à tela inicial. '
 }
-export function InstallApp() {
+export function InstallApp({beforeOpen}:{beforeOpen?:()=>void}) {
   const [state, refresh] = useState({ installed, available: !!promptEvent })
   const [message, setMessage] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
@@ -50,17 +51,17 @@ export function InstallApp() {
     window.dispatchEvent(new Event('recall-install'))
   }
   return <>
-    <button className="secondary install" title="Instalar aplicativo" aria-label="Instalar aplicativo" onClick={() => { setMessage(''); dialog.current?.showModal() }}>
+    <button className="secondary install" title="Instalar aplicativo" aria-label="Instalar aplicativo" onClick={() => { beforeOpen?.(); setMessage(''); dialog.current?.showModal() }}>
       <Download size={16} aria-hidden="true"/><span>Instalar aplicativo</span>
     </button>
-    <dialog ref={dialog} aria-labelledby="install-title">
+    {createPortal(<dialog ref={dialog} aria-labelledby="install-title">
       <img src="/icons/recall-192.png" width="48" height="48" alt="" />
       <h2 id="install-title">Instalar Recall</h2>
       {state.available ? <button onClick={() => void install()}>Instalar aplicativo</button> : <p>{manualInstall()}</p>}
       {message && <p role="status">{message}</p>}
       <div className="workspace-actions"><button className="secondary" onClick={() => dialog.current?.close()}>Continuar pelo navegador</button>
       <button className="text-button" onClick={() => dialog.current?.close()}>Agora não</button></div>
-    </dialog>
+    </dialog>,document.body)}
   </>
 }
 export function ReleaseNotice({ enabled = true }: { enabled?: boolean }) {
