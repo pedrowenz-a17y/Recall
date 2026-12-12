@@ -4,6 +4,7 @@
 
 A entrada mantém a ponte autenticada de retorno ao Windows. WebApp e Workspace identificam a conta, e Conversations mantém rascunho, autorização e versão para a gravação transacional. A leitura continua paginada em lotes de 40. O Firestore mantém o modelo anterior de título, texto e datas. Para documentos grandes, uma futura migração precisará de fragmentos por conversa e regras próprias antes de ativar escrita.
 
+- WebApp usa a apresentação pública na raiz do navegador quando não há sessão. Links com signin, convites, aplicativo instalado e retorno ao Windows preservam seus próprios fluxos. A entrada como visitante usa persistência em memória. O exemplo público usa dados fictícios e carrega o renderizador de relatório sob demanda.
 - WebCapture abre AudioDialog sob demanda. O AudioWorklet recebe as fontes autorizadas. SpeechBuffer separa fala por fonte. O worker Whisper recebe PCM a 16 kHz. Arquivos compatíveis passam pelo decodificador de áudio do navegador e pela fila de blocos do módulo media.ts. A mídia original fica fora do Firestore.
 - Playback reproduz um Blob e exibe picos medidos. A chave composta do IndexedDB separa escopo e conversa. O armazenamento local não substitui autenticação nem protege contra acesso ao perfil do navegador.
 - passages.ts fornece textos, termos, posições e horários a Insights e studio-tools. ReportPanel monta uma prévia editável e reports.ts converte os dados diretamente em documentos. O grafo usa React Flow sob demanda.

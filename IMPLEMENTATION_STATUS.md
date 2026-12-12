@@ -1,5 +1,11 @@
 # Estado da implementação
 
+## 12/12/2026 · Entrada do site e simplificação do aplicativo
+
+Candidata para avaliação. A página pública inclui entrada sem conta, login, cadastro, exemplos interativos e PDF. O aplicativo instalado mantém o acesso direto. Os filtros ficam na lista completa, o início mostra até três conversas e a agenda só ocupa espaço quando há reunião ou prazo. A abertura usa uma onda tridimensional de blocos metálicos desenhada em Canvas. O ponteiro altera a perspectiva e a preferência de movimento reduzido mantém a cena estática. A seção de exemplo foi inspirada visualmente na prévia de Quantum Lucid e usa transcrições fictícias. A composição e os componentes foram criados no projeto.
+
+O TypeScript e os builds web, desktop e extensão passaram. Foram aprovados 16 testes de unidade, 10 de PWA e captura, 16 de conta e estúdio, além de 3 com Auth Emulator e Hidane. A janela real do Google não foi testada. O banco alternativo não verifica as regras oficiais. Com dados fictícios, os dez estados avaliados pelo axe em 375 e 1440 px não apresentaram violações automáticas nem excesso de largura. Sem publicação em produção.
+
 ## 12/12/2026 · Branch recall-transcricao-inteligente
 
 Candidata para avaliação, derivada de 4ee5672. Os registros abaixo desta seção descrevem versões anteriores. A abertura web agora dura 1,15 segundo. A tela inicial apresenta a onda separada de Iniciar gravação, e a biblioteca preserva o acesso à revisão sem histórico. Novos testes cobrem mídia local, relatórios, conexões, restauração, player e navegação.

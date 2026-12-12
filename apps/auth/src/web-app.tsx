@@ -1,3 +1,4 @@
+import { Landing } from './landing'
 import { AccountMenu } from './account-menu'
 import { SettingsMenu } from './settings'
 import { clearDraft } from './personal'
@@ -37,7 +38,10 @@ type View = keyof typeof titles
 export function WebApp({ app }: { app: FirebaseApp }) {
   const online = useOnline()
   const motion = useSignalMotion()
-  const [opening,setOpening] = useState(() => motion.intro && !['off','reduce'].includes(motion.mode) && location.pathname === '/' &&
+  const [publicEntry] = useState(() => location.pathname === '/' && !new URLSearchParams(location.search).has('signin')
+    && !matchMedia('(display-mode: standalone)').matches && !(navigator as Navigator & {standalone?:boolean}).standalone)
+  const [entering,setEntering] = useState(false)
+  const [opening,setOpening] = useState(() => motion.intro && !location.hash && !['off','reduce'].includes(motion.mode) && location.pathname === '/' &&
     !new URLSearchParams(location.search).has('signin') && !matchMedia('(prefers-reduced-motion: reduce)').matches)
   const finish = useCallback(() => setOpening(false), [])
 
@@ -77,8 +81,21 @@ export function WebApp({ app }: { app: FirebaseApp }) {
     catch (reason) { setError(authError(reason)) }
   }
 
-  if (opening && account === undefined) return <main className="opening" aria-label="Carregando o Recall"/>
+  async function tryGuest(){
+    if (entering) return
+    setEntering(true)
+    setError('')
+    try {
+      await setPersistence(auth,inMemoryPersistence)
+      await authenticate(auth,'anonymous')
+      window.scrollTo(0,0)
+    } catch(reason) { setError(authError(reason)) }
+    finally { setEntering(false) }
+  }
+
+  if (account === undefined) return <main className="opening" aria-label="Carregando o Recall"/>
   if (opening && account === null) return <Opening audible={motion.sound} finish={finish}/>
+  if (publicEntry && account === null) return <Landing guest={tryGuest} busy={entering} error={error} online={online}/>
   return <>
     {(!account || (!account.verified && !account.user.isAnonymous)) && <header className="site-header">
       <a href="/" className="brand"><AudioLines size={20} aria-hidden="true"/> Recall</a>

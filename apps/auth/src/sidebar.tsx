@@ -1,4 +1,4 @@
-import { Plus,Search,PanelsTopLeft, AudioLines, House, Menu, MessagesSquare, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
+import { Wrench,ChevronDown,Search,PanelsTopLeft, AudioLines, House, Menu, MessagesSquare, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { AccountMenu } from './account-menu'
 import { tools, type View } from './views'
@@ -10,7 +10,8 @@ export type Navigation = {
   leave: () => void
 }
 
-export function Sidebar({ navigation, view, select, organize,children,search }: {
+export function Sidebar({ editing,navigation, view, select, organize,children,search }: {
+  editing:boolean
   children:React.ReactNode
   search:()=>void
   navigation: Navigation
@@ -19,6 +20,7 @@ export function Sidebar({ navigation, view, select, organize,children,search }: 
   select: (view: View, path: string) => void
 }) {
   const { user, route, leave } = navigation
+  const [toolsOpen,toggleTools]=useState(false)
   const [compact, setCompact] = useState(false)
   const [menu, setMenu] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
@@ -71,15 +73,14 @@ export function Sidebar({ navigation, view, select, organize,children,search }: 
         </button>
         <button className="mobile-close" aria-label="Fechar menu" onClick={() => {setMenu(false); toggle.current?.focus()}}><X size={19}/></button>
       </div>
-      <button className="rail-new" title="Nova transcrição" onClick={()=>go('/')}><Plus size={18}/><span>Nova transcrição</span></button>
-      <button title="Buscar" onClick={()=>{setMenu(false);search()}}><Search size={18}/><span>Buscar…</span></button>
       <button aria-current={current('/')} title="Início" onClick={() => go('/')}><House size={18}/><span>Início</span></button>
+      <button title="Buscar" onClick={()=>{setMenu(false);search()}}><Search size={18}/><span>Buscar</span><kbd aria-hidden="true">Ctrl K</kbd></button>
       <button aria-current={current('/conversas')} title="Conversas" onClick={() => go('/conversas')}><MessagesSquare size={18}/><span>Conversas</span></button>
       <button title="Organizar" onClick={()=>{setMenu(false);organize()}}><PanelsTopLeft size={18}/><span>Organizar</span></button>
+      {!editing&&<button title="Ferramentas" aria-expanded={toolsOpen} onClick={()=>toggleTools(!toolsOpen)}><Wrench size={18}/><span>Ferramentas</span><ChevronDown className="rail-arrow" size={15}/></button>}
+      {!editing&&toolsOpen&&tools.map(({key,label,Icon})=><button className="tool-shortcut" key={key} title={label} aria-current={view===key?'page':undefined}
+        onClick={()=>{toggleTools(false);go('/conversas',key)}}><Icon size={16}/><span>{label}</span></button>)}
       <div onClick={e=>{if((e.target as Element).closest('.lib-entry > button:first-child'))setMenu(false)}}>{children}</div>
-      <hr/>
-      {tools.map(({key, label, Icon}) => <button key={key} title={label} aria-current={view === key && route !== '/perfil' ? 'page' : undefined}
-        onClick={() => go('/conversas',key)}><Icon size={18}/><span>{label}</span></button>)}
       <div className="rail-space"/>
       <AccountMenu user={user} navigation={navigation} leave={leave} onNavigate={()=>setMenu(false)}/>
     </nav>

@@ -40,8 +40,7 @@ function overlaps(a:Meeting,b:Meeting) {
   return a.date===b.date && minute(a.time)<minute(b.time)+b.minutes && minute(b.time)<minute(a.time)+a.minutes
 }
 
-export function Organizer<V>({panel,setPanel,scope,items,marks,open,save,editing,loading,connectionError,todayHost,hide,loadMore,paging,review}:{
-  review:()=>void
+export function Organizer<V>({panel,setPanel,scope,items,marks,open,save,editing,loading,connectionError,todayHost,hide,loadMore,paging}:{
   todayHost:HTMLElement|null
   hide:boolean
   loadMore?:()=>void
@@ -133,9 +132,9 @@ export function Organizer<V>({panel,setPanel,scope,items,marks,open,save,editing
   },[items,marks,folders,assignments,panel==='search'])
   const stamp=(s:number)=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')
   function calendar(date:string) { setDate(date);setPanel('calendar') }
-  const home=todayHost && createPortal(<Today review={review} now={now} today={today} meetings={meetings}
-    due={tasks.filter(c=>!c.task.done && c.task.due===today)} latest={items[0]} open={visit} calendar={calendar}
-    focus={()=>setPanel('focus')} search={()=>setPanel('search')} board={()=>setPanel('board')} loading={loading}
+  const home=todayHost && createPortal(<Today now={now} today={today} meetings={meetings}
+    due={tasks.filter(c=>!c.task.done && c.task.due===today)} open={visit} calendar={calendar}
+    board={()=>setPanel('board')}
     partial={!!loadMore || !!connectionError}/>,todayHost)
   if (!panel) return <>{home}{clock.end || notice ? <button className="focus-chip" onClick={()=>setPanel('focus')}><Timer size={16}/>{clock.end?stamp(remaining):notice}</button> : null}</>
 

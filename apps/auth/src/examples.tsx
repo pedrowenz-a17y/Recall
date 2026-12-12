@@ -28,8 +28,8 @@ export const examples = [
 ] as const
 
 export function Examples({ open }: { open:(title:string,text:string,view:View) => void }) {
-  return <div className="examples">
-    <p>Experimentar com um exemplo</p>
+  return <details className="examples">
+    <summary>Explorar exemplos</summary>
     <div>{examples.map(({label,title,text,view,icon:Icon},i) =>
       <button key={label} type="button" className="secondary sample" onClick={() => open(title,text.join('\n'),view)}>
         <svg viewBox="0 0 160 140" aria-hidden="true">{Array.from({length:32},(_,j) =>
@@ -38,5 +38,5 @@ export function Examples({ open }: { open:(title:string,text:string,view:View) =
         <span><Icon size={16}/>{label}</span><strong>{title}</strong><ArrowUpRight size={16}/>
       </button>
     )}</div>
-  </div>
+  </details>
 }

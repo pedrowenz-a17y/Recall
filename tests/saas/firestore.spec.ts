@@ -20,7 +20,7 @@ async function login(page: Page, email: string) {
   await page.getByLabel('E-mail',{exact:true}).fill(email)
   await page.getByLabel('Senha',{exact:true}).fill(password)
   await page.getByRole('button',{name:'Entrar',exact:true}).click()
-  await expect(page.getByRole('heading',{name:'Suas conversas'})).toBeVisible()
+  await expect(page.getByRole('heading',{name:'Nova transcrição'})).toBeVisible()
 }
 test('sincronização entre duas sessões, backup e exclusão da conta', async ({browser, page, request, baseURL}) => {
   const a = await account(request)
@@ -29,6 +29,7 @@ test('sincronização entre duas sessões, backup e exclusão da conta', async (
   try {
     const other = await second.newPage()
     await login(other,a.email)
+    await page.getByRole('button',{name:'Mais opções'}).click()
     await page.getByRole('button',{name:'Nova conversa'}).click()
     await page.getByLabel('Título',{exact:true}).fill('Conversa de teste')
     await page.getByLabel('Transcrição',{exact:true}).fill('Texto fictício para sincronização.')
@@ -98,6 +99,7 @@ test('a busca carrega lotes de 40 sem perder o termo ou duplicar resultados', as
     expect(result.ok()).toBeTruthy()
   }))
   await login(page,a.email)
+  await page.getByRole('button',{name:'Conversas',exact:true}).click()
   await expect(page.locator('.conversation-list li')).toHaveCount(40)
   await page.keyboard.press('Control+k')
   const box=page.getByRole('combobox',{name:'Busca global'})

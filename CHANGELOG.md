@@ -1,5 +1,11 @@
 # Changelog
 
+## 12/12/2026 · Apresentação e navegação
+
+- Página pública com onda metálica 3D, entrada de visitante, criação de conta e demonstração interativa com PDF.
+- Início com ações de áudio, revisão temporária, três conversas recentes e compromissos condicionais.
+- Ferramentas do editor agrupadas em Mais. Histórico, exemplos e organização local podem ser recolhidos.
+
 ## 12/12/2026 · Candidata da web e PWA
 
 - Início com onda e botão de gravação separados, acesso direto a arquivos e reuniões, paleta monocromática padrão e controles de movimento.

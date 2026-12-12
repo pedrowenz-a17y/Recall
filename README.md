@@ -8,7 +8,7 @@ Veja o [estado da implementação](IMPLEMENTATION_STATUS.md), a [arquitetura](do
 
 **Candidata em avaliação, 12/12/2026** · [Vídeo](entrega/Recall.mp4) · [Telas, builds e testes](entrega/README.md)
 
-Use **Continuar como visitante** para experimentar com exemplos. Abra **Configurações** para escolher o movimento, a paleta e o som. No início, **Iniciar gravação** seleciona o microfone. **Capturar reunião** seleciona o áudio compartilhado onde houver suporte. **Importar áudio ou vídeo** usa o Whisper no aparelho. **Importar** recebe transcrições prontas.
+Escolha **Testar sem conta** na página inicial ou **Continuar como visitante** no login. Use **Explorar exemplos** para abrir uma conversa fictícia. Abra **Configurações** para escolher o movimento, a paleta e o som. No início, **Iniciar gravação** seleciona o microfone. **Capturar reunião** seleciona o áudio compartilhado onde houver suporte. **Importar áudio ou vídeo** usa o Whisper no aparelho. **Mais opções → Importar texto** recebe transcrições prontas.
 
 Em uma conversa, abra **Revisar trechos** para corrigir o texto ou **Relatórios** para escolher fontes, editar e exportar. A conta verificada sincroniza o texto salvo. As cópias de áudio são opcionais e locais. Para usar outro sistema sem criar histórico, escolha **Revisar e copiar**.
 

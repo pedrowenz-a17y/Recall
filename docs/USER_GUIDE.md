@@ -2,12 +2,16 @@
 
 ## Site e aplicativo instalado pelo navegador
 
+Para conhecer o Recall, escolha **Testar sem conta**. Use **Entrar** para acessar sua conta. No aplicativo instalado, o login abre diretamente quando a sessão está encerrada. A página pública oferece exemplos de transcrição e resumo e um relatório fictício em PDF.
+
+A tela inicial mostra até três conversas recentes. Para filtrar ou buscar na lista completa, abra **Conversas**. A próxima reunião e as tarefas de hoje só aparecem quando há compromissos. Use **Mais opções** para importar texto, iniciar uma conversa em branco ou abrir as instruções de legendas do Meet.
+
 1. Selecione **Iniciar gravação** para o microfone ou **Capturar reunião** para uma aba compatível. Confirme a autorização dos participantes. A captura começa depois de preparar o modelo e aceitar a permissão do navegador.
 2. Para um arquivo pronto, escolha **Importar áudio ou vídeo**. A opção **Só revisar e copiar** permite colar o texto em outro sistema sem salvar a conversa.
 3. Em **Revisar trechos**, busque uma palavra, confira o horário, ajuste o texto e salve. Com o áudio aberto, selecione um horário para escutar o trecho. No modo visitante, baixe o original antes de fechar.
-4. Em **Skills**, busque citações ou extraia termos, tarefas e perguntas. **Conexões** permite comparar uma conversa salva com outra selecionada e registrar o motivo da ligação.
+4. Em **Mais → Skills**, busque citações ou extraia termos, tarefas e perguntas. **Conexões** permite comparar uma conversa salva com outra selecionada e registrar o motivo da ligação.
 5. Em **Relatórios**, escolha modelo, fontes, seções e estilo. Clique em **Gerar prévia**. Edite as seções e baixe o arquivo antes de mudar de ferramenta. O editor do relatório não altera a transcrição.
-6. No menu de cada conversa da barra lateral, **Mover para lixeira** oculta a conversa neste navegador. Abra a lixeira para restaurar ou solicitar a exclusão definitiva.
+6. No menu de cada conversa da barra lateral, **Mover para lixeira** oculta a conversa neste navegador. Abra **Organização local → Lixeira** para restaurar ou solicitar a exclusão definitiva.
 
 ## Conta local
 

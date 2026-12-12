@@ -29,7 +29,7 @@ test('manifesto, instalação opcional, largura móvel e abertura offline', asyn
 })
 
 test('atualização espera a pessoa concluir o formulário', async ({page, request}) => {
-  await page.goto('/')
+  await page.goto('/?signin=methods')
   await page.evaluate(async () => { await navigator.serviceWorker.ready })
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBeTruthy()
   await page.getByRole('button',{name:'Entrar com e-mail e senha'}).click()
@@ -58,7 +58,7 @@ test('orienta instalação manual no iPhone e reconhece standalone', async ({ br
   } finally { await ctx.close() }
 })
 test('aciona o prompt disponível somente após clique explícito', async ({page}) => {
-  await page.goto('/')
+  await page.goto('/?signin=methods')
   await page.getByRole('heading',{name:'Entre no Recall'}).waitFor()
   await page.evaluate(() => {
     const e = Object.assign(new Event('beforeinstallprompt',{cancelable:true}), {
@@ -74,7 +74,7 @@ test('aciona o prompt disponível somente após clique explícito', async ({page
   await expect(page.getByText(/Instalação cancelada/)).toBeVisible()
 })
 
-test('abertura sonora antes do login, nova tentativa por toque e preferência desligada', async ({page})=>{
+test('abertura sonora antes da apresentação, nova tentativa por toque e preferência desligada', async ({page})=>{
   await page.addInitScript(()=>{
     let attempts = 0
     const play = HTMLMediaElement.prototype.play
@@ -89,20 +89,20 @@ test('abertura sonora antes do login, nova tentativa por toque e preferência de
   await expect(button).toBeVisible()
   await expect(page.getByRole('heading',{name:'Entre no Recall'})).toHaveCount(0)
   await button.click()
-  await expect(page.getByRole('heading',{name:'Entre no Recall'})).toBeVisible()
+  await expect(page.getByRole('heading',{name:/Sua voz/})).toBeVisible()
   await expect(page.locator('body')).toHaveAttribute('data-chime','ended')
   await page.getByRole('button',{name:'Configurações'}).click()
   await page.getByRole('button',{name:'Animações'}).click()
   await page.getByLabel('Animação de abertura').uncheck()
   await page.reload()
-  await expect(page.getByRole('heading',{name:'Entre no Recall'})).toBeVisible({timeout:2000})
+  await expect(page.getByRole('heading',{name:/Sua voz/})).toBeVisible({timeout:2000})
   await expect(page.locator('.opening')).toHaveCount(0)
 })
 
 test('configurações no login sem demonstração',async ({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.setViewportSize({width:320,height:640})
-  await page.goto('/')
+  await page.goto('/?signin=methods')
   await expect(page.getByText(/Explorar demonstração/)).toHaveCount(0)
   await page.getByRole('button',{name:'Configurações'}).click()
   const panel=page.getByRole('dialog')
@@ -126,4 +126,27 @@ test('aviso de privacidade usa somente o contato configurado pelo responsável',
   await page.getByRole('button',{name:'Privacidade e LGPD'}).click()
   await expect(page.getByText('Equipe fictícia')).toBeVisible()
   await expect(page.getByRole('link',{name:/Contato de privacidade/})).toHaveAttribute('href','mailto:teste@example.invalid')
+})
+
+test('página pública apresenta formatos, PDF e acesso ao aplicativo', async ({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.setViewportSize({width:360,height:740})
+  await page.goto('/')
+  await expect(page.getByRole('heading',{name:/Sua voz/})).toBeVisible()
+  await expect(page.locator('.sign-in')).toHaveCount(0)
+  await page.getByRole('button',{name:'Resumo'}).click()
+  await page.getByRole('button',{name:/Júlia revisa/}).click()
+  await expect(page.locator('[data-mark=true]')).toContainText('00:19')
+  await page.getByRole('button',{name:'Relatório'}).click()
+  const download=page.waitForEvent('download')
+  await page.getByRole('button',{name:'Baixar PDF de exemplo'}).click()
+  const pdf=await download
+  expect(pdf.suggestedFilename()).toMatch(/\.pdf$/)
+  expect(await pdf.failure()).toBeNull()
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
+  await page.getByRole('link',{name:'Criar conta'}).click()
+  await expect(page.getByLabel('Confirme a senha')).toBeVisible()
+  await page.goto('/')
+  await page.getByRole('link',{name:'Entrar'}).click()
+  await expect(page.getByRole('heading',{name:'Entre no Recall'})).toBeVisible()
 })

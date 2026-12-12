@@ -1,5 +1,5 @@
 import { useEffect,useState } from 'react'
-import { Archive, Ellipsis, Folder, FolderPlus, Star, Trash2 } from 'lucide-react'
+import { History, Folders, Archive, Ellipsis, Folder, FolderPlus, Star, Trash2 } from 'lucide-react'
 import {read,storage} from './personal'
 import type {OrganizerData} from './organization'
 import type {Conversation} from './conversations'
@@ -85,9 +85,10 @@ export function Library<V>({items,scope,shelf,visit,stars,edit,remove}:{
     <details><summary><Star size={15}/>Favoritos</summary>{entries(active.filter(i=>stars(i.id)),'Favoritos')}</details>
     <button onClick={()=>add()}><FolderPlus size={16}/>Nova pasta</button>
     {folders()}
-    <details open><summary>Histórico</summary>{entries(active,'Histórico')}</details>
+    <details><summary><History size={16}/>Histórico</summary>{entries(active,'Histórico')}</details>
+    <details className="library-more"><summary><Folders size={16}/>Organização local</summary>
     <details><summary><Archive size={15}/>Arquivo</summary>{entries(items.filter(i=>shelf.state[i.id]==='archive'),'Arquivo')}</details>
     <details><summary><Trash2 size={15}/>Lixeira</summary>{entries(items.filter(i=>shelf.state[i.id]==='trash'),'Lixeira')}</details>
-    <small>Organização neste navegador</small>
+    <small>Arquivo e lixeira deste navegador</small></details>
   </section>
 }

@@ -1,8 +1,10 @@
 # Recall AI · avaliação de 12 de dezembro de 2026
 
-[Ver vídeo de 18 segundos](Recall.mp4) · [Tela do computador](hoje.png) · [Celular](hoje-mobile.png) · [Player no tema claro](player.png)
+[Ver vídeo da nova entrada](Recall.mp4) · [Página inicial no computador](landing.png) · [Página inicial no celular](landing-mobile.png) · [Demonstração](demonstracao.png)
 
-![Nova transcrição](hoje.png)
+![Abertura do Recall com onda metálica](landing.png)
+
+A entrada tem uma onda metálica 3D que reage ao ponteiro. A seção Como funciona permite alternar entre transcrição, resumo e relatório. O exemplo usa texto fictício e oferece um PDF.
 
 A gravação agora tem um botão próprio abaixo da onda. O símbolo mede 12 px. A área de toque mede 54 px de altura no celular e há 24 px de intervalo até a próxima ação. O menu de perfil mantém a saída da conta. O foco da tela inicial é gravar ou importar, revisar e copiar.
 
@@ -38,7 +40,7 @@ Usamos exclusivamente exemplos e fala de teste, Chromium no Linux e bancos isola
 |---|---|
 | npm test | 16 passaram, incluindo modelos, arquivos longos, backup e restauração |
 | TypeScript, build web, frontend desktop e extensão | Passaram. O Vite ignora a diretiva use client do pacote React Flow no build web. |
-| PWA e captura | 9 passaram. Inclui shell offline, atualização, instalação opcional, Safari simulado, som, Meet com página de teste e falha de download do modelo. |
+| PWA e captura | 10 passaram. Inclui shell offline, atualização, instalação opcional, Safari simulado, som, Meet com página de teste e falha de download do modelo. |
 | Conta e estúdio | 16 passaram. Inclui cadastro, verificação, senha, encerramento de sessão, importação, captura em duas fontes com fala sintética e Whisper real, reprodução, mapa, conexões, Skills, relatórios e lixeira. Um teste de popup Google ficou de fora. |
 | Auth Emulator e Firestore alternativo Hidane | 3 passaram. Duas sessões, backup, exclusão de conta de teste, paginação e cópia opcional de mídia no IndexedDB. Verificado que o documento só continha título, texto e datas. O simulador não comprova aplicação das regras oficiais. |
 | Rust | Formatação e Clippy passaram. 16 testes passaram, dois exigem binários empacotados junto ao executável e foram ignorados. |
@@ -51,7 +53,7 @@ O teste de áudio revelou que a política original bloqueava URLs locais de repr
 
 ## Desempenho e dependências
 
-O build web ocupa cerca de 27 MiB, dos quais aproximadamente 2,9 MiB são assets. O JavaScript principal mede 390,02 kB e 123,63 kB em gzip. O pacote da área autenticada mede 485,40 kB e 147,27 kB em gzip. O player, o grafo e os renderizadores usam importações sob demanda. O Service Worker pré-armazena os assets públicos com integridade para uso offline, sem conversas, mídia pessoal nem pesos do Whisper. Esse pré-carregamento gera tráfego mesmo sem abrir cada ferramenta.
+O build web ocupa cerca de 27 MiB, dos quais aproximadamente 2,9 MiB são assets. O JavaScript principal mede cerca de 402 kB e 128 kB em gzip. O pacote da área autenticada mede 485,40 kB e 147,27 kB em gzip. O player, o grafo e os renderizadores usam importações sob demanda. O Service Worker pré-armazena os assets públicos com integridade para uso offline, sem conversas, mídia pessoal nem pesos do Whisper. Esse pré-carregamento gera tráfego mesmo sem abrir cada ferramenta.
 
 A onda usa Canvas, pausa fora de vista e entra em repouso após 5,2 s sem interação na tela inicial. O modo equilibrado limita o desenho a cerca de 30 quadros por segundo. A abertura dura 1,15 s. A medição local registrou 121 chamadas de animação do navegador em 2 s a 1280 px. Esse contador mede disponibilidade do navegador, não quadros efetivamente desenhados pela onda ou desempenho em celulares físicos.
 

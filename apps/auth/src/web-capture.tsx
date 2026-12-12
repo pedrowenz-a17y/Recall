@@ -1,11 +1,12 @@
-import { FileAudio,ArrowDownToLine, Plus, Video, X } from 'lucide-react'
+import { FileAudio,FileText, Copy, Video, X, Ellipsis, ShieldCheck, NotebookPen } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Signal,useSignalMotion } from './signal'
 import { lazy, Suspense } from 'react'
 import { QuickReview } from './quick-review'
 const AudioDialog=lazy(()=>import('./audio-dialog').then(m=>({default:m.AudioDialog})))
 
-export function WebCapture({ onTranscript, onImport, onCreate, busy, quick, finishQuick }: {
+export function WebCapture({ onTranscript, onImport, onCreate, busy, quick, reviewNow, finishQuick }: {
+  reviewNow:()=>void
   quick:boolean
   finishQuick:()=>void
   onCreate: () => void
@@ -19,8 +20,7 @@ export function WebCapture({ onTranscript, onImport, onCreate, busy, quick, fini
   const [review,setReview]=useState<string>()
   const meetDialog = useRef<HTMLDialogElement>(null)
   return <>
-    <div className="studio-head"><h1>Nova transcrição</h1><span>Whisper local</span></div>
-    <p className="studio-caption">Grave sua voz ou use um arquivo. O áudio fica neste dispositivo.</p>
+    <div className="studio-head"><h1>Nova transcrição</h1><span title="Whisper processa o áudio neste dispositivo"><ShieldCheck size={16}/>Áudio local</span></div>
     <section className="console-hero" data-depth={motion.depth} data-background={motion.background}>
       <Signal paused={audioOpen || quick || !!review}/>
       <button className="start-session" disabled={busy} onClick={() => {setEntry('mic');setAudioOpen(true)}}>
@@ -28,14 +28,16 @@ export function WebCapture({ onTranscript, onImport, onCreate, busy, quick, fini
         <span>Iniciar gravação</span>
       </button>
     </section>
-    <div className="source-tray">
+    <div className="source-tray" role="group" aria-label="Acesso rápido">
       <button className="secondary" disabled={busy} onClick={()=>{setEntry('file');setAudioOpen(true)}}><FileAudio size={19}/>Importar áudio ou vídeo</button>
       <button className="secondary" disabled={busy} onClick={()=>{setEntry('system');setAudioOpen(true)}}><Video size={19}/>Capturar reunião</button>
-    </div>
-    <div className="quick-grid" role="group" aria-label="Acesso rápido">
-      <button className="secondary" disabled={busy} onClick={onCreate}><Plus size={18}/>Nova conversa</button>
-      <button className="secondary" disabled={busy} onClick={onImport}><ArrowDownToLine size={18}/>Importar</button>
-      <button className="secondary" disabled={busy} onClick={() => meetDialog.current?.showModal()}><Video size={18}/>Google Meet</button>
+      <button className="secondary" disabled={busy} onClick={reviewNow} title="Revisão temporária, sem histórico"><Copy size={18}/>Revisar e copiar</button>
+      <button className="secondary more-input" disabled={busy} aria-label="Mais opções" title="Mais opções" popoverTarget="other-inputs"><Ellipsis size={21}/></button>
+      <div id="other-inputs" popover="auto" className="input-popup" onClick={e=>e.currentTarget.hidePopover()}>
+        <button onClick={onCreate}><NotebookPen size={17}/>Nova conversa</button>
+        <button onClick={onImport}><FileText size={17}/>Importar texto</button>
+        <button onClick={() => meetDialog.current?.showModal()}><Video size={17}/>Legendas do Meet</button>
+      </div>
     </div>
     {(audioOpen || quick) && <Suspense fallback={<small role="status">Preparando áudio…</small>}>
       <AudioDialog startFile={entry==='file'&&!quick} startMic={entry==='mic'&&!quick} quick={quick} onTranscript={(title,text,privateReview,media)=>{
