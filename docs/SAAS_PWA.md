@@ -26,8 +26,18 @@ O manifesto usa ID e escopo estáveis, ícones 192 e 512, ícone maskable e Appl
 
 Uma atualização disponível oferece **Atualizar agora** ou **Mais tarde**. O aplicativo verifica edições e operações em andamento antes da recarga. Outras janelas do Recall precisam ser fechadas para aplicar a nova versão. A instalação só começa após uma ação do usuário. A apresentação pode ser fechada e o aplicativo continua acessível pelo navegador.
 
+### Uso diário e revisão sem histórico
+
+A tela **Hoje** mostra prazos pendentes e a última conversa. Se houver uma reunião em andamento ou futura, o compromisso abre o dia correto no calendário. A agenda é local ao navegador. Ela não envia convites ou lembretes. Em celular, Calendário e Kanban ocupam a tela toda.
+
+Para trabalhar com outro sistema, use **Transcrever áudio → Só revisar e copiar**. Quando a agenda está livre, o atalho **Hoje → Revisar e copiar** já abre essa opção marcada. O Whisper roda no dispositivo. No primeiro uso, a opção automática baixa o modelo. Também é possível selecionar o arquivo do modelo do PC. Na revisão temporária, o texto fica em memória. Fechar descarta a edição sem gerar rascunhos, histórico, cartões ou chamadas ao assistente. A área de transferência pertence ao sistema operacional e pode reter ou sincronizar conteúdo. Antes de usar dados sensíveis, confira as autorizações, o destino das cópias e as condições de sigilo.
+
+Com **Ctrl ou ⌘ + K**, digite uma expressão ou um comando como “abrir calendário” ou “iniciar foco”. Use as setas e Enter para abrir o resultado. A busca considera as conversas carregadas, etiquetas, pastas e reuniões. O Recall mantém páginas de 40 conversas atualizadas e consulta mais um documento para indicar a próxima página. Para revisar todo o histórico, use **Carregar mais conversas** até o fim. Resumos, estudo, perfil e captura são carregados sob demanda. O cache da PWA continua incluindo os arquivos estáticos da versão.
+
 ### Dados pessoais, migração e recuperação
 
+- O backup `recall-account-v2` inclui também tarefas, reuniões, pastas, vínculos, andamento, foco, favoritos, etiquetas e progresso de estudo deste navegador. Rascunhos e o texto da revisão temporária ficam fora da exportação. A restauração aceita a versão anterior, mantém o perfil existente e combina os dados do dispositivo sem iniciar um cronômetro importado. Guarde o JSON em local seguro, pois ele contém texto legível.
+- A exclusão confirmada limpa as chaves locais e os rascunhos da conta neste navegador. Cópias exportadas, dados de outros dispositivos e o conteúdo copiado para outro sistema exigem remoção separada. Preferências gerais de apresentação e dados de outras contas permanecem.
 - O cadastro por e-mail solicita nome. Autenticação por e-mail, Google e Apple, recuperação de senha e verificação de e-mail seguem nos fluxos existentes do Firebase.
 - O titular pode exportar nome, e-mail, UID, preferências e conversas em JSON legível. Arquivos exportados contêm informações privadas. O código de recuperação aceita arquivos da mesma conta de até 64 MiB e recria transcrições ausentes. As existentes são preservadas. Timestamps operacionais de documentos recuperados são atribuídos na nova gravação. O arquivo guarda as datas originais. A recuperação não altera o perfil nem as preferências.
 - No Recall Windows, use **Exportar JSON** na conversa. Na PWA, abra **Meu perfil → Migrar do cofre local**. Selecione arquivos, confirme autorização e copie. O importador conserva texto, participantes e marcações de tempo presentes. O identificador derivado de título e conteúdo permite repetir a operação após interrupção. Confira as cópias na conta, idealmente em outro dispositivo. O cofre e o backup criptografado continuam disponíveis. Notas, histórico de IA e grafos do cofre não são migrados por esse formato.
@@ -43,6 +53,10 @@ O cliente não pode alterar documentos de plano nem atribuir privilégios. O bac
 A aplicação usa avisos internos. Não solicita notificações push. O armazenamento de objetos não faz parte do fluxo de transcrições. O arquivo de regras de Storage nega todas as operações e fica disponível para uma futura configuração dedicada. O deploy proposto seleciona apenas Hosting e Firestore. Nenhum serviço Cloud Run ou Functions é necessário para este fluxo. A IA em nuvem é opcional. A versão web também oferece [captura e transcrição com o modelo local](AUDITORIA_WEB.md).
 
 ## Configurar e publicar
+
+Preencha os valores públicos `responsavel` e `contato` em `apps/auth/public/privacidade.json` antes de compilar. No ZIP de publicação pronto, edite `apps/auth/dist/privacidade.json`. O contato aceita e-mail ou link HTTPS. Confira **Configurações → Privacidade e LGPD**. O arquivo vem sem identificação pessoal. A avaliação jurídica das finalidades, das bases legais e da retenção cabe ao responsável.
+
+No pacote de Windows, extraia a pasta e abra `Testar Recall.cmd` para publicar uma prévia de dois dias no Firebase Hosting. O endereço é público e pode ser autorizado no Firebase Authentication. O projeto e o banco são os mesmos da produção. Teste apenas com contas e conteúdo fictícios. Depois de conferir a versão, use `Publicar Recall.cmd` para atualizar o Hosting. As regras do banco e o aplicativo nativo não são alterados pelo pacote.
 
 1. Use um projeto Firebase de homologação para a primeira validação. Para o projeto definitivo, confira o ID `recall-806ea`, os domínios autorizados e o site de Hosting. Ative e-mail/senha e os provedores que pretende oferecer. Google requer o e-mail de suporte. Apple depende de credenciais do provedor. Ative Anonymous somente se desejar disponibilizar a sessão temporária.
 2. Crie ou confira o Firestore padrão, a região e as regras atualmente publicadas. Os índices padrão atendem à ordenação por atualização e por ID. Revise acesso de duas contas sintéticas e faça um backup compatível com a política da implantação antes de substituir regras em um projeto já utilizado.

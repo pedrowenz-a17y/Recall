@@ -12,9 +12,10 @@ const sources = [
 type Phase = 'setup' | 'loading' | 'ready' | 'requesting' | 'listening' | 'paused' | 'failed'
 type Job = { samples: Float32Array; source: string; start: number }
 
-export function AudioDialog({ onClose, onTranscript }: {
+export function AudioDialog({ onClose, onTranscript, quick=false }: {
+  quick?: boolean
   onClose: () => void
-  onTranscript: (title: string, text: string) => void
+  onTranscript: (title: string, text: string, privateReview:boolean) => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const worker = useRef<Worker | null>(null)
@@ -26,6 +27,7 @@ export function AudioDialog({ onClose, onTranscript }: {
   const canRecord = !!navigator.mediaDevices?.getUserMedia && 'AudioWorkletNode' in window
   const [mode, setMode] = useState<InputMode>(canShare && canRecord ? 'system' : canRecord ? 'mic' : 'file')
   const [microphone, setMicrophone] = useState(false)
+  const [privateReview,setPrivateReview]=useState(quick)
   const [consent, setConsent] = useState(false)
   const [model, setModel] = useState<File>()
   const [audio, setAudio] = useState<File>()
@@ -121,7 +123,7 @@ export function AudioDialog({ onClose, onTranscript }: {
       if (isFile && audio) {
         if (!data.text || data.text.length > 100000) { fail('Sem fala reconhecida ou texto muito longo. Tente um trecho menor.'); return }
         release()
-        onTranscript(audio.name.replace(/\.[^.]+$/, '').slice(0,140) || 'Transcrição de áudio', data.text)
+        onTranscript(audio.name.replace(/\.[^.]+$/, '').slice(0,140) || 'Transcrição de áudio', data.text, privateReview)
         return
       }
       if (data.text) {
@@ -200,6 +202,10 @@ export function AudioDialog({ onClose, onTranscript }: {
           setError(selected && selected.size > 64*1024*1024 ? 'Escolha um arquivo de até 64 MB.' : '')
         }}/>
       </label>}
+      <label className="review-option">
+        <input type="checkbox" checked={privateReview} onChange={event=>setPrivateReview(event.target.checked)}/>
+        <span>Só revisar e copiar<small>Sem histórico, rascunhos ou IA na nuvem.</small></span>
+      </label>
       <div className="model-row">
         <HardDrive size={19}/>
         <div><strong>{model ? 'Whisper Small · PC' : 'Whisper Tiny · Automático'}</strong>
@@ -234,11 +240,11 @@ export function AudioDialog({ onClose, onTranscript }: {
           <Play size={16}/>{phase === 'ready' ? 'Iniciar captura' : 'Retomar captura'}
         </button>}
         {!busy && !segments.length && <button className="secondary" onClick={reset}>Alterar fonte ou modelo</button>}
-        {!busy && segments.length > 0 && <button disabled={result.length > 100000} onClick={() => onTranscript('Conversa de ' + new Date().toLocaleDateString('pt-BR'), result)}>Revisar transcrição</button>}
+        {!busy && segments.length > 0 && <button disabled={result.length > 100000} onClick={() => onTranscript('Conversa de ' + new Date().toLocaleDateString('pt-BR'), result, privateReview)}>Revisar transcrição</button>}
       </div>
     </>}
     {result.length > 100000 && <p role="alert">A transcrição excede o limite do editor. Copie o texto em partes.</p>}
     {error && <p role="alert">{error}</p>}
-    <p className="privacy">Áudio processado neste dispositivo.</p>
+    <p className="privacy">Whisper neste dispositivo · O áudio fica aqui.{!privateReview && ' Salvar na conta envia o texto à nuvem.'}</p>
   </dialog>
 }

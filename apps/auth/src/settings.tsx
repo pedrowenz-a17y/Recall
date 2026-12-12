@@ -4,6 +4,27 @@ import { AudioLines, BookOpen, FileText, Info, Orbit, Settings, ShieldCheck, Use
 import { MotionSettings } from './signal'
 import type { Navigation } from './sidebar'
 
+function PrivacyContact() {
+  const [info,setInfo]=useState<{responsavel:string;contato:string}>()
+  useEffect(()=>{
+    const stop=new AbortController()
+    fetch('/privacidade.json',{signal:stop.signal,credentials:'omit',cache:'no-cache'})
+      .then(r=>r.ok?r.json():null).then(value=>{
+        if (typeof value?.responsavel==='string' && typeof value.contato==='string') {
+          setInfo({responsavel:value.responsavel.trim(),contato:value.contato.trim()})
+        }
+      }).catch(()=>{})
+    return ()=>stop.abort()
+  },[])
+  if (!info) return null
+  const {responsavel,contato}=info
+  const url=/^[^\s@?]+@[^\s@?]+\.[^\s@?]+$/.test(contato)?'mailto:'+contato:/^https:\/\/[^\s]+$/.test(contato)?contato:null
+  return <>
+    {responsavel && <><h4>Responsável pelos dados</h4><p>{responsavel}</p></>}
+    {url && <a href={url} rel="noreferrer" target="_blank">Contato de privacidade · {contato}</a>}
+  </>
+}
+
 const sections = [
   ['reading','Leitura',BookOpen],
   ['motion','Animações',Orbit],
@@ -95,11 +116,14 @@ export function SettingsMenu({navigation,onNavigate,beforeOpen}:{navigation?:Nav
             <button className="secondary" onClick={close}>{navigation?'Voltar ao Recall':'Voltar ao login'}</button>
           </>)}
           {section==='privacy' && <>
+            <PrivacyContact/>
             <h4>Conta e armazenamento</h4>
             <p>O Firebase autentica o acesso. Nome, e-mail, preferências da conta e conversas salvas permitem reconhecer você e sincronizar seus dados. As conversas ficam na conta até a exclusão.</p>
-            <p>Rascunhos ficam na aba. Preferências de leitura, efeitos, etiquetas e progresso podem ficar no navegador. Limpar dados do site remove as cópias locais e encerra a sessão.</p>
+            <p>Agenda, pastas, foco, favoritos, etiquetas e estudo ficam neste navegador e entram no backup da conta. Rascunhos ficam na aba. Leitura e animações são preferências deste dispositivo.</p>
             <h4>Áudio e compartilhamento</h4>
-            <p>O Whisper local processa áudio no dispositivo. Ao usar o assistente em nuvem, o texto relevante pode ser enviado ao serviço de IA. Quem tiver link e código de uma ata pode ler e repassar a cópia, mesmo após a exclusão do original.</p>
+            <p>O Whisper processa áudio neste dispositivo. Em “Só revisar e copiar”, o Recall descarta o texto ao fechar, sem salvar rascunho ou histórico. A área de transferência pode ser sincronizada pelo sistema. Ao usar o assistente em nuvem, o texto relevante pode ser enviado ao serviço de IA. Quem tiver link e código de uma ata pode ler e repassar a cópia, mesmo após a exclusão do original.</p>
+            <h4>Exclusão e cópias</h4>
+            <p>Ao excluir a conta, o Recall remove as conversas e preferências na nuvem e os dados locais da conta neste navegador. Fica um registro técnico de exclusão para bloquear novas gravações. Apague arquivos exportados e cópias em outros dispositivos separadamente.</p>
             <h4>Seus direitos</h4>
             <p>A LGPD prevê acesso, correção, informação sobre compartilhamento e, quando aplicável, portabilidade, eliminação e revogação do consentimento. Em Meu perfil, altere o nome, exporte dados ou exclua a conta.</p>
             {profile && <button className="secondary" onClick={openProfile}>Meu perfil</button>}

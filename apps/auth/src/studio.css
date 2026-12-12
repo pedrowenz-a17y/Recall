@@ -267,3 +267,16 @@ progress::-moz-progress-bar { background:var(--accent); }
   :root:not([data-panels=false]) .account-nav>button:hover svg {transform:translateX(2px)}
   :root:not([data-panels=false]) button.visuals-button:hover svg {transform:rotate(45deg)}
 }
+
+.study .workspace-actions>div {flex:1;max-width:180px;text-align:center}
+.study .workspace-actions>div button {width:100%;padding:0 8px}
+.study .workspace-actions>div small {display:block;color:var(--muted);margin-top:7px}
+.review-option {display:flex;align-items:center;gap:10px;padding:13px;border-radius:13px;background:var(--field);border:1px solid var(--edge);font-weight:560;cursor:pointer}
+.review-option:has(:checked) {border-color:var(--accent);background:var(--tint)}
+.review-option small,.copy-action small {display:block;color:var(--muted);font-size:13px;font-weight:450;margin-top:4px}
+.review-option input[type=checkbox] {width:18px;height:18px;flex:none;accent-color:var(--accent)}
+.quick-review textarea {width:100%;max-height:48dvh;resize:vertical;line-height:1.6}
+.quick-review .workspace-actions {align-items:flex-start}
+.copy-action {text-align:center}
+.text-actions {flex-wrap:wrap}
+.text-actions .copy-action {margin-left:auto}

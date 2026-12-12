@@ -118,3 +118,12 @@ test('configurações no login sem demonstração',async ({page})=>{
   await page.keyboard.press('Escape')
   await expect(panel).toBeHidden()
 })
+
+test('aviso de privacidade usa somente o contato configurado pelo responsável',async({page})=>{
+  await page.route('**/privacidade.json',route=>route.fulfill({json:{responsavel:'Equipe fictícia',contato:'teste@example.invalid'}}))
+  await page.goto('/?signin=methods')
+  await page.getByRole('button',{name:'Configurações'}).click()
+  await page.getByRole('button',{name:'Privacidade e LGPD'}).click()
+  await expect(page.getByText('Equipe fictícia')).toBeVisible()
+  await expect(page.getByRole('link',{name:/Contato de privacidade/})).toHaveAttribute('href','mailto:teste@example.invalid')
+})

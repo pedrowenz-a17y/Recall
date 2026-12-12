@@ -82,6 +82,7 @@ function Review({parts,scope,deck}:{parts:Passage[];scope:string;deck:string}) {
   const next=Math.min(...Object.values(progress).map(p=>p.due))
   const [show,setShow] = useState(false)
   const current = queue[0]
+  const days=intervals[Math.min(progress[cards.indexOf(current)]?.step??0,intervals.length-1)]
   function rate(again:boolean) {
     const i=cards.indexOf(current)
     const updated={...progress}
@@ -111,8 +112,10 @@ function Review({parts,scope,deck}:{parts:Passage[];scope:string;deck:string}) {
         <strong>{show ? current.answer : current.masked}</strong>
         <span>{show ? 'Ocultar resposta' : 'Ver resposta'}</span>
       </button>
-      {show && <div className="workspace-actions"><button type="button" className="secondary" onClick={() => rate(true)}>Rever depois</button>
-        <button type="button" onClick={() => rate(false)}><Check size={17}/>Lembrei</button></div>}
+      {show && <div className="workspace-actions"><div><button type="button" className="secondary" aria-describedby="again-time" onClick={() => rate(true)}>Rever depois</button>
+        <small id="again-time">Nesta sessão</small></div>
+        <div><button type="button" aria-describedby="next-time" onClick={() => rate(false)}><Check size={17}/>Lembrei</button>
+        <small id="next-time">{days===1?'Amanhã':'Em '+days+' dias'}</small></div></div>}
     </> : <h2 role="status"><CircleCheck/> Revisão concluída</h2>}
   </section>
 }

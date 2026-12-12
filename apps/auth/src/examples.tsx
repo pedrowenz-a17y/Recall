@@ -1,5 +1,5 @@
 import { ArrowUpRight, BookOpen, Headphones, Presentation } from 'lucide-react'
-import type { View } from './insights'
+import type { View } from './views'
 
 export const examples = [
   { label:'Reunião', title:'Lançamento do estúdio', view:'plan', icon:Presentation, text:[

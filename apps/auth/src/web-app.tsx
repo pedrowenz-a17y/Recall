@@ -13,6 +13,7 @@ import { Signal, useSignalMotion } from './signal'
 import { ProviderIcon } from '../../desktop/src/provider-icon'
 import { authenticate, authError, type Method } from './web-auth'
 import { InstallApp, ReleaseNotice, useOnline } from './pwa'
+const GuestShell=lazy(()=>import('./guest-shell'))
 const Workspace = lazy(() => import('./account-shell'))
 
 
@@ -47,7 +48,14 @@ export function WebApp({ app }: { app: FirebaseApp }) {
   const [auth] = useState(() => getAuth(app))
   const [account, setAccount] = useState<{ user: User; verified: boolean } | null>()
   const [error, setError] = useState('')
-  useEffect(() => onIdTokenChanged(auth, user => setAccount(user ? { user, verified: user.emailVerified } : null)), [auth])
+  useEffect(()=>{
+    let previous=auth.currentUser
+    return onIdTokenChanged(auth,user=>{
+      if (previous && previous.uid!==user?.uid) clearDraft(previous.isAnonymous?'guest':'user:'+previous.uid)
+      previous=user
+      setAccount(user ? {user,verified:user.emailVerified}:null)
+    })
+  },[auth])
 
   async function leave() {
     if (document.querySelector('[data-unsaved]') && !window.confirm('Sair da conta e descartar as alterações desta sessão?')) return
@@ -83,7 +91,8 @@ export function WebApp({ app }: { app: FirebaseApp }) {
     {error && <p className="site-error" role="alert">{error}</p>}
     {account && (account.verified || account.user.isAnonymous)
       ? <Suspense fallback={<main className="workspace"><p role="status">Carregando conversas…</p></main>}>
-        <Workspace key={account.user.uid} app={app} user={account.user} leave={leave} />
+        {account.user.isAnonymous?<GuestShell key={account.user.uid} user={account.user} leave={leave}/>:
+          <Workspace key={account.user.uid} app={app} user={account.user} leave={leave} />}
       </Suspense>
       : <main className="sign-in">
         <div className="sign-signal">

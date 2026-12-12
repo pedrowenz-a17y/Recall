@@ -1,7 +1,8 @@
+import { preferenceRef, type Preferences } from './preferences'
 import { useState, type FormEvent } from 'react'
 import { updateProfile, type User } from 'firebase/auth'
 import { setDoc, type Firestore } from 'firebase/firestore'
-import { eraseAccount, exportAccount, migrateDeviceFile, preferenceRef, restoreTranscripts, type Preferences } from './account-data'
+import { eraseAccount, exportAccount, migrateDeviceFile, restoreTranscripts } from './account-data'
 import { authError } from './web-auth'
 export function Profile({ db, user, prefs }: { db: Firestore; user: User; prefs: Preferences }) {
   const [busy, setBusy] = useState(false)
@@ -35,12 +36,16 @@ export function Profile({ db, user, prefs }: { db: Firestore; user: User; prefs:
       <label className="check"><input type="checkbox" name="notices" defaultChecked={prefs.notices} /> Mostrar avisos de atualização</label>
       <button>Salvar perfil</button>
     </fieldset></form>
-    <h2>Meus dados</h2><p>As conversas ficam na conta até você excluí-las. A exportação contém o texto das conversas e os dados do perfil.</p>
+    <h2>Meus dados</h2><p>O backup reúne perfil, preferências, conversas, tarefas e dados deste navegador (agenda, pastas, foco, favoritos, etiquetas e estudo). Guarde o arquivo em local seguro.</p>
     <div className="workspace-actions"><button className="secondary" disabled={busy} onClick={() => void action(async () => { await exportAccount(db, user); return 'Exportação pronta para salvar.' })}>Exportar meus dados</button>
     <label className="secondary import-file">Recuperar conversas do backup<input type="file" accept=".json" disabled={busy} onChange={event => {
       const file = event.target.files?.[0]; event.target.value = ''
-      if (file) void action(async () => (await restoreTranscripts(db, user.uid, file)) + ' conversa(s) recuperada(s). As já existentes foram preservadas.')
+      if (file) void action(async () => {
+        const result=await restoreTranscripts(db,user.uid,file)
+        return result.added+' conversa(s) recuperada(s). '+(result.local?'Dados locais combinados.':'As já existentes foram preservadas.')
+      })
     }}/></label></div>
+    <p>A recuperação mantém o perfil atual e as conversas existentes. Mescla os dados locais e deixa o foco importado em pausa.</p>
     <h2>Migrar do cofre local</h2>
     <p>No Recall para Windows, abra a conversa e escolha Exportar JSON. Selecione os arquivos que deseja copiar para esta conta. O original permanece no dispositivo.</p>
     <form onSubmit={event => {
@@ -56,7 +61,7 @@ export function Profile({ db, user, prefs }: { db: Firestore; user: User; prefs:
       <label className="check"><input required type="checkbox"/> Tenho autorização para copiar esses textos para minha conta na nuvem.</label>
       <button disabled={!files.length}>Copiar para minha conta</button>
     </fieldset></form>
-    <h2>Excluir conta</h2><p>A exclusão remove seu acesso, perfil e conversas salvas na nuvem. Exporte uma cópia se quiser guardá-las.</p>
+    <h2>Excluir conta</h2><p>Remove a conta, as conversas na nuvem e os dados da conta neste navegador. Arquivos exportados e cópias em outros dispositivos precisam ser apagados separadamente.</p>
     {erase ? <form onSubmit={event => { event.preventDefault(); const data = new FormData(event.currentTarget); void action(async () => { await eraseAccount(db, user, String(data.get('password') ?? '')); return '' }) }}>
       {user.providerData[0]?.providerId === 'password' && <label>Senha atual<input name="password" type="password" required autoComplete="current-password"/></label>}
       <label className="check"><input type="checkbox" required/> Confirmo a exclusão permanente dos meus dados.</label>

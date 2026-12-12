@@ -1,7 +1,7 @@
 import { PanelsTopLeft, AudioLines, House, Menu, MessagesSquare, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { AccountMenu } from './account-menu'
-import { tools, type View } from './insights'
+import { tools, type View } from './views'
 
 export type Navigation = {
   user: { isAnonymous: boolean; uid?:string; displayName?:string|null; email?:string|null }

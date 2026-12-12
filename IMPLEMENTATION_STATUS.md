@@ -255,3 +255,25 @@ Verificação com dados fictícios em Chromium, inclusive largura de 340 px. Con
 O rodapé da barra lateral reúne identificação da sessão e menu de conta. Usuários verificados acessam Meu perfil diretamente. Configurações, instalação quando disponível e saída ficam no mesmo menu. Durante a confirmação de e-mail o menu fica no cabeçalho. O navegador precisa oferecer suporte à API Popover.
 
 Build de produção, 9 testes unitários, 8 de PWA e captura e 4 de conta passaram com dados sintéticos no Chromium. Conferidos abertura do perfil, barra reduzida, menu no celular, fechamento por Esc, instalação e cancelamento da saída com rascunho aberto. A publicação no Hosting requer sessão do Firebase.
+
+## Revisão geral do site e da PWA
+
+Revisão do commit `33e8b36` com dados fictícios. Build, 9 testes unitários, 8 testes de PWA/captura e 12 testes de conta passaram. A janela externa do Google foi omitida. O teste completo do Firestore ficou pendente após o download do emulador receber HTTP 403. O axe-core não sinalizou violações nos 18 estados amostrados, entre telas de 360 px nos temas claro e escuro e a organização com dados fictícios a 1440 px. A revisão manual conferiu a conclusão de tarefas, o registro do foco e o acesso pela busca.
+
+O ZIP do GitHub foi validado e contém o bundle `index-C7b-4ar4.js`, igual ao build local. O endereço público retornou HTTP 200 com `index-DzzAkoBs.js`. A revisão não publicou alterações. O cache inicial tem 19 arquivos e 1.302 KiB brutos. O módulo da área da conta tem cerca de 173 kB com gzip. Os fluxos de exportação e exclusão precisam abranger os dados locais. O próximo lote deve validar a publicação em prévia, sincronização e exclusão com contas fictícias antes de ampliar as funções.
+
+## Hoje, busca por comandos e revisão local
+
+O site e a PWA ganharam a tela Hoje com prazos, última conversa, foco e um atalho para Revisar e copiar quando não há compromisso. Só reuniões em andamento ou futuras ocupam esse espaço. O modo Só revisar e copiar também está no diálogo de áudio e mantém a transcrição fora do editor persistente, dos rascunhos, da IA na nuvem e do histórico. O texto revisado pode ser copiado para outro sistema. O dispositivo pode guardar a área de transferência.
+
+Ctrl ou ⌘ + K abre comandos e resultados com trechos, seleção pelas setas e Enter. Calendário e Kanban ocupam a tela no celular. Os cartões mostram o próximo intervalo ao revelar a resposta. As consultas usam páginas de 40 conversas com um item adicional para detectar continuidade e reposicionam os cursores em mudanças de ordenação. As ferramentas indicam quando há mais conversas. A área da conta e a navegação somaram 165,02 kB comprimidos no build de produção. O visitante usa a navegação compartilhada sem inicializar o Firestore. O cache de instalação da PWA inclui todos os arquivos estáticos.
+
+O backup v2 acrescenta organização, foco, favoritos, etiquetas e revisão deste navegador. A restauração aceita v1 e v2, valida dados, preserva registros existentes e pode ser repetida. A exclusão limpa o armazenamento da conta neste navegador após a confirmação no Firebase. O aviso de privacidade aceita identificação e canal de atendimento pelo arquivo público privacidade.json. Os campos ficam em branco enquanto o responsável não informar os dados públicos.
+
+### Evidências de validação
+
+- Compilação web, desktop e extensão, TypeScript, rustfmt e Clippy passaram. Os lockfiles foram preservados.
+- Passaram 13 testes unitários de TypeScript, 9 de PWA e captura, 15 de conta, 2 de integração com banco simulado, 13 de navegador para desktop e 16 de Rust. A janela do Google, o teste da extensão carregada no navegador e dois testes opcionais de Rust ficaram fora da execução.
+- O Whisper Small local transcreveu o áudio sintético em português em captura e arquivo. O teste de revisão copiou a edição e confirmou o descarte sem criar conversa ou rascunho. O axe-core não relatou violações nos 24 estados inspecionados em Chromium, incluindo Hoje, busca e captura em computador e celular.
+- O emulador oficial de Authentication aceitou as identidades sintéticas de Google e Apple. Com o simulador local Hidane 0.7.0, passaram o teste de duas sessões, exportação, restauração, remoção da conta sintética, além da busca entre 45 conversas. Hidane não implementa as regras de segurança. A verificação das regras continua reservada ao emulador oficial. O ambiente retornou HTTP 403 no download desse emulador e no script do popup Google.
+- O build usa index-J0mDXLO0.js. A página pública ainda entregou index-DzzAkoBs.js. A CLI não encontrou uma sessão Firebase autorizada. A prévia, a publicação real, OAuth real e o uso dos lançadores em Windows permanecem sem confirmação. O ZIP do canal de distribuição contém 45 entradas verificadas, inclusive os lançadores de teste por dois dias e publicação apenas do Hosting. O vídeo usa áudio fictício e abrevia o tempo de processamento.

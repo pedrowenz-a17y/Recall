@@ -46,12 +46,25 @@ export function useRecovery(scope:string,draft?:Copy) {
 
 type Mark = {star:boolean;tags:string[]}
 export function useMarks(scope:string) {
-  const [items,setItems] = useState<Record<string,Mark>>(()=>{
+  function loadMarks():Record<string,Mark> {
     const data = scope && read(scope,'marks')
     if (!data || typeof data!=='object') return {}
     return Object.fromEntries(Object.entries<Mark>(data).filter(([,m])=> typeof m?.star==='boolean' &&
       Array.isArray(m.tags) && m.tags.every(t=>typeof t==='string')))
-  })
+  }
+  const [items,setItems] = useState(loadMarks)
+  useEffect(()=>{
+    function refresh(event:Event) {
+      if (event instanceof StorageEvent && event.key!==null && event.key!=='recall:'+scope+':marks') return
+      setItems(loadMarks())
+    }
+    window.addEventListener('storage',refresh)
+    window.addEventListener('recall-restored',refresh)
+    return ()=>{
+      window.removeEventListener('storage',refresh)
+      window.removeEventListener('recall-restored',refresh)
+    }
+  },[scope])
   const [star,setStar] = useState(false)
   const [tag,setTag] = useState('')
   const [failed,setFailed] = useState(false)

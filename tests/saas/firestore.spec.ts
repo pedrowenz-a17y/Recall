@@ -22,12 +22,10 @@ async function login(page: Page, email: string) {
   await page.getByRole('button',{name:'Entrar',exact:true}).click()
   await expect(page.getByRole('heading',{name:'Suas conversas'})).toBeVisible()
 }
-test('regras, sincronização entre duas sessões e exclusão da conta', async ({browser, page, request}) => {
+test('sincronização entre duas sessões, backup e exclusão da conta', async ({browser, page, request, baseURL}) => {
   const a = await account(request)
-  const b = await account(request)
-  const unverified = await account(request,false)
   await login(page, a.email)
-  const second = await browser.newContext({baseURL:'http://127.0.0.1:4178'})
+  const second = await browser.newContext({baseURL})
   try {
     const other = await second.newPage()
     await login(other,a.email)
@@ -40,21 +38,24 @@ test('regras, sincronização entre duas sessões e exclusão da conta', async (
     const list = await request.get(store+'/accounts/'+a.uid+'/transcripts',{headers:a.headers})
     expect(list.ok()).toBeTruthy()
     const path = (await list.json()).documents[0].name.split('/documents/')[1]
-    expect((await request.get(store+'/'+path,{headers:b.headers})).status()).toBe(403)
-    expect((await request.delete(store+'/'+path,{headers:b.headers})).status()).toBe(403)
-    expect((await request.get(store+'/accounts/'+unverified.uid+'/transcripts',{headers:unverified.headers})).status()).toBe(403)
-    expect((await request.patch(store+'/plans/pro',{headers:a.headers,data:{fields:{maxTranscriptChars:{integerValue:'100000'}}}})).status()).toBe(403)
+    await page.getByRole('button',{name:'Organizar',exact:true}).click()
+    await page.getByLabel('Título da reunião').fill('Agenda de teste')
+    await page.getByRole('button',{name:'Agendar reunião'}).click()
+    await page.keyboard.press('Escape')
     await page.goto('/perfil')
     await page.getByLabel('Nome',{exact:true}).fill('Nome de teste')
-    await page.getByLabel('Tema',{exact:true}).selectOption('dark')
+    await page.getByRole('combobox',{name:'Tema',exact:true}).selectOption('dark')
     await page.getByRole('button',{name:'Salvar perfil'}).click()
     await expect(page.getByText('Perfil salvo.')).toBeVisible()
     const download = page.waitForEvent('download')
     await page.getByRole('button',{name:'Exportar meus dados'}).click()
     const filename = await (await download).path()
     expect(filename).toBeTruthy()
+    const key='recall:user:'+a.uid+':organizer-v1'
+    await page.evaluate(k=>localStorage.removeItem(k),key)
     await page.getByLabel('Recuperar conversas do backup').setInputFiles(filename!)
     await expect(page.getByText(/0 conversa\(s\) recuperada/)).toBeVisible()
+    expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!).meetings.length,key)).toBe(1)
     const deviceFile = {name: 'Sessão local.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify([{speaker:'Pessoa', text:'Exemplo', start_ms:100, end_ms:5000}]))}
     for (const count of [1, 0]) {
       await page.getByLabel('Transcrições exportadas').setInputFiles(deviceFile)
@@ -67,6 +68,45 @@ test('regras, sincronização entre duas sessões e exclusão da conta', async (
     await page.getByLabel('Confirmo a exclusão', {exact:false}).check()
     await page.getByRole('button',{name:'Confirmar exclusão'}).click()
     await expect(page.getByRole('heading',{name:'Entre no Recall'})).toBeVisible()
+    await expect.poll(()=>page.evaluate(k=>localStorage.getItem(k),key)).toBeNull()
     expect((await request.get(store+'/'+path,{headers:{Authorization:'Bearer owner'}})).status()).toBe(404)
   } finally { await second.close() }
+})
+
+test('regras oficiais isolam contas e impedem alteração do plano',async({request})=>{
+  const a=await account(request)
+  const b=await account(request)
+  const unverified=await account(request,false)
+  const path='accounts/'+a.uid+'/transcripts/exemplo'
+  const created=await request.patch(store+'/'+path,{headers:{Authorization:'Bearer owner'},data:{fields:{title:{stringValue:'Exemplo'}}}})
+  expect(created.ok()).toBeTruthy()
+  expect((await request.get(store+'/'+path,{headers:a.headers})).status()).toBe(200)
+  expect((await request.get(store+'/'+path,{headers:b.headers})).status()).toBe(403)
+  expect((await request.delete(store+'/'+path,{headers:b.headers})).status()).toBe(403)
+  expect((await request.get(store+'/accounts/'+unverified.uid+'/transcripts',{headers:unverified.headers})).status()).toBe(403)
+  expect((await request.patch(store+'/plans/pro',{headers:a.headers,data:{fields:{maxTranscriptChars:{integerValue:'100000'}}}})).status()).toBe(403)
+})
+
+test('a busca carrega lotes de 40 sem perder o termo ou duplicar resultados', async({request,page})=>{
+  const a=await account(request)
+  const prefix='accounts/'+a.uid+'/transcripts/'
+  await Promise.all(Array.from({length:45},async(_,i)=>{
+    const stamp={timestampValue:new Date(2026,0,1,0,i).toISOString()}
+    const result=await request.patch(store+'/'+prefix+i,{headers:{Authorization:'Bearer owner'},data:{fields:{
+      title:{stringValue:'Exemplo '+i},text:{stringValue:i===0?'Amostra antiga':'Texto de teste'},createdAt:stamp,updatedAt:stamp
+    }}})
+    expect(result.ok()).toBeTruthy()
+  }))
+  await login(page,a.email)
+  await expect(page.locator('.conversation-list li')).toHaveCount(40)
+  await page.keyboard.press('Control+k')
+  const box=page.getByRole('combobox',{name:'Busca global'})
+  await box.fill('amostra antiga')
+  await expect(page.getByRole('option')).toHaveCount(0)
+  await page.getByRole('dialog').getByRole('button',{name:'Carregar mais conversas'}).click()
+  await expect(box).toHaveValue('amostra antiga')
+  await expect(page.getByRole('option')).toHaveCount(1)
+  await expect(page.locator('.conversation-list li')).toHaveCount(45)
+  await box.press('Enter')
+  await expect(page.getByLabel('Título',{exact:true})).toHaveValue('Exemplo 0')
 })

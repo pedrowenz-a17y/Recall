@@ -1,11 +1,10 @@
+import { defaults, preferenceRef } from './preferences'
+import { eraseDevice, exportDevice, restoreDevice, validateDevice } from './local-backup'
 import { readTranscript } from '../../desktop/src/import'
 import type { User } from 'firebase/auth'
 import { deleteUser, EmailAuthProvider, GoogleAuthProvider, OAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup } from 'firebase/auth'
 import { collection, deleteDoc, doc, documentId, getDocFromServer, getDocsFromServer, limit, orderBy, query, runTransaction, serverTimestamp, setDoc, startAfter, writeBatch, type Firestore, type QueryDocumentSnapshot } from 'firebase/firestore'
 
-export type Preferences = { theme: 'system' | 'light' | 'dark'; notices: boolean }
-export const defaults: Preferences = { theme: 'system', notices: true }
-export const preferenceRef = (db: Firestore, uid: string) => doc(db, 'accounts', uid, 'settings', 'preferences')
 export const transcriptRef = (db: Firestore, uid: string) => collection(db, 'accounts', uid, 'transcripts')
 
 async function *pages(db: Firestore, uid: string) {
@@ -25,7 +24,7 @@ export async function exportAccount(db: Firestore, user: User) {
     }
   }
   const prefs = (await getDocFromServer(preferenceRef(db, user.uid))).data() ?? defaults
-  const backup = { format: 'recall-account-v1', uid: user.uid, email: user.email, name: user.displayName, preferences: { theme: prefs.theme, notices: prefs.notices }, transcripts }
+  const backup = { format: 'recall-account-v2', device:exportDevice(user.uid), uid: user.uid, email: user.email, name: user.displayName, preferences: { theme: prefs.theme, notices: prefs.notices }, transcripts }
   const url = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: 'application/json' }))
   const link = document.createElement('a')
   link.href = url
@@ -35,8 +34,11 @@ export async function exportAccount(db: Firestore, user: User) {
 }
 export async function restoreTranscripts(db: Firestore, uid: string, file: File) {
   if (file.size > 64 * 1024 * 1024) throw new Error('O limite por arquivo de recuperação é 64 MiB.')
-  const data = JSON.parse(await file.text())
-  if (data?.format !== 'recall-account-v1' || data.uid !== uid || !Array.isArray(data.transcripts)) throw new Error('Selecione uma exportação desta conta Recall.')
+  const data = await file.text().then(text=>{
+    try {return JSON.parse(text)} catch {throw new Error('Selecione um backup JSON válido.')}
+  })
+  if (!['recall-account-v1','recall-account-v2'].includes(data?.format) || data.uid !== uid || !Array.isArray(data.transcripts)) throw new Error('Selecione uma exportação desta conta Recall.')
+  const device=data.format==='recall-account-v2'?validateDevice(data.device):undefined
   for (const row of data.transcripts) {
     if (!row || typeof row.id !== 'string' || !/^[\w-]{1,128}$/.test(row.id) || typeof row.title !== 'string' || !row.title.trim() || row.title.length > 140 || typeof row.text !== 'string' || !row.text.trim() || row.text.length > 100000) throw new Error('A exportação contém uma conversa inválida.')
   }
@@ -51,7 +53,8 @@ export async function restoreTranscripts(db: Firestore, uid: string, file: File)
     })
     if (created) added++
   }
-  return added
+  if (device) restoreDevice(uid,device)
+  return {added,local:!!device}
 }
 export async function eraseAccount(db: Firestore, user: User, password: string) {
   const provider = user.providerData[0]?.providerId
@@ -73,6 +76,8 @@ export async function eraseAccount(db: Firestore, user: User, password: string) 
   }
   await deleteDoc(preferenceRef(db, user.uid))
   await deleteUser(user)
+  try { eraseDevice(user.uid) }
+  catch { window.alert('Conta excluída. Limpe os dados do site neste navegador para remover as cópias locais restantes.') }
 }
 
 export async function migrateDeviceFile(db: Firestore, uid: string, file: File) {

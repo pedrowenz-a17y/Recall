@@ -1,18 +1,10 @@
-import { ArrowUpRight, CheckCheck, Clock3, Download, List, Network, ListChecks, Layers, FileOutput } from 'lucide-react'
+import { ArrowUpRight, CheckCheck, Download } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { Planner, Report, Study } from './workbench'
 import type { Task } from './plan'
 
-export const tools = [
-  { key: 'summary', label: 'Resumo', Icon: List },
-  { key: 'map', label: 'Mapa mental', Icon: Network },
-  { key: 'timeline', label: 'Linha do tempo', Icon: Clock3 },
-  { key: 'plan', label: 'Tarefas', Icon: ListChecks },
-  { key: 'study', label: 'Estudar', Icon: Layers },
-  { key: 'report', label: 'Documentos', Icon: FileOutput },
-] as const
-export type View = 'text' | typeof tools[number]['key']
+import type { View } from './views'
 export type Passage = {
   start: number
   body: string

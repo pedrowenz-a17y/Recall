@@ -4,7 +4,7 @@ export const maxTasks = 80
 // Keep the existing text-only account, backup and desktop formats interoperable.
 // Recognize only our exact, round-trippable Markdown suffix.
 const divider = '\n\n## Tarefas · Recall\n'
-function validDate(value: string) {
+export function validDate(value: string) {
   if (!value) return true
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
   const date = new Date(value + 'T00:00:00Z')

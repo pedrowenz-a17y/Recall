@@ -1,5 +1,9 @@
+import type { OrganizerData as Data, Clock, Meeting, Session, FolderItem } from './organization'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CalendarDays, ChartColumn, Columns3, Folder, Search, Timer, X, ChevronLeft, ChevronRight, Trash2 } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { Palette, searchKey as key, snippet, type Result } from './search'
+import { Today } from './today'
 import { read, storage } from './personal'
 import { separatePlan, withPlan } from './plan'
 import type { Conversation } from './conversations'
@@ -10,18 +14,6 @@ const tabs = [
   ['folders','Pastas',Folder], ['search','Busca global',Search], ['week','Semana',ChartColumn],
 ] as const
 export type Panel = typeof tabs[number][0]
-type Meeting = { id:string; title:string; date:string; time:string; minutes:number }
-type FolderItem = {id:string; title:string}
-type Session = {date:string;minutes:number}
-type Clock = {minutes:number; remaining:number; end:number}
-type Data = {
-  meetings:Meeting[]
-  folders:FolderItem[]
-  assignments:Record<string,string>
-  active:string[]
-  sessions:Session[]
-  clock:Clock
-}
 function timer(minutes:number):Clock { return {minutes,remaining:minutes*60,end:0} }
 function load(scope:string):Data {
   const d=read(scope,'organizer-v1')
@@ -40,7 +32,6 @@ function day(date:Date) {
 function shift(date:Date,n:number) {
   return new Date(date.getFullYear(),date.getMonth(),date.getDate()+n,12)
 }
-function key(text:string) { return text.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('pt-BR') }
 function minute(time:string) {
   const [h,m]=time.split(':').map(Number)
   return h*60+m
@@ -49,13 +40,18 @@ function overlaps(a:Meeting,b:Meeting) {
   return a.date===b.date && minute(a.time)<minute(b.time)+b.minutes && minute(b.time)<minute(a.time)+a.minutes
 }
 
-export function Organizer<V>({panel,setPanel,scope,items,marks,open,save,editing,loading,connectionError}:{
+export function Organizer<V>({panel,setPanel,scope,items,marks,open,save,editing,loading,connectionError,todayHost,hide,loadMore,paging,review}:{
+  review:()=>void
+  todayHost:HTMLElement|null
+  hide:boolean
+  loadMore?:()=>void
+  paging?:boolean
   panel?:Panel
   setPanel:(value?:Panel)=>void
   scope:string
   items:Conversation<V>[]
   marks:Record<string,{tags:string[]}>
-  open:(item:Conversation<V>,tasks:boolean)=>boolean
+  open:(item:Conversation<V>,tasks:boolean,match?:string)=>boolean
   save:(item:Conversation<V>,text:string)=>Promise<void>
   editing?:string
   loading:boolean
@@ -73,7 +69,6 @@ export function Organizer<V>({panel,setPanel,scope,items,marks,open,save,editing
   const [folder,setFolder]=useState('')
   const [unfiled,setUnfiled]=useState(false)
   const [notice,setNotice]=useState('')
-  const search=useRef<HTMLInputElement>(null)
   const {meetings,folders,assignments,sessions,clock}=data
   const today=day(new Date(now))
   const remaining=clock.end ? Math.max(0,Math.ceil((clock.end-now)/1000)) : clock.remaining
@@ -81,14 +76,18 @@ export function Organizer<V>({panel,setPanel,scope,items,marks,open,save,editing
   const storedKey='recall:'+scope+':organizer-v1'
   const lastSaved=useRef(data)
   useEffect(()=>{
-    function refresh(event:StorageEvent) {
-      if (event.key!==storedKey && event.key!==null) return
+    function refresh(event:Event) {
+      if (event instanceof StorageEvent && event.key!==storedKey && event.key!==null) return
       const latest=load(scope)
       lastSaved.current=latest
       setData(latest)
     }
     window.addEventListener('storage',refresh)
-    return ()=>window.removeEventListener('storage',refresh)
+    window.addEventListener('recall-restored',refresh)
+    return ()=>{
+      window.removeEventListener('storage',refresh)
+      window.removeEventListener('recall-restored',refresh)
+    }
   },[scope,storedKey])
   useEffect(()=>{
     if (lastSaved.current===data) return
@@ -99,11 +98,11 @@ export function Organizer<V>({panel,setPanel,scope,items,marks,open,save,editing
     } catch { setFailure(true) }
   },[data,scope,storedKey])
   useEffect(()=>{
-    if (!panel && !clock.end) return
+    if (!panel && !clock.end && !todayHost) return
     setNow(Date.now())
     const tick=window.setInterval(()=>setNow(Date.now()),clock.end?500:30000)
     return ()=>clearInterval(tick)
-  },[clock.end,panel])
+  },[clock.end,panel,todayHost])
   useEffect(()=>{
     if (!clock.end || remaining>0) return
     const finished={date:day(new Date(clock.end)),minutes:clock.minutes}
@@ -111,22 +110,36 @@ export function Organizer<V>({panel,setPanel,scope,items,marks,open,save,editing
     setNotice('Foco concluído · '+clock.minutes+' min')
   },[clock,remaining])
   useEffect(()=>{
-    if (!panel) { ref.current?.close(); return }
+    if (!panel) { ref.current?.close(); setQuery(''); return }
     if (!ref.current?.open) ref.current?.showModal()
     if (ref.current) ref.current.scrollTop=0
     setMessage('')
-    if (panel==='search') search.current?.select()
+    if (panel==='search') ref.current?.querySelector<HTMLInputElement>('input[role=combobox]')?.select()
+    else setQuery('')
   },[panel])
-  const tasks=useMemo(()=>!panel ? [] : items.flatMap(item=>{
+  const tasks=useMemo(()=>!panel && !todayHost ? [] : items.flatMap(item=>{
     const plan=separatePlan(item.text)
     return plan.tasks.map((task,index)=>({item,task,index,plan,id:JSON.stringify([item.id,index,task.label])}))
-  }),[items,!!panel])
-  const folderName=(id:string)=>folders.find(f=>f.id===assignments[id])?.title || ''
+  }),[items,!!panel || !!todayHost])
+  const searchIndex=useMemo(()=>{
+    if (panel!=='search') return []
+    const names=new Map(folders.map(f=>[f.id,f.title]))
+    return items.map(item=>{
+      const meta=[names.get(assignments[item.id]),...(marks[item.id]?.tags??[])].filter(Boolean).join(' · ')
+      const body=separatePlan(item.text)
+      return {item,meta,body,title:key(item.title),details:key(meta),text:key(body.text)}
+    })
+  },[items,marks,folders,assignments,panel==='search'])
   const stamp=(s:number)=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')
-  if (!panel) return clock.end || notice ? <button className="focus-chip" onClick={()=>setPanel('focus')}><Timer size={16}/>{clock.end?stamp(remaining):notice}</button> : null
+  function calendar(date:string) { setDate(date);setPanel('calendar') }
+  const home=todayHost && createPortal(<Today review={review} now={now} today={today} meetings={meetings}
+    due={tasks.filter(c=>!c.task.done && c.task.due===today)} latest={items[0]} open={visit} calendar={calendar}
+    focus={()=>setPanel('focus')} search={()=>setPanel('search')} board={()=>setPanel('board')} loading={loading}
+    partial={!!loadMore || !!connectionError}/>,todayHost)
+  if (!panel) return <>{home}{clock.end || notice ? <button className="focus-chip" onClick={()=>setPanel('focus')}><Timer size={16}/>{clock.end?stamp(remaining):notice}</button> : null}</>
 
-  function visit(item:Conversation<V>,tasks=false) {
-    if (open(item,tasks)) setPanel()
+  function visit(item:Conversation<V>,tasks=false,match='') {
+    if (open(item,tasks,match)) setPanel()
   }
   async function move(card:typeof tasks[number],stage:string) {
     setMessage('')
@@ -156,10 +169,37 @@ export function Organizer<V>({panel,setPanel,scope,items,marks,open,save,editing
     meetings:meetings.filter(m=>m.date===d).length,
     edits:items.filter(i=>i.updated && day(new Date(i.updated))===d).length
   }))
-  const results=panel==='search' ? items.filter(item=>key([item.title,item.text,folderName(item.id),...(marks[item.id]?.tags??[])].join(' ')).includes(key(query.trim()))) : []
   const short=(d:string)=>d.slice(5).split('-').reverse().join('/')
   const chosen=folders.find(f=>f.id===folder)
-  return <dialog className="organizer" ref={ref} aria-label="Organizar" onCancel={event=>{event.preventDefault();if(!writing)setPanel()}}>
+  const results:Result[]=[]
+  if (panel==='search') {
+    const term=key(query.trim())
+    const commands:Result[]=tabs.filter(([id])=>id!=='search').map(([id,title])=>({
+      kind:'command',key:id,title:id==='focus'&&!clock.end?'Iniciar foco':'Abrir '+title.toLocaleLowerCase('pt-BR'),
+      select:()=>{
+        if (id==='focus' && !clock.end) {
+          const start=Date.now()
+          setNow(start);setNotice('')
+          update({clock:{...clock,end:start+clock.remaining*1000}})
+        }
+        if (id==='calendar') setDate(today)
+        setPanel(id)
+      }
+    }))
+    results.push(...commands.filter(c=>key(c.title).includes(term)))
+    for (const {item,meta,body,title,details,text} of searchIndex) {
+      const task=term && body.tasks.find(t=>key([t.owner,t.label,t.due].join(' ')).includes(term))
+      if (!task && !title.includes(term) && !details.includes(term) && !text.includes(term)) continue
+      const inTask=!!task && !text.includes(term)
+      results.push({kind:'conversation',key:'c'+item.id,title:item.title,
+        detail:<>{meta && <span>{meta}</span>}{!hide && <span>{inTask && task?snippet([task.label,task.owner,task.due].filter(Boolean).join(' · '),term):snippet(body.text,term,text)}</span>}</>,
+        select:()=>visit(item,inTask,term)})
+    }
+    for (const m of meetings) if (key(m.title).includes(term)) results.push({
+      kind:'meeting',key:'m'+m.id,title:m.title,detail:short(m.date)+' · '+m.time,select:()=>calendar(m.date)
+    })
+  }
+  return <>{home}<dialog className="organizer" data-panel={panel} ref={ref} aria-label="Organizar" onCancel={event=>{event.preventDefault();if(!writing)setPanel()}}>
     <header><h2>Organizar</h2><button className="secondary" disabled={writing} aria-label="Fechar organização" onClick={()=>setPanel()}><X size={18}/></button></header>
     <nav aria-label="Ferramentas de organização">{tabs.map(([id,title,Icon])=>
       <button key={id} className="secondary" aria-pressed={panel===id} disabled={writing} onClick={()=>setPanel(id)}><Icon size={17}/>{title}</button>)}</nav>
@@ -204,6 +244,7 @@ export function Organizer<V>({panel,setPanel,scope,items,marks,open,save,editing
             <div className="org-row"><label>Início<input type="time" name="time" defaultValue="09:00" required/></label>
               <label>Minutos<input type="number" name="minutes" min="1" max="1440" required defaultValue="30"/></label></div>
             <button>Agendar reunião</button>
+            <small>Na agenda deste navegador, sem convite ou lembrete.</small>
           </form>
         </div>
       </div>}
@@ -270,17 +311,7 @@ export function Organizer<V>({panel,setPanel,scope,items,marks,open,save,editing
         {!items.length && <small>Salve uma conversa para organizá-la.</small>}
         {chosen && <small>Em Todas, escolha esta pasta ao lado da conversa.</small>}
       </>}
-      {panel==='search' && <>
-        <input type="search" ref={search} aria-label="Busca global" placeholder="Conversas, tarefas, etiquetas, pastas e reuniões" value={query} onChange={e=>setQuery(e.target.value)}
-          onKeyDown={e=>{if(e.key==='Enter' && results.length)visit(results[0])}}/>
-        <small>Ctrl ou ⌘ + K · Enter abre a primeira conversa</small>
-        {results.map(item=><button className="secondary org-item" key={item.id} onClick={()=>visit(item)}>
-          {item.title}<small>{[folderName(item.id),...(marks[item.id]?.tags??[])].filter(Boolean).join(' · ')}</small>
-        </button>)}
-        {meetings.filter(m=>key(m.title).includes(key(query.trim()))).map(m=><button className="secondary org-item" key={m.id} onClick={()=>{setDate(m.date);setPanel('calendar')}}>
-          {m.title}<small>{short(m.date)} · {m.time}</small></button>)}
-        {!loading && !results.length && !meetings.some(m=>key(m.title).includes(key(query.trim()))) && <p>Nenhum resultado.</p>}
-      </>}
+      {panel==='search' && <Palette query={query} change={setQuery} results={results} loading={loading}/>}
       {panel==='week' && <>
         <div className="org-row"><button className="secondary" aria-label="Semana anterior" onClick={()=>setOffset(offset-1)}><ChevronLeft/></button>
           <strong>{short(week[0])} — {short(week[6])}</strong>
@@ -294,6 +325,8 @@ export function Organizer<V>({panel,setPanel,scope,items,marks,open,save,editing
         <small>{deadlines.filter(c=>week.includes(c.task.due)).length} prazos pendentes na semana · Conversas pela última edição</small>
       </>}
     </section>
+    {loadMore && panel!=='focus' && <div className="org-row page-more"><small>{items.length} conversas carregadas</small>
+      <button className="secondary" disabled={writing||paging} onClick={loadMore}>{paging?'Carregando…':'Carregar mais conversas'}</button></div>}
     <footer>{scope==='guest'?'Sessão temporária':'Reuniões, pastas, foco e status em andamento ficam neste navegador.'}</footer>
-  </dialog>
+  </dialog></>
 }
