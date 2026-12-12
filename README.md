@@ -6,11 +6,15 @@ Veja o [estado da implementação](IMPLEMENTATION_STATUS.md), a [arquitetura](do
 
 ## Recall no navegador
 
+Na entrada, **Explorar demonstração** abre exemplos de reunião, aula e entrevista sem cadastro. Para personalizar a abertura e a tela inicial, use **Animações**. As preferências ficam neste navegador.
+
 No navegador, use **Transcrever áudio** para abrir o Whisper local ou **Importar** para carregar uma transcrição. Uma conta Firebase com e-mail verificado dá acesso às mesmas conversas em outros dispositivos. O modo visitante mantém as conversas apenas durante a sessão.
 
 Abra uma conversa ou escolha uma ferramenta na barra lateral. **Resumo** seleciona frases e filtra decisões e tarefas por palavras-chave. **Mapa mental** liga até seis trechos ao título e permite baixar uma imagem PNG. **Linha do tempo** mantém a ordem do texto e mostra os horários disponíveis. Selecione um trecho para localizá-lo na transcrição.
 
-Essas três ferramentas rodam no navegador. O assistente opcional usa Firebase AI Logic quando configurado. O projeto usa Firebase Hosting, Authentication e Cloud Firestore. [Configurar e publicar a versão web](docs/FIREBASE_AUTH.md)
+**Tarefas** cria uma lista com responsáveis e prazos. Clique em **Salvar conversa** para guardá-la no mesmo texto da transcrição. A lista também aparece em exportações e backups. **Estudar** monta cartões de revisão e **Documentos** prepara uma ata, um rascunho de e-mail ou Markdown. Consulte a [auditoria do site e PWA](docs/AUDITORIA_RECALL_WEB.md) para ver as referências e os limites.
+
+Essas ferramentas rodam no navegador. O assistente opcional usa Firebase AI Logic quando configurado. O projeto usa Firebase Hosting, Authentication e Cloud Firestore. [Configurar e publicar a versão web](docs/FIREBASE_AUTH.md)
 
 ### Instalar o PWA e mover transcrições
 

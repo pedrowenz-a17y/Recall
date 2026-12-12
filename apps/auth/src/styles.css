@@ -108,7 +108,6 @@ h1 + .provider { margin-top:26px; }
 }
 .sign-signal { position:absolute; width:64%; right:-2%; top:16%; height:68%; z-index:-1; }
 .sign-signal .signal { width:100%; height:100%; }
-.sign-signal .motion-control { bottom:0; right:10%; }
 .workspace,.sync-footer { width:var(--width); margin:auto; }
 .workspace { padding:52px 0 32px; }
 .workspace:has(.console-hero) { padding-top:0; }
@@ -244,11 +243,6 @@ dialog .close { position:absolute; top:18px; right:18px; min-height:36px; paddin
   background:radial-gradient(ellipse 48% 47% at 50% 47%,#ff5f0914,transparent);
 }
 .console-hero .signal { position:absolute; inset:0; width:100%; height:96%; mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent); }
-.motion-control {
-  position:absolute; top:22px; right:26px; min-height:34px; width:34px; border-radius:50%;
-  padding:0; border-color:var(--line); background:transparent; color:var(--muted);
-}
-.sign-signal .motion-control { top:auto; }
 .record-action,.record-action:hover:enabled {
   position:absolute; inset:48% auto auto 50%; transform:translate(-50%,-50%);
   padding:0; width:124px; height:124px; border-radius:50%; border:none; color:var(--ink); background:transparent;
@@ -313,15 +307,14 @@ summary { color:var(--muted); font-size:14px; cursor:pointer; }
   .record-action:active:enabled .dial { transform:scale(.94); }
   .quick-grid button:hover:enabled { transform:translateY(-3px); }
   .quick-grid button:hover:enabled svg { transform:scale(1.18); }
-  [data-paused=false] .dial::before { animation:orbit 30s linear infinite; }
-  [data-paused=false] .dial::after { animation:orbit 6s linear infinite reverse; }
+  .dial::before { animation:orbit 30s linear infinite; }
+  .dial::after { animation:orbit 6s linear infinite reverse; }
   .branches button { animation:branch .32s ease-out backwards; }
   .branches button:nth-child(even) { animation-delay:80ms; }
 }
 @keyframes reveal { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:none; } }
 @keyframes orbit { to { transform:rotate(360deg); } }
 @keyframes branch { from { opacity:0; transform:translateX(-14px); } }
-@media(prefers-reduced-motion:reduce) { .motion-control { display:none; } }
 @media(max-width:900px) {
   #root:has(.account-nav),#root:has(.account-nav.compact) { --rail:0px; }
   .mobile-bar { display:flex; align-items:center; gap:14px; padding:12px 5%; height:64px; }
@@ -342,7 +335,6 @@ summary { color:var(--muted); font-size:14px; cursor:pointer; }
 @media(max-width:740px) {
   .sign-in { width:min(88%,398px); padding:0 0 44px; }
   .sign-signal { position:relative; top:auto; right:auto; height:clamp(100px,20vh,180px); width:100%; }
-  .sign-signal .motion-control { right:0; }
   .sign-in-card h1 { font-size:36px; }
   .sign-in-card .providers { margin-top:20px; }
   .site-header { min-height:68px; }

@@ -9,7 +9,7 @@ import { cloudAIConfigured } from './cloud-ai'
 import { CloudAssistant } from './cloud-assistant'
 import { Conversations, type ConversationSource, type Transcript } from './conversations'
 
-export default function Workspace({ app, navigation, hidden }: { navigation: Navigation; hidden: boolean; app: FirebaseApp }) {
+export default function Workspace({ app, navigation, hidden }: { navigation: Navigation & { user: import('firebase/auth').User }; hidden: boolean; app: FirebaseApp }) {
   const user = navigation.user
   const [count, setCount] = useState(40)
   const [more, setMore] = useState(false)

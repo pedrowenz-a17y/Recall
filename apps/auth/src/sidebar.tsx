@@ -1,13 +1,14 @@
 import { AudioLines, House, LogOut, Menu, MessagesSquare, PanelLeftClose, PanelLeftOpen, UserRound, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import type { User } from 'firebase/auth'
+import { MotionSettings } from './signal'
 import { InstallApp } from './pwa'
 import { tools, type View } from './insights'
 
 export type Navigation = {
-  user: User
+  user: { isAnonymous: boolean }
   route: string
   navigate: (path: string) => void
+  demo?: boolean
   leave: () => void
 }
 
@@ -51,6 +52,7 @@ export function Sidebar({ navigation, view, select }: {
     setMenu(false)
     select(next, path)
   }
+  const exit = navigation.demo ? 'Voltar ao login' : 'Sair da conta'
   const current = (path: string) => view === 'text' && route === path ? 'page' : undefined
   const label = compact ? 'Expandir barra' : 'Recolher barra'
   return <>
@@ -75,13 +77,14 @@ export function Sidebar({ navigation, view, select }: {
       {tools.map(({key, label, Icon}) => <button key={key} title={label} aria-current={view === key && route !== '/perfil' ? 'page' : undefined}
         onClick={() => go('/conversas',key)}><Icon size={18}/><span>{label}</span></button>)}
       <div className="rail-space"/>
+      <MotionSettings/>
       <InstallApp/>
       <hr/>
-      {user.isAnonymous ? <div className="guest-name" title="Sessão temporária"><UserRound size={18}/><span>Visitante</span></div> :
+      {user.isAnonymous ? <div className="guest-name" title="Sessão temporária"><UserRound size={18}/><span>{navigation.demo ? 'Demonstração' : 'Visitante'}</span></div> :
         <button aria-current={route === '/perfil' ? 'page' : undefined} title="Meu perfil" onClick={() => { setMenu(false); navigate('/perfil') }}>
           <UserRound size={18}/><span>Meu perfil</span>
         </button>}
-      <button title="Sair da conta" onClick={leave}><LogOut size={18}/><span>Sair da conta</span></button>
+      <button title={exit} onClick={leave}><LogOut size={18}/><span>{exit}</span></button>
     </nav>
   </>
 }

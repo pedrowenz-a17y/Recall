@@ -12,8 +12,7 @@ const sources = [
 type Phase = 'setup' | 'loading' | 'ready' | 'requesting' | 'listening' | 'paused' | 'failed'
 type Job = { samples: Float32Array; source: string; start: number }
 
-export function AudioDialog({ onClose, onTranscript, paused }: {
-  paused: boolean
+export function AudioDialog({ onClose, onTranscript }: {
   onClose: () => void
   onTranscript: (title: string, text: string) => void
 }) {
@@ -219,7 +218,7 @@ export function AudioDialog({ onClose, onTranscript, paused }: {
       {!isFile && phase !== 'loading' && <div className="studio">
         <div className="studio-bar"><strong>{listening ? 'Capturando' : phase === 'paused' ? 'Pausado' : phase === 'ready' ? 'Whisper pronto' : 'Captura parada'}</strong>
           <time>{clock(meter.elapsed)}</time></div>
-        {listening && <Signal paused={paused} level={Math.max(0,...meter.levels)}/>}
+        {listening && <Signal level={Math.max(0,...meter.levels)}/>}
         {mode === 'system' && <label>Som compartilhado<meter min="0" max="100" value={meter.levels[0] ?? 0}/></label>}
         {(mode === 'mic' || microphone) && <label>Microfone<meter min="0" max="100" value={meter.levels[mode === 'mic' ? 0 : 1] ?? 0}/></label>}
         {segments.length > 0 && <div className="live-text" ref={preview}>{segments.map(({start,source,text},i) =>

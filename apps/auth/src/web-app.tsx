@@ -3,13 +3,15 @@ import {
   browserLocalPersistence, getAuth, inMemoryPersistence, onIdTokenChanged, sendEmailVerification,
   sendPasswordResetEmail, setPersistence, signOut, updateProfile, type Auth, type User,
 } from 'firebase/auth'
-import { AudioLines, ChevronLeft, ChevronRight, LogOut } from 'lucide-react'
+import { AudioLines, ChevronLeft, ChevronRight, LogOut, CirclePlay } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
-import { Signal, MotionControl, useSignalMotion } from './signal'
+import { Signal, MotionSettings, useSignalMotion, chime } from './signal'
 import { ProviderIcon } from '../../desktop/src/provider-icon'
 import { authenticate, authError, type Method } from './web-auth'
 import { InstallApp, ReleaseNotice, useOnline } from './pwa'
 const Workspace = lazy(() => import('./account-shell'))
+
+const Demo = lazy(() => import('./demo'))
 
 const providers = [
   ['google', 'Continuar com Google'],
@@ -30,6 +32,11 @@ type View = keyof typeof titles
 export function WebApp({ app }: { app: FirebaseApp }) {
   const online = useOnline()
   const motion = useSignalMotion()
+  const [demo,setDemo] = useState(false)
+  useEffect(() => {
+    document.documentElement.dataset.panels = String(motion.panels)
+    document.documentElement.dataset.intro = String(motion.intro)
+  }, [motion])
   const [auth] = useState(() => getAuth(app))
   const [account, setAccount] = useState<{ user: User; verified: boolean } | null>()
   const [error, setError] = useState('')
@@ -46,10 +53,11 @@ export function WebApp({ app }: { app: FirebaseApp }) {
     catch (reason) { setError(authError(reason)) }
   }
 
+  if (demo && account === null) return <Suspense fallback={<main>Carregando…</main>}><Demo leave={() => setDemo(false)}/></Suspense>
   return <>
     {(!account || (!account.verified && !account.user.isAnonymous)) && <header className="site-header">
       <a href="/" className="brand"><AudioLines size={20} aria-hidden="true"/> Recall</a>
-      <div className="header-actions"><InstallApp />
+      <div className="header-actions"><MotionSettings/><InstallApp />
       {account && <button aria-label="Sair da conta" title="Sair da conta" className="secondary sign-out" type="button" onClick={() => void leave()}>
         <LogOut size={17} aria-hidden="true" /> <span>Sair da conta</span>
       </button>}</div>
@@ -63,19 +71,18 @@ export function WebApp({ app }: { app: FirebaseApp }) {
       </Suspense>
       : <main className="sign-in">
         <div className="sign-signal">
-          <Signal paused={motion.paused}/>
-          <MotionControl paused={motion.paused} onToggle={motion.toggle}/>
+          <Signal entry/>
         </div>
         <section className="sign-in-card" aria-label="Conta Recall">
           {account === undefined ? <p role="status">Carregando o Recall…</p>
             : account ? <VerifyEmail auth={auth} user={account.user} />
-              : <Login auth={auth} />}
+              : <Login auth={auth} demo={() => setDemo(true)} />}
         </section>
       </main>}
   </>
 }
 
-function Login({ auth }: { auth: Auth }) {
+function Login({ auth, demo }: { auth: Auth; demo: () => void }) {
   const [view, setView] = useState<View>(() => {
     const requested = new URLSearchParams(location.search).get('signin')
     return requested && Object.hasOwn(titles, requested) ? requested as View : 'methods'
@@ -102,6 +109,7 @@ function Login({ auth }: { auth: Auth }) {
         }
         setNotice('Se houver uma conta para este endereço, você receberá um link.')
       } else {
+        chime()
         if (method === 'anonymous') await setPersistence(auth, inMemoryPersistence)
         const credential = await authenticate(auth, method, email, password)
         if (method === 'register') {
@@ -130,6 +138,7 @@ function Login({ auth }: { auth: Auth }) {
   return <>
     <h1>{titles[view]}</h1>
     {view === 'methods' ? <>
+      <p className="tagline">Da conversa ao próximo passo.</p>
       <div className="providers" aria-label="Métodos de entrada">
         {providers.map(([method, label]) => <button key={method} className={method === 'google' ? 'provider' : 'secondary provider'} type="button" disabled={busy}
           onClick={() => method === 'email' ? show('email') : void run(method)}>
@@ -141,6 +150,9 @@ function Login({ auth }: { auth: Auth }) {
         <button className="text-button" disabled={busy} onClick={() => show('reset')}>Esqueci a senha</button>
       </div>
       <div className="guest-option">
+        <button className="secondary try-recall" disabled={busy} onClick={() => { chime(); demo() }}>
+          <CirclePlay size={18}/> Explorar demonstração
+        </button>
         <button className="text-button" disabled={busy} onClick={() => void run('anonymous')}>
           <ProviderIcon provider="anonymous" /> Continuar como visitante
         </button>

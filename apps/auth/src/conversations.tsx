@@ -1,7 +1,9 @@
 import { ChevronRight, Download, FileText, FileUp, MessageSquare, Plus, Search, Save, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Sidebar, type Navigation } from './sidebar'
 import { Insights, tools, type View } from './insights'
+import { downloadFile, separatePlan, withPlan, validTask, type Task } from './plan'
+import { Examples } from './examples'
 import { WebCapture } from './web-capture'
 import { readTranscript } from '../../desktop/src/import'
 
@@ -13,18 +15,21 @@ export type ConversationSource<Version> = {
   subscribe: (onData: (items: Conversation<Version>[]) => void, onError: (message: string) => void) => () => void
   write: (previous: Conversation<Version | null> | undefined, value: Transcript | null) => Promise<void>
 }
-type Draft<Version> = Transcript & { conversation?: Conversation<Version> }
+type Draft<Version> = Transcript & { conversation?: Conversation<Version>; tasks?:Task[]; example?:Transcript }
 
 function searchKey(value: string) {
   return value.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{M}/gu, '')
 }
 
-function exportText({ title, text }: Transcript) {
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }))
-  link.download = (title.trim().replace(/[^\p{L}\p{N} _-]/gu, '_').slice(0, 90) || 'Recall') + '.txt'
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+function exportText({title,text}:Transcript) {
+  downloadFile(title,text,'txt')
+}
+
+function snippet(text:string,term:string) {
+  const at = term ? searchKey(text).indexOf(term) : -1
+  if (at < 0) return text.slice(0,150)
+  const start = Math.max(0,at-35)
+  return <>{start>0 && '…'}{text.slice(start,at)}<mark>{text.slice(at,at+term.length)}</mark>{text.slice(at+term.length,at+term.length+95)}</>
 }
 
 const dateLabel = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
@@ -53,7 +58,22 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
   const [connectionError, setConnectionError] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
 
-  const edited = !!draft && (draft.title !== (draft.conversation?.title ?? '') || draft.text !== (draft.conversation?.text ?? ''))
+  const initial = draft?.conversation ?? draft?.example
+  const edited = !!draft && (draft.title !== (initial?.title ?? '') || withPlan(draft.text,draft.tasks ?? []) !== (initial?.text ?? ''))
+  const searchField = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (!navigation || hidden || draft) return
+    function shortcut(event: KeyboardEvent) {
+      if (!document.querySelector('dialog[open]') && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        searchField.current?.select()
+        searchField.current?.focus()
+      }
+    }
+    document.addEventListener('keydown',shortcut)
+    return () => document.removeEventListener('keydown',shortcut)
+  },[!!navigation,hidden,!!draft])
+  useEffect(() => { if (draft && navigation) window.scrollTo(0,0) },[!!draft])
   const unsaved = !onLocalCopy && (edited || (guest && conversations.length > 0))
   useEffect(() => {
     if (!unsaved) return
@@ -103,7 +123,14 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
   function open(conversation?: Conversation<Version | null>) {
     if (!conversation) setView('text')
     setConsent(false)
-    setDraft({ conversation, title: conversation?.title ?? '', text: conversation?.text ?? '' })
+    const raw = conversation?.text ?? ''
+    const body = navigation ? separatePlan(raw) : {text:raw,tasks:[]}
+    setDraft({ conversation, title: conversation?.title ?? '', ...body })
+    if (navigation && term && view === 'text') {
+      const at = searchKey(body.text).indexOf(term)
+      if (at !== -1) reveal(at,at + term.length)
+      else if (searchKey(raw).includes(term)) setView('plan')
+    }
     setConfirmDelete(false)
     setError('')
   }
@@ -130,9 +157,15 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
 
   async function write(draft: Draft<Version | null>, remove = false) {
     const title = draft.title.trim()
-    const text = draft.text.trim()
-    if (!remove && (!title || !text || title.length > maxTitle || text.length > maxText)) {
-      setError('Preencha o título e o texto dentro dos limites.')
+    if (!remove && draft.tasks?.some(t => !validTask(t))) {
+      setView('plan')
+      setError('Preencha ou remova as tarefas em branco e confira os prazos.')
+      return
+    }
+    const text = withPlan(draft.text.trim(),draft.tasks ?? [])
+    if (!remove && (!title || !draft.text.trim() || title.length > maxTitle || text.length > maxText)) {
+      setError(text.length > maxText ? 'O texto e as tarefas juntos excedem 100 mil caracteres.' : 'Preencha o título e a transcrição.')
+      if (!draft.text.trim()) setView('text')
       return
     }
     setBusy(true)
@@ -163,11 +196,24 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
   }
 
   const term = searchKey(search.trim())
-  const visible = conversations.filter(item => !term || searchKey(`${item.title}\n${item.text}`).includes(term))
+  const visible = conversations.filter(item => !term || searchKey(item.title).includes(term) || searchKey(item.text).includes(term))
+
+  const {totals,agenda} = useMemo(() => {
+    const map = new Map<string,string>()
+    const agenda: {task:Task; conversation:Conversation<Version | null>}[] = []
+    if (navigation) for (const c of conversations) {
+      const {tasks} = separatePlan(c.text)
+      for (const task of tasks) if (!task.done) agenda.push({task,conversation:c})
+      if (tasks.length) map.set(c.id,tasks.filter(t => t.done).length + '/' + tasks.length)
+    }
+    agenda.sort((a,b) => (a.task.due || 'z').localeCompare(b.task.due || 'z'))
+    return {totals:map,agenda}
+  }, [conversations,!!navigation])
+  const [agendaSize,setAgendaSize] = useState(5)
 
   const searchBox = <label className="workspace-search">
     <Search size={17} aria-hidden="true" />
-    <input type="search" placeholder="Buscar conversas" aria-label="Buscar conversas" value={search} onChange={event => setSearch(event.target.value)} />
+    <input ref={searchField} type="search" aria-keyshortcuts="Control+k Meta+k" placeholder="Buscar conversas" aria-label="Buscar conversas" value={search} onChange={event => setSearch(event.target.value)} />
   </label>
 
   const editTitle = draft?.conversation ? 'Editar conversa' : 'Nova conversa'
@@ -182,11 +228,11 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
       setError('')
       setDraft({ title, text })
     }}/>}
-    <header className="workspace-heading">
+    <header className="workspace-heading" hidden={!!draft && !!navigation}>
       <div>
         {onLocalCopy ? <h2>Conversas da conta</h2> : classicHome && !draft ? <h1>Suas conversas</h1> :
           <h1>{draft ? editTitle : selectedTool?.label ?? 'Suas conversas'}</h1>}
-        {guest && <p>Sessão temporária</p>}
+        {guest && <p>{navigation?.demo ? 'Demonstração · sessão temporária' : 'Sessão temporária'}</p>}
         {selectedTool && !draft && <p>Escolha uma conversa</p>}
         {onLocalCopy && !draft && <p>Acesse suas transcrições em qualquer dispositivo com a sua conta.</p>}
       </div>
@@ -209,23 +255,27 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
       <button className="button secondary" onClick={() => setRetry(value => value + 1)}>Tentar novamente</button>
     </div>}
     {draft ? <>
-      <form className="conversation-editor" onSubmit={save}>
+      <form className="conversation-editor" onSubmit={save} data-web={!!navigation}>
+        {navigation && <div className="editor-tools">
+          <button type="button" className="text-button" onClick={() => select('text','/conversas')}>‹ Conversas</button>
+          <span>{draft.example ? 'Exemplo' : guest ? 'Sessão temporária' : editTitle}{edited ? ' · Alterações não salvas' : ''}</span>
+        </div>}
         {onLocalCopy && <h2>{editTitle}</h2>}
-        <label>Título<input required value={draft.title} maxLength={maxTitle} disabled={busy}
+        <label className="title-input"><span>Título</span><input placeholder="Título da conversa" required value={draft.title} maxLength={maxTitle} disabled={busy}
           onChange={event => setDraft({ ...draft, title: event.target.value })} /></label>
         {navigation && <div className="reading-tabs" role="group" aria-label="Visualização">
           <button type="button" className="secondary" aria-pressed={view === 'text'} onClick={() => setView('text')}><FileText size={16}/> Transcrição</button>
           {tools.map(({key,label,Icon}) => <button type="button" key={key} className="secondary" aria-pressed={view === key} onClick={() => setView(key)}><Icon size={16}/>{label}</button>)}
         </div>}
-        {view !== 'text' && <Insights key={view} view={view} title={draft.title} text={draft.text} reveal={reveal}
-          download={text => exportText({title: draft.title + ' - ' + selectedTool?.label, text})}/>}
+        {view !== 'text' && <fieldset disabled={busy}><Insights key={view} view={view} title={draft.title} text={draft.text} reveal={reveal} plan={draft.tasks ?? []} change={tasks => setDraft({...draft,tasks})}
+          download={text => exportText({title: draft.title + ' - ' + selectedTool?.label, text})}/></fieldset>}
         {!onLocalCopy && view === 'text' && <div className="editor-tools">
           <span>{draft.text.trim() ? draft.text.trim().split(/\s+/).length : 0} palavras</span>
-          <button type="button" className="text-button" disabled={!draft.text.trim()} onClick={() => exportText(draft)}><Download size={16}/> Baixar TXT</button>
+          <button type="button" className="text-button" disabled={!draft.text.trim()} onClick={() => exportText({title:draft.title,text:withPlan(draft.text,draft.tasks ?? [])})}><Download size={16}/> Baixar TXT</button>
         </div>}
         <label hidden={view !== 'text'}>Transcrição<textarea ref={editor} aria-label="Transcrição" required={view === 'text'} value={draft.text} maxLength={maxText} rows={12} disabled={busy}
           onChange={event => setDraft({ ...draft, text: event.target.value })} /></label>
-        {requireConsent && !confirmDelete && <label className="check"><input type="checkbox" required checked={consent} onChange={event => setConsent(event.target.checked)}/>Tenho autorização para salvar esta transcrição na nuvem.</label>}
+        {requireConsent && !confirmDelete && <label className="check"><input type="checkbox" required checked={consent} onChange={event => setConsent(event.target.checked)}/>Tenho autorização para salvar esta conversa na nuvem.</label>}
         {confirmDelete ? <div className="workspace-message" role="group" aria-label="Confirmação de exclusão">
           <p>Excluir esta conversa permanentemente?</p>
           <button type="button" className="button secondary" disabled={busy} onClick={() => void write(draft, true)}>Confirmar exclusão</button>
@@ -251,16 +301,29 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
       {!confirmDelete && renderAssistant && <details className="assistant-details"><summary>Assistente</summary>{renderAssistant(draft.text)}</details>}
     </> : <>
       {!classicHome && searchBox}
+      {view === 'plan' && !term && agenda.length > 0 && <section className="agenda">
+        <h2>Pendentes · {agenda.length}</h2>
+        {agenda.slice(0,agendaSize).map(({task,conversation},i) => <button key={i} className="secondary" disabled={busy}
+          onClick={() => open(conversation)}><strong>{task.label}</strong><small>{[task.owner,conversation.title].filter(Boolean).join(' · ')}</small>
+          {task.due && <time dateTime={task.due}>{task.due.split('-').reverse().join('/')}</time>}</button>)}
+        {agenda.length > agendaSize && <button className="more text-button" onClick={() => setAgendaSize(n=>n+10)}>Mostrar mais tarefas</button>}
+      </section>}
       {loading ? <p role="status">Carregando conversas…</p> : visible.length ? <ul className="conversation-list">
         {visible.map(conversation => <li key={conversation.id}>
           <button className="button secondary" onClick={() => open(conversation)} disabled={busy}>
             {!onLocalCopy && <MessageSquare size={18}/>}
-            <strong>{conversation.title}</strong><span>{conversation.text.slice(0, 150)}</span>
+            <strong>{conversation.title}{totals.has(conversation.id) && <small> · {totals.get(conversation.id)} tarefas</small>}</strong><span>{snippet(conversation.text,term)}</span>
             {!onLocalCopy && conversation.updated && <time dateTime={new Date(conversation.updated).toISOString()}>{dateLabel.format(conversation.updated)}</time>}
             {!onLocalCopy && <ChevronRight size={16}/>}
           </button>
         </li>)}
-      </ul> : !connectionError && <div className="empty-list">
+      </ul> : navigation && !term && !connectionError ? <Examples open={(title,text,initialView) => {
+        setDraft({title,text,example:{title,text}})
+        setConsent(false)
+        setConfirmDelete(false)
+        setError('')
+        setView(view === 'text' ? initialView : view)
+      }}/> : !connectionError && <div className="empty-list">
         {!onLocalCopy && <MessageSquare size={20}/>}
         <p>{term ? 'Nenhuma conversa encontrada.' : 'Nenhuma conversa salva ainda.'}</p>
       </div>}

@@ -4,6 +4,14 @@
 
 O Recall AI tem um fluxo utilizável de criação, importação, edição, consulta e reabertura de conversas. A interface em português usa React, TypeScript, Vite e React Flow. O núcleo Rust atende tanto a interface de desenvolvimento quanto a aplicação Tauri 2. O armazenamento usa SQLCipher com sete migrações.
 
+## Entrada, animações e ferramentas de trabalho no PWA
+
+A [auditoria do site](docs/AUDITORIA_RECALL_WEB.md) documenta as referências, o fluxo de demonstração sem conta, os limites e as verificações comerciais pendentes. A tela de entrada e a inicial têm estilos de animação independentes e não exibem controle de pausa. Os efeitos decorativos entram em repouso após alguns segundos sem interação. As ondas da captura seguem o medidor. A aba Animações oferece prévia, velocidade, transições e som opcional.
+
+Tarefas com responsável e prazo são gravadas junto com a conversa em uma seção Markdown legível no cliente antigo. A aba Tarefas mostra pendências das conversas carregadas. A exportação de prazos gera um ICS. As abas Estudar e Documentos oferecem cartões de revisão e modelos locais. A busca destaca a correspondência e abre o trecho.
+
+Passaram 9 testes unitários e 15 de navegador, incluindo captura com Whisper Small e fontes simuladas, atualização do PWA com formulário em edição, navegação em tela estreita, persistência de preferências, busca, agenda e revisão. Os dois testes opcionais de janela Google e sincronização entre contas Firestore ficaram fora da execução. A inspeção em Chromium usou larguras de 320 a 1440 px e dados fictícios. A impressão em PDF foi conferida por extração de texto. Compilaram a interface web, a interface desktop e a extensão. Não houve nova compilação do instalador Windows. A publicação do Hosting requer acesso ao projeto Firebase.
+
 ## Leitura de conversas no site e no PWA
 
 A barra lateral recolhível abre **Resumo**, **Mapa mental** e **Linha do tempo**. No celular, use o menu ou as abas da própria conversa. As ondas respondem ao ponteiro na tela inicial e ao nível do áudio durante a captura. A animação aceita pausa e respeita a preferência de movimento reduzido.

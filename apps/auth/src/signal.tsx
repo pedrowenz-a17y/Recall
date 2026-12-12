@@ -1,15 +1,21 @@
-import { useEffect, useRef, useState } from 'react'
-import { Pause, Play } from 'lucide-react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import sound from '../../desktop/src/assets/opening.wav?url'
+import { AudioLines, Orbit, X } from 'lucide-react'
 
 type SignalProps = {
   level?: number
   paused?: boolean
   dial?: boolean
+  entry?: boolean
+  preview?: boolean
 }
 
 // A folded strip of filaments. Moving the pointer pulls the nearest section
 // towards it. During capture, the live meter controls the width of the strip.
-export function Signal({ level, paused = false, dial = false }: SignalProps) {
+export function Signal({ level, paused = false, dial = false, entry = false, preview = false }: SignalProps) {
+  const p = useSignalMotion()
+  const style = level !== undefined ? 'ribbon' : entry ? p.entry : p.home
+  const speed = p.speed === 'soft' ? .35 : p.speed === 'normal' ? 1 : 1.6
   const canvas = useRef<HTMLCanvasElement>(null)
   const input = useRef(level)
   useEffect(() => { input.current = level }, [level])
@@ -30,6 +36,70 @@ export function Signal({ level, paused = false, dial = false }: SignalProps) {
       influence += ((inside ? 1 : 0) - influence) * 0.1
       ctx.clearRect(0, 0, width, height)
       ctx.globalCompositeOperation = 'lighter'
+      if (style === 'orbit') {
+        const r = Math.min(width * .34, height * .36)
+        const tilt = .62 + Math.sin(time * .53) * .22 + influence * mouseY * .55
+        const cos = Math.cos(tilt), sin = Math.sin(tilt)
+        const turn = time * .36 + influence * (mouseX - .5)
+        const lines = width < 500 ? 58 : 92
+        ctx.save()
+        ctx.translate(width / 2, mid)
+        ctx.rotate(-.42 + Math.sin(time*.41)*.16)
+        for (let line = 0; line < lines; line++) {
+          const v = line * Math.PI*2/lines
+          ctx.beginPath()
+          let px = 0, py = 0
+          const head = (line * 137 + Math.floor(time * 28)) % 180
+          for (let i=0; i<=180; i++) {
+            const a = i*Math.PI/90
+            const twist = v + a*3 + turn
+            const roll = .35 + .12*Math.cos(3*a - turn*3)
+            const size = .92 + roll*Math.cos(twist) + .08*Math.sin(5*a - turn*2)
+            const z = roll*Math.sin(twist) + .27*Math.sin(2*a + turn*2)
+            const x = r*size*Math.cos(a)
+            const y = r*(cos*size*Math.sin(a) + sin*z)
+            ctx.lineTo(x,y)
+            if (head === i) { px=x; py=y }
+          }
+          const spark = (.5+.5*Math.sin(v*4+turn*4))**6
+          ctx.strokeStyle = 'rgba(255,' + (90 + spark*92) + ',' + (25+spark*110) + ',' + (.17+spark*.52) + ')'
+          ctx.lineWidth = .8
+          ctx.stroke()
+          ctx.fillStyle = '#ffd19b'
+          ctx.fillRect(px,py,1.7,1.7)
+        }
+        for (let i=1; i<=220; i++) {
+          const a = i*2.4 + time*.04
+          const radius = r*(.48+(i*.618%1)*1.22)
+          ctx.fillStyle=i%5 ? '#fe945260' : '#ffd69aaa'
+          ctx.fillRect(radius*Math.cos(a),radius*Math.sin(a)*.87,1.4,1.4)
+        }
+        ctx.restore()
+        return
+      }
+      if (style === 'spectrum') {
+        const n = Math.floor(width / 7)
+        ctx.save()
+        ctx.lineCap = 'round'
+        ctx.lineWidth = 3.4
+        for (let i=1; i<n; i++) {
+          const u = i/n
+          const pulse = .12 + .55*Math.sin(u*10-time*1.4)**2 + .33*Math.sin(u*18+time)**2
+          const pull = influence*Math.exp(-80*(u-mouseX)**2)
+          const amp = scale*Math.sin(u*Math.PI)*(.84*pulse + .23*pull + .12*Math.sin(i*25+time*4))
+          const x = width*u
+          const y = mid+Math.sin(u*8+time)*scale*.14
+          ctx.strokeStyle = 'rgba(255,'+(82+pulse*102)+',76,'+(.32+.6*pulse)+')'
+          ctx.beginPath()
+          ctx.moveTo(x,y-amp)
+          ctx.lineTo(x,y+amp)
+          ctx.stroke()
+          ctx.fillStyle='#ffbc84'
+          ctx.fillRect(x-1.5,y-amp-10,3,3)
+        }
+        ctx.restore()
+        return
+      }
       const steps = Math.max(90, Math.ceil(width / 4))
       const strands = width < 540 ? 38 : 64
       const phase = time * 0.8
@@ -74,9 +144,12 @@ export function Signal({ level, paused = false, dial = false }: SignalProps) {
         ctx.fillRect(p.x, y, 1.6, 1.6)
       }
     }
+    // Let the browser idle after the intro. A live input keeps the meter running.
+    let until = 0
     function animate(now: number) {
+      if (input.current === undefined && now >= until) { frame = 0; return }
       if (now - last >= 32) {
-        time += Math.min(60, now - last) / 1000
+        time += speed * Math.min(60, now - last) / 1000
         last = now
         draw(context!)
       }
@@ -84,6 +157,8 @@ export function Signal({ level, paused = false, dial = false }: SignalProps) {
     }
     function sync() {
       cancelAnimationFrame(frame)
+      frame = 0
+      until = performance.now() + 5200
       if (!visible || document.hidden || !width || !height) return
       draw(context!)
       if (!paused && !reduced.matches) frame = requestAnimationFrame(animate)
@@ -103,8 +178,17 @@ export function Signal({ level, paused = false, dial = false }: SignalProps) {
       mouseX = (event.clientX - rect.left) / rect.width
       mouseY = (event.clientY - rect.top) / rect.height * 2 - 1
       inside = true
+      until = performance.now() + 5200
+      if (!frame && visible && !paused && !reduced.matches && !document.hidden) frame = requestAnimationFrame(animate)
     }
-    function leave() { inside = false }
+    function leave() {
+      inside = false
+      if (entry && region.closest('.sign-in')?.querySelector('form')) until = performance.now() + 250
+    }
+    function focus(event: FocusEvent) {
+      if (entry && event.target instanceof HTMLInputElement) until = performance.now() + 250
+    }
+    document.addEventListener('focusin', focus)
     resize.observe(surface)
     observer.observe(surface)
     reduced.addEventListener('change', sync)
@@ -114,6 +198,7 @@ export function Signal({ level, paused = false, dial = false }: SignalProps) {
     region.addEventListener('pointerup', leave)
     return () => {
       cancelAnimationFrame(frame)
+      document.removeEventListener('focusin', focus)
       resize.disconnect()
       observer.disconnect()
       reduced.removeEventListener('change', sync)
@@ -122,26 +207,78 @@ export function Signal({ level, paused = false, dial = false }: SignalProps) {
       region.removeEventListener('pointerleave', leave)
       region.removeEventListener('pointerup', leave)
     }
-  }, [paused, dial])
-  return <canvas className="signal" ref={canvas} aria-hidden="true"/>
+  }, [paused, dial, style, speed])
+  return <canvas className="signal" data-pattern={style} data-preview={preview} ref={canvas} aria-hidden="true"/>
 }
 
-export function MotionControl({ paused, onToggle }: { paused: boolean; onToggle: () => void }) {
-  const label = paused ? 'Ativar animação' : 'Pausar animação'
-  return <button className="motion-control secondary" aria-label={label} title={label} onClick={onToggle}>
-    {paused ? <Play size={15}/> : <Pause size={15}/>}
-  </button>
+type Pattern = 'orbit' | 'ribbon' | 'spectrum'
+type Motion = { home: Pattern; entry: Pattern; speed: 'soft' | 'normal' | 'fast'; intro: boolean; panels: boolean; sound: boolean }
+const defaults: Motion = { entry:'orbit', home:'ribbon', speed:'normal', intro:true, panels:true, sound:false }
+const patterns = { orbit:'Órbita', ribbon:'Ondas', spectrum:'Espectro' }
+const key = 'recall-visual-v2'
+function loadMotion(): Motion {
+  const p = {...defaults}
+  try {
+    const stored = JSON.parse(localStorage.getItem(key) ?? '{}')
+    for (const field of ['entry','home'] as const) if (Object.hasOwn(patterns,stored[field])) p[field] = stored[field]
+    if (['soft','normal','fast'].includes(stored.speed)) p.speed = stored.speed
+    for (const field of ['intro','panels','sound'] as const) if (typeof stored[field] === 'boolean') p[field] = stored[field]
+  } catch { /* Browser storage is optional. */ }
+  return p
+}
+let motion = loadMotion()
+const listeners = new Set<() => void>()
+function subscribe(callback: () => void) {
+  listeners.add(callback)
+  return () => { listeners.delete(callback) }
+}
+function update(patch: Partial<Motion>) {
+  motion = {...motion,...patch}
+  try { localStorage.setItem(key, JSON.stringify(motion)) } catch { /* Keep in memory. */ }
+  listeners.forEach(fn => fn())
+}
+export function useSignalMotion() { return useSyncExternalStore(subscribe, () => motion) }
+
+export function chime() {
+  if (motion.sound) void new Audio(sound).play().catch(() => {})
 }
 
-export function useSignalMotion() {
-  const [paused, setPaused] = useState(() => {
-    try { return localStorage.getItem('recall-pause-motion') === '1' }
-    catch { return false }
-  })
-  function toggle() {
-    setPaused(!paused)
-    try { localStorage.setItem('recall-pause-motion', paused ? '0' : '1') }
-    catch { /* Private windows can disable local preferences. */ }
-  }
-  return { paused, toggle }
+export function MotionSettings() {
+  const p = useSignalMotion()
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [target,setTarget] = useState<'entry'|'home'>('entry')
+  const [open,setOpen] = useState(false)
+  return <>
+    <button type="button" title="Animações" className="secondary visuals-button" aria-label="Animações" onClick={() => {
+      setTarget(document.querySelector('.sign-in') ? 'entry' : 'home')
+      setOpen(true)
+      dialog.current?.showModal()
+    }}><Orbit size={18}/><span>Animações</span></button>
+    <dialog ref={dialog} className="visuals" aria-labelledby="visual-title" onClose={() => setOpen(false)}>
+      <button className="secondary close" aria-label="Fechar animações" onClick={() => dialog.current?.close()}><X size={18}/></button>
+      <h2 id="visual-title">Animações</h2>
+      <div className="switcher" role="group" aria-label="Tela">
+        <button className="secondary" aria-pressed={target === 'entry'} onClick={() => setTarget('entry')}>Entrada</button>
+        <button className="secondary" aria-pressed={target === 'home'} onClick={() => setTarget('home')}>Início</button>
+      </div>
+      <div className="visual-sample">{open && <Signal dial={target === 'home'} entry={target === 'entry'} preview/>}
+        {target === 'home' && <AudioLines size={22}/>}
+      </div>
+      <div className="switcher" role="group" aria-label="Estilo">
+        {(Object.keys(patterns) as Pattern[]).map(id => <button key={id} className="secondary" aria-pressed={p[target] === id}
+          onClick={() => update({[target]:id})}>{patterns[id]}</button>)}
+      </div>
+      <label className="visual-speed">Velocidade<select value={p.speed} onChange={e => update({speed:e.target.value as Motion['speed']})}>
+        <option value="soft">Suave</option><option value="normal">Normal</option><option value="fast">Rápida</option>
+      </select></label>
+      <p className="reduce-note">Seu dispositivo está com movimento reduzido.</p>
+      {([['intro','Animação de abertura'],['panels','Transições da interface'],['sound','Som ao entrar']] as const).map(([field,label]) =>
+        <label className="check" key={field}><input type="checkbox" checked={p[field]} onChange={() => {
+          update({[field]:!p[field]})
+          if (field === 'sound') chime()
+        }}/>{label}</label>)}
+      <div className="workspace-actions"><button className="text-button" onClick={() => update(defaults)}>Restaurar padrão</button>
+      <button onClick={() => dialog.current?.close()}>Concluir</button></div>
+    </dialog>
+  </>
 }

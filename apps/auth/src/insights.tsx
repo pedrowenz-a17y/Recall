@@ -1,13 +1,19 @@
-import { ArrowUpRight, CheckCheck, Clock3, Download, List, Network } from 'lucide-react'
+import { ArrowUpRight, CheckCheck, Clock3, Download, List, Network, ListChecks, Layers, FileOutput } from 'lucide-react'
 import { useMemo, useState } from 'react'
+
+import { Planner, Report, Study } from './workbench'
+import type { Task } from './plan'
 
 export const tools = [
   { key: 'summary', label: 'Resumo', Icon: List },
   { key: 'map', label: 'Mapa mental', Icon: Network },
   { key: 'timeline', label: 'Linha do tempo', Icon: Clock3 },
+  { key: 'plan', label: 'Tarefas', Icon: ListChecks },
+  { key: 'study', label: 'Estudar', Icon: Layers },
+  { key: 'report', label: 'Documentos', Icon: FileOutput },
 ] as const
 export type View = 'text' | typeof tools[number]['key']
-type Passage = {
+export type Passage = {
   start: number
   body: string
   time: string
@@ -17,7 +23,7 @@ type Passage = {
 
 const common = new Set('para pelo pela pelos pelas como mais menos muito muita essa esse isso aquele aquela aqui ali hoje ontem depois ainda antes quando sobre entre tudo todos toda todas cada também então porque pois pode vamos fazer feito seria nada nossa nosso seus suas eles elas minha você vocês gente quero queremos estamos está estão temos agora será ficou ter tem terá foram precisa precisamos conforme outro acho caso alguma onde qual quem vez disso assim mesmo disse outra'.split(' '))
 const actionWords = /\b(decidimos|decidido|aprovad[oa]s?|aprovamos|prazo|ficou de|ficou combinado|combinamos|responsável|pendente|tarefas?|vamos|precisamos|deverá|deve|agendad[ao]|vou|até (?:dia|sexta|segunda|amanhã))(?!\p{L})/iu
-const stamp = /^\[?(\d{1,5}:\d{2}(?::\d{2})?)\]?\s*/
+const stamp = /^\[?(\d{1,5}:\d{2}(?::\d{2})?)(?:[.,]\d{3})?(?:–[\d:.,]+)?\]?\s*/
 
 function passages(text: string) {
   const parts: Passage[] = []
@@ -133,7 +139,9 @@ function MindMap({ title, parts, reveal }: { title: string; parts: Passage[]; re
   </>
 }
 
-export function Insights({ view, title, text, reveal, download }: {
+export function Insights({ view, title, text, reveal, download, plan, change }: {
+  plan: Task[]
+  change: (tasks:Task[]) => void
   view: Exclude<View,'text'>
   title: string
   text: string
@@ -144,13 +152,16 @@ export function Insights({ view, title, text, reveal, download }: {
   const [count, setCount] = useState(40)
   const parts = useMemo(() => passages(text), [text])
   const keyParts = useMemo(() => {
-    const total = view === 'summary' ? Math.min(5, Math.ceil(parts.length / 2)) : 6
+    const total = view === 'summary' || view === 'report' ? Math.min(5, Math.ceil(parts.length / 2)) : 6
     return highlights(parts).slice(0,total).sort((a,b) => a.start - b.start)
   }, [parts,view])
   const showTasks = view === 'summary' && tasks
   const items = view === 'timeline' ? parts : showTasks ? parts.filter(p => p.action) : keyParts
   const source = (part: Passage) => reveal(part.start, part.start + part.body.length)
+  if (view === 'plan') return <Planner title={title} parts={parts} tasks={plan} change={change}/>
   if (!parts.length) return <p>Adicione a transcrição para começar.</p>
+  if (view === 'study') return <Study parts={parts}/>
+  if (view === 'report') return <Report title={title} tasks={plan} parts={parts} summary={keyParts}/>
   const list = items.slice(0,count)
   return <section className="insights">
     <div className="editor-tools">
