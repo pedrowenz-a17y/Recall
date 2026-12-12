@@ -1,3 +1,4 @@
+import { Organizer, type Panel } from './organizer'
 import { useReading } from './settings'
 import { Organize, useMarks, useRecovery } from './personal'
 import { ChevronRight, Download, FileText, FileUp, MessageSquare, Plus, Search, Save, Trash2 } from 'lucide-react'
@@ -14,7 +15,7 @@ const maxText = 100_000
 export type Transcript = { title: string; text: string }
 export type Conversation<Version> = Transcript & { id: string; version: Version; updated?: number }
 export type ConversationSource<Version> = {
-  subscribe: (onData: (items: Conversation<Version>[]) => void, onError: (message: string) => void) => () => void
+  subscribe: (onData: (items: Conversation<Version>[]) => void, onError: (message: string) => void, all?:boolean) => () => void
   write: (previous: Conversation<Version | null> | undefined, value: Transcript | null) => Promise<void>
 }
 type Draft<Version> = Transcript & { conversation?: Conversation<Version>; tasks?:Task[]; example?:Transcript }
@@ -65,19 +66,19 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
   const scope = !navigation ? '' : navigation.user.isAnonymous ? 'guest' : 'user:'+navigation.user.uid
   const recovery = useRecovery(scope,edited && draft ? {title:draft.title,text:draft.text,tasks:draft.tasks??[]} : undefined)
   const marks = useMarks(scope)
-  const searchField = useRef<HTMLInputElement>(null)
+  const [panel,setPanel] = useState<Panel>()
+  const all = !!panel && panel!=='focus'
   useEffect(() => {
-    if (!navigation || hidden || draft) return
+    if (!navigation || busy) return
     function shortcut(event: KeyboardEvent) {
       if (!document.querySelector('dialog[open]') && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
-        searchField.current?.select()
-        searchField.current?.focus()
+        setPanel('search')
       }
     }
     document.addEventListener('keydown',shortcut)
     return () => document.removeEventListener('keydown',shortcut)
-  },[!!navigation,hidden,!!draft])
+  },[!!navigation,busy])
   useEffect(() => { if (draft && navigation) window.scrollTo(0,0) },[!!draft])
   const unsaved = !onLocalCopy && (edited || (guest && conversations.length > 0))
   useEffect(() => {
@@ -98,8 +99,8 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
     }, message => {
       setLoading(false)
       setConnectionError(message)
-    })
-  }, [source, retry])
+    }, all)
+  }, [source, retry, all])
 
   function select(next: View, path: string) {
     if (!navigation || busy) return
@@ -222,14 +223,31 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
 
   const searchBox = <label className="workspace-search">
     <Search size={17} aria-hidden="true" />
-    <input ref={searchField} type="search" aria-keyshortcuts="Control+k Meta+k" placeholder="Buscar conversas" aria-label="Buscar conversas" value={search} onChange={event => setSearch(event.target.value)} />
+    <input type="search" aria-keyshortcuts="Control+k Meta+k" placeholder="Buscar conversas" aria-label="Buscar conversas" value={search} onChange={event => setSearch(event.target.value)} />
   </label>
 
   const editTitle = draft?.conversation ? 'Editar conversa' : 'Nova conversa'
   const Container = onLocalCopy ? 'section' : 'main'
   const selectedTool = tools.find(tool => tool.key === view)
   return <>
-    {navigation && <Sidebar navigation={navigation} view={view} select={select}/>}
+    {navigation && <Sidebar navigation={navigation} view={view} select={select} organize={()=>setPanel('calendar')}/>}
+    {navigation && <Organizer panel={panel} setPanel={setPanel} scope={scope} items={conversations} marks={marks.items}
+      connectionError={connectionError} loading={loading} editing={draft?.conversation?.id}
+      open={(item,plan)=>{
+        if (busy || (edited && !window.confirm('Descartar alterações e abrir a conversa?'))) return false
+        setSearch('')
+        open(item)
+        setView(plan?'plan':'text')
+        navigation.navigate('/conversas')
+        return true
+      }}
+      save={async (item,text)=>{
+        if (source) {
+          await source.write(item,{title:item.title,text})
+        } else {
+          setConversations(list=>list.map(c=>c.id===item.id?{...c,text,updated:Date.now()}:c))
+        }
+      }}/>}
     <Container hidden={hidden} className="workspace" data-unsaved={unsaved || undefined} aria-busy={busy} aria-label={onLocalCopy ? 'Conversas da conta' : undefined}>
     {!draft && recovery.backups.map(({id,copy})=><div key={id} className="organize restore">
       <strong>Rascunho · {copy.title || 'Sem título'}</strong>

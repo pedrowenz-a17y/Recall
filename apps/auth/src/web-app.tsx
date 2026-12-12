@@ -54,6 +54,13 @@ export function WebApp({ app }: { app: FirebaseApp }) {
     try {
       const user = auth.currentUser
       await signOut(auth)
+      if (user?.isAnonymous) {
+        try {
+          for (const key of Object.keys(sessionStorage)) {
+            if (key.startsWith('recall:guest:')) sessionStorage.removeItem(key)
+          }
+        } catch { /* Browser storage disabled */ }
+      }
       if (user) clearDraft(user.isAnonymous?'guest':'user:'+user.uid)
       await setPersistence(auth, browserLocalPersistence)
       location.replace('/')

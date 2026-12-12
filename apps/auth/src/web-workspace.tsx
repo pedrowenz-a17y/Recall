@@ -20,11 +20,12 @@ export default function Workspace({ app, navigation, hidden }: { navigation: Nav
     const db = getFirestore(app)
     const transcripts = collection(db, 'accounts', uid, 'transcripts')
     return {
-      subscribe(onData, onError) {
-        return onSnapshot(query(transcripts, orderBy('updatedAt', 'desc'), limit(count + 1)), { includeMetadataChanges: true }, snapshot => {
-          setMore(snapshot.size > count)
+      subscribe(onData, onError, all) {
+        const constraints = all ? [] : [limit(count + 1)]
+        return onSnapshot(query(transcripts, orderBy('updatedAt', 'desc'), ...constraints), { includeMetadataChanges: true }, snapshot => {
+          setMore(!all && snapshot.size > count)
           setSync(snapshot.metadata.hasPendingWrites ? 'Alterações pendentes' : snapshot.metadata.fromCache ? 'Aguardando conexão com o servidor' : 'Sincronização concluída')
-          onData(snapshot.docs.slice(0, count).map(document => {
+          onData(snapshot.docs.slice(0, all ? undefined : count).map(document => {
             const data = document.data() as Transcript & { updatedAt: Timestamp | null }
             return {
               id: document.id, title: data.title, text: data.text, version: data.updatedAt,

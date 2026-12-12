@@ -241,3 +241,11 @@ O login e o menu lateral abrem Configurações. O modo de demonstração foi rem
 A identificação do controlador, o canal para solicitações de titulares, as bases legais e os prazos de retenção precisam de confirmação e revisão antes de tratar o texto como aviso de privacidade definitivo.
 
 Build de produção e 28 testes aprovados (9 unitários, 8 de PWA e captura, 11 com emulador). A janela externa do Google e a integração com o Firestore ficaram fora da execução. Verificação complementar das três preferências com dados fictícios. O pacote foi validado localmente. Publicação no Firebase pendente de sessão autorizada.
+
+## Organizar no site e na PWA
+
+A barra lateral abre seis abas animadas com suporte a movimento reduzido. Calendário reúne prazos e reuniões locais e avisa sobre horários sobrepostos. Foco usa horário de término e registra ciclos completos. Kanban atualiza a conclusão das tarefas no texto original, com a transação da conversa. Pastas agrupam conversas salvas. Ctrl ou Command + K abre a busca global. Semana soma minutos de foco, reuniões, prazos pendentes e conversas pela última atualização.
+
+Reuniões, pastas, sessões e o estado em andamento são locais por conta e navegador. Visitantes usam armazenamento da aba. As abas de organização que consultam conversas leem toda a coleção do usuário, o que pode aumentar as leituras no Firestore. Não há integração com calendário externo. A implantação do Hosting depende da sessão autorizada do projeto.
+
+Verificação com dados fictícios em Chromium, inclusive largura de 340 px. Conferidos o fluxo pelas seis abas e um ciclo de foco com avanço do relógio. 9 testes unitários, 8 de PWA/captura e 12 com emulador passaram, incluindo a repetição do teste de Whisper com e sem acento no termo áudio. A janela externa Google e o teste completo do Firestore ficaram de fora. O build emitiu aviso de tamanho do módulo da conta. Pacote Hosting conferido com 36 entradas.

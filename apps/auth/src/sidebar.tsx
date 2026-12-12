@@ -1,4 +1,4 @@
-import { AudioLines, House, LogOut, Menu, MessagesSquare, PanelLeftClose, PanelLeftOpen, UserRound, X } from 'lucide-react'
+import { PanelsTopLeft, AudioLines, House, LogOut, Menu, MessagesSquare, PanelLeftClose, PanelLeftOpen, UserRound, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { SettingsMenu } from './settings'
 import { InstallApp } from './pwa'
@@ -11,8 +11,9 @@ export type Navigation = {
   leave: () => void
 }
 
-export function Sidebar({ navigation, view, select }: {
+export function Sidebar({ navigation, view, select, organize }: {
   navigation: Navigation
+  organize: () => void
   view: View
   select: (view: View, path: string) => void
 }) {
@@ -72,6 +73,7 @@ export function Sidebar({ navigation, view, select }: {
       </div>
       <button aria-current={current('/')} title="Início" onClick={() => go('/')}><House size={18}/><span>Início</span></button>
       <button aria-current={current('/conversas')} title="Conversas" onClick={() => go('/conversas')}><MessagesSquare size={18}/><span>Conversas</span></button>
+      <button title="Organizar" onClick={()=>{setMenu(false);organize()}}><PanelsTopLeft size={18}/><span>Organizar</span></button>
       <hr/>
       {tools.map(({key, label, Icon}) => <button key={key} title={label} aria-current={view === key && route !== '/perfil' ? 'page' : undefined}
         onClick={() => go('/conversas',key)}><Icon size={18}/><span>{label}</span></button>)}

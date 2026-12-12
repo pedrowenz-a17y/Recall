@@ -1,0 +1,67 @@
+.organizer {width:min(910px,96vw);padding:clamp(13px,3vw,28px);max-height:93dvh;overscroll-behavior:contain}
+.organizer header,.org-row,.folder-options {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.organizer header h2 {margin:0;font-size:26px;letter-spacing:-.05em}
+.organizer button {min-height:38px;width:auto;padding:8px 12px;font-size:14px}
+.organizer nav {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;background:var(--field);padding:5px;border-radius:15px;margin:18px 0}
+.organizer nav button {padding:9px 4px;background:transparent;border:0;color:var(--muted);gap:6px}
+.organizer button[aria-pressed=true] {color:var(--accent);background:var(--tint);border-color:var(--accent)}
+.organizer :is(small,footer) {display:block;color:var(--muted);font-size:13px;line-height:1.5}
+.organizer footer {border-top:1px solid var(--line);padding-top:14px;margin-top:20px}
+.org-panel {min-height:325px;overflow-wrap:anywhere}
+.org-panel h3 {font-size:16px;margin:12px 0;letter-spacing:-.02em}
+.org-panel :is(input,select,label,button,div,article) {min-width:0}
+.org-panel :is(input,select) {max-width:100%;font-size:14px}
+.org-panel form {display:flex;flex-direction:column;gap:12px;margin:14px 0}
+.org-panel .org-row label {flex:1}
+.org-row strong {text-transform:capitalize}
+.org-panel .org-row svg {width:17px;height:17px}
+.cal-layout {display:grid;grid-template-columns:1.15fr 1fr;gap:30px}
+.month-grid,.week-chart {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:5px;margin:17px 0}
+.month-grid button {background:var(--field);border:1px solid transparent;position:relative;min-height:42px;padding:4px}
+.month-grid button[data-event=true]::after {content:'';position:absolute;width:5px;height:5px;background:var(--accent);border-radius:50%;bottom:4px;left:calc(50% - 2px)}
+.meeting {padding:10px 0;border-bottom:1px solid var(--line)}
+.meeting strong {display:block;text-transform:none}
+.meeting select {width:42%;flex-shrink:0}
+.org-panel .org-item {display:flex;justify-content:space-between;width:100%;text-align:left;flex-wrap:wrap;margin-top:9px;padding:14px}
+.org-panel input[type=search] {margin:0 0 10px}
+.org-panel form.org-row {flex-direction:row}
+.org-panel form.org-row button {flex-shrink:0}
+.folder-options {flex-wrap:wrap;justify-content:flex-start;margin:12px 0}
+.board,.metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.board>div,.metrics>div {background:var(--field);padding:14px;border-radius:15px;border:1px solid var(--line)}
+.board>div h3 {margin:0 0 10px}
+.board article {border:1px solid var(--edge);padding:12px;border-radius:12px;background:var(--panel);margin-top:8px}
+.org-panel button.text-button {text-align:left;padding:0;white-space:normal;overflow-wrap:anywhere}
+.board select {margin-top:12px;padding:8px}
+.metrics strong {display:block;font-size:32px;letter-spacing:-.06em;color:var(--accent)}
+.week-chart {align-items:end}
+.week-chart i {display:block;width:50%;margin:8px auto;background:linear-gradient(var(--accent),var(--tint));border-radius:7px;transform-origin:bottom}
+.focus-mode {display:grid;justify-items:center;gap:15px}
+.focus-ring {display:grid;place-items:center;border-radius:50%;width:210px;aspect-ratio:1;box-shadow:0 0 55px var(--tint)}
+.focus-ring strong {display:grid;place-items:center;background:var(--panel);width:96%;aspect-ratio:1;border-radius:50%;font-size:48px;font-variant-numeric:tabular-nums;letter-spacing:-.05em}
+.focus-mode .org-row {flex-wrap:wrap;justify-content:center}
+.focus-chip {position:fixed;right:16px;bottom:18px;z-index:4;box-shadow:0 10px 28px #0003;width:auto}
+@media(max-width:810px){
+  .organizer nav {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .board,.cal-layout {grid-template-columns:minmax(0,1fr);gap:12px}
+}
+@media(max-width:520px){
+  .organizer nav button {flex-direction:column;font-size:12px}
+  .month-grid,.week-chart {gap:2px}
+  .week-chart small {font-size:10px}
+  .metrics {gap:5px}
+  .metrics>div {padding:8px}
+  .metrics small {font-size:11px}
+  .focus-mode .org-row {gap:4px}
+  .focus-mode button {padding:7px;font-size:12px}
+}
+@media(prefers-reduced-motion:no-preference){
+  :root:not([data-panels=false]) .org-panel {animation:organizer-in .32s cubic-bezier(.2,.8,.2,1) both}
+  :root:not([data-panels=false]) .organizer nav [aria-pressed=true] svg {animation:organizer-pop .38s ease-out}
+  :root:not([data-panels=false]) .week-chart i {animation:week-grow .6s ease-out both}
+  :root:not([data-panels=false]) :is(.board article,.org-item,.meeting,.metrics>div) {animation:arrive .36s ease-out backwards}
+  :root:not([data-panels=false]) .focus-ring {animation:organizer-pop .55s ease-out}
+}
+@keyframes organizer-in {from {opacity:0;transform:translateY(8px) scale(.99)}}
+@keyframes organizer-pop {from {transform:scale(.86) rotate(-9deg)} 65% {transform:scale(1.06)}}
+@keyframes week-grow {from {transform:scaleY(0)}}
