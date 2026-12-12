@@ -1,8 +1,10 @@
+import {Library,useShelf} from './library'
+import './precision.css'
 import { CopyText } from './quick-review'
 import { searchKey, snippet } from './search'
 import { Organizer, type Panel } from './organizer'
 import { useReading } from './settings'
-import { Organize, useMarks, useRecovery } from './personal'
+import { storage,read,Organize, useMarks, useRecovery } from './personal'
 import { ChevronRight, Download, FileText, FileUp, MessageSquare, Plus, Search, Save, Trash2 } from 'lucide-react'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Sidebar, type Navigation } from './sidebar'
@@ -12,6 +14,8 @@ import { Examples } from './examples'
 import { WebCapture } from './web-capture'
 import { readTranscript } from '../../desktop/src/import'
 
+const Studio=lazy(()=>import('./studio-tools'))
+const Playback=lazy(()=>import('./playback').then(m=>({default:m.Playback})))
 const Insights=lazy(()=>import('./insights').then(m=>({default:m.Insights})))
 const maxTitle = 140
 const maxText = 100_000
@@ -19,9 +23,9 @@ export type Transcript = { title: string; text: string }
 export type Conversation<Version> = Transcript & { id: string; version: Version; updated?: number }
 export type ConversationSource<Version> = {
   subscribe: (onData: (items: Conversation<Version>[]) => void, onError: (message: string) => void) => () => void
-  write: (previous: Conversation<Version | null> | undefined, value: Transcript | null) => Promise<void>
+  write: (previous: Conversation<Version | null> | undefined, value: Transcript | null) => Promise<void|string>
 }
-type Draft<Version> = Transcript & { conversation?: Conversation<Version>; tasks?:Task[]; example?:Transcript }
+type Draft<Version> = Transcript & { media?:import('./media').Media;retain?:boolean;conversation?: Conversation<Version>; tasks?:Task[]; example?:Transcript }
 
 function exportText({title,text}:Transcript) {
   downloadFile(title,text,'txt')
@@ -60,6 +64,15 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
   const scope = !navigation ? '' : navigation.user.isAnonymous ? 'guest' : 'user:'+navigation.user.uid
   const recovery = useRecovery(scope,edited && draft ? {title:draft.title,text:draft.text,tasks:draft.tasks??[]} : undefined)
   const marks = useMarks(scope)
+  const shelf=useShelf(scope)
+  const active=useMemo(()=>conversations.filter(i=>!['trash','archive'].includes(shelf.state[i.id])),[conversations,shelf.state])
+  function libraryOpen(item:Conversation<Version|null>,action='open'){
+    if (busy || (edited&&!confirm('Descartar a edição em andamento?')))return
+    open(item,'');setView('text');navigation?.navigate('/conversas')
+    if(action==='delete')setConfirmDelete(true)
+    if(action==='rename')requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('.title-input input')?.select())
+    if(action==='duplicate')setDraft(prev=>prev && {...prev,conversation:undefined,title:('Cópia de '+item.title).slice(0,140)})
+  }
   const [panel,setPanel] = useState<Panel>()
   const [restoreVersion,setRestoreVersion]=useState(0)
   useEffect(()=>{
@@ -181,6 +194,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
     setError('')
     const previous = draft.conversation
     try {
+      let savedId=previous?.id
       if (!source) {
         const id = previous?.id ?? crypto.randomUUID()
         setConversations(items => {
@@ -188,9 +202,21 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
           return remove ? rest : [{ id, title, text, version: null, updated: Date.now() }, ...rest]
         })
       } else {
-        await source.write(previous, remove ? null : { title, text })
+        const created=await source.write(previous, remove ? null : { title, text })
+        if(created)savedId=created
+        if(savedId&&scope.startsWith('user:')&&(remove||(draft.retain&&draft.media))){
+          try{await (await import('./media')).deviceMedia(scope,savedId,remove?null:draft.media)}
+          catch{alert(remove?'Texto excluído. Limpe os dados do site para remover o áudio local.':'Texto salvo, mas o navegador não guardou a cópia de áudio.')}
+        }
       }
-      if (scope && remove && previous) marks.update(previous.id)
+      if (scope && remove && previous) {
+        marks.update(previous.id)
+        try{
+          const links=read(scope,'links')
+          if(Array.isArray(links))storage(scope).setItem('recall:'+scope+':links',JSON.stringify(links.filter(l=>l.a!==previous.id&&l.b!==previous.id)))
+          storage(scope).removeItem('recall:'+scope+':history:'+previous.id)
+        }catch{alert('Limpe os dados do site para remover vínculos locais restantes.')}
+      }
       setDraft(undefined)
       setView('text')
       if (!previous) setSearch('')
@@ -207,21 +233,21 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
 
   const reading = useReading()
   const term = searchKey(search.trim())
-  const visible = conversations.filter(item => marks.matches(item.id) && (!term || searchKey(item.title).includes(term) || searchKey(item.text).includes(term)))
+  const visible = active.filter(item => marks.matches(item.id) && (!term || (item.updated && new Date(item.updated).toLocaleDateString('pt-BR').includes(term)) || searchKey(item.title).includes(term) || searchKey(item.text).includes(term)))
 
   if (navigation && reading.alphabetical) visible.sort((a,b)=>a.title.localeCompare(b.title,'pt-BR',{numeric:true}))
 
   const {totals,agenda} = useMemo(() => {
     const map = new Map<string,string>()
     const agenda: {task:Task; conversation:Conversation<Version | null>}[] = []
-    if (navigation) for (const c of conversations) {
+    if (navigation) for (const c of active) {
       const {tasks} = separatePlan(c.text)
       for (const task of tasks) if (!task.done) agenda.push({task,conversation:c})
       if (tasks.length) map.set(c.id,tasks.filter(t => t.done).length + '/' + tasks.length)
     }
     agenda.sort((a,b) => (a.task.due || 'z').localeCompare(b.task.due || 'z'))
     return {totals:map,agenda}
-  }, [conversations,!!navigation])
+  }, [active,!!navigation])
   const [agendaSize,setAgendaSize] = useState(5)
 
   const searchBox = <label className="workspace-search">
@@ -240,8 +266,11 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
   const Container = onLocalCopy ? 'section' : 'main'
   const selectedTool = tools.find(tool => tool.key === view)
   return <>
-    {navigation && <Sidebar navigation={navigation} view={view} select={select} organize={()=>setPanel('calendar')}/>}
-    {navigation && <Organizer review={()=>setQuick(true)} panel={panel} setPanel={setPanel} scope={scope} items={conversations} marks={marks.items}
+    {navigation && <Sidebar navigation={navigation} view={view} select={select} search={()=>setPanel('search')} organize={()=>setPanel('calendar')}>
+      <Library scope={scope} items={conversations} stars={id=>!!marks.items[id]?.star} shelf={shelf} visit={libraryOpen}
+        edit={(i,duplicate)=>libraryOpen(i,duplicate?'duplicate':'rename')} remove={i=>libraryOpen(i,'delete')}/>
+    </Sidebar>}
+    {navigation && <Organizer review={()=>setQuick(true)} panel={panel} setPanel={setPanel} scope={scope} items={active} marks={marks.items}
       todayHost={todayHost} hide={reading.hide} loadMore={loadMore} paging={paging}
       connectionError={connectionError} loading={loading} editing={draft?.conversation?.id}
       open={(item,plan,match)=>{
@@ -265,11 +294,11 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
       <button disabled={busy} onClick={()=>{recovery.dismiss(id,true);setDraft(copy);setConsent(false);setConfirmDelete(false);setView('text');setError('')}}>Recuperar cópia</button>
       <button className="secondary" onClick={()=>{if(confirm('Descartar este rascunho?')) recovery.dismiss(id)}}>Descartar</button>
     </div>)}
-    {classicHome && !draft && <WebCapture quick={quick} finishQuick={()=>setQuick(false)} busy={busy} onCreate={() => open()} onImport={() => importInput.current?.click()} onTranscript={(title, text) => {
+    {classicHome && !draft && <WebCapture quick={quick} finishQuick={()=>setQuick(false)} busy={busy} onCreate={() => open()} onImport={() => importInput.current?.click()} onTranscript={(title, text, media) => {
       setConsent(false)
       setConfirmDelete(false)
       setError('')
-      setDraft({ title, text })
+      setDraft({ title, text,media })
     }}/>}
     {classicHome && !draft && <div ref={setTodayHost}/>}
     <header className="workspace-heading" hidden={!!draft && !!navigation}>
@@ -309,11 +338,18 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
         {onLocalCopy && <h2>{editTitle}</h2>}
         <label className="title-input"><span>Título</span><input placeholder="Título da conversa" required value={draft.title} maxLength={maxTitle} disabled={busy}
           onChange={event => setDraft({ ...draft, title: event.target.value })} /></label>
+        {navigation&&view==='text'&&<Suspense fallback={null}><div className="precision">
+          <Playback key={draft.conversation?.id??'draft'} scope={scope} id={draft.conversation?.id} media={draft.media} retain={!!draft.retain} onRetain={retain=>setDraft({...draft,retain})} text={draft.text} change={text=>setDraft({...draft,text})}/>
+        </div></Suspense>}
         {navigation && <div className="reading-tabs" role="group" aria-label="Visualização">
           <button type="button" className="secondary" aria-pressed={view === 'text'} onClick={() => setView('text')}><FileText size={16}/> Transcrição</button>
           {tools.map(({key,label,Icon}) => <button type="button" key={key} className="secondary" aria-pressed={view === key} onClick={() => setView(key)}><Icon size={16}/>{label}</button>)}
         </div>}
-        {view !== 'text' && <fieldset disabled={busy}><Suspense fallback={<p role="status">Carregando…</p>}><Insights scope={scope} key={view==='study'?view+restoreVersion:view} view={view} title={draft.title} text={draft.text} reveal={reveal} plan={draft.tasks ?? []} change={tasks => setDraft({...draft,tasks})}
+        {view==='reports'||view==='skills'||view==='links'?<fieldset disabled={busy}><Suspense fallback={<small role="status">Carregando…</small>}>
+          <Studio key={draft.conversation?.id??'draft'} scope={scope} id={draft.conversation?.id} current={{title:draft.title,text:draft.text,updated:draft.conversation?.updated}} view={view}
+            others={active.filter(s=>s.id!==draft.conversation?.id).map(s=>({...s,text:separatePlan(s.text).text}))}
+            visit={id=>{const item=active.find(s=>s.id===id);if(item)libraryOpen(item)}} reveal={reveal} navigate={setView}/>
+        </Suspense></fieldset>:view !== 'text' && <fieldset disabled={busy}><Suspense fallback={<p role="status">Carregando…</p>}><Insights scope={scope} key={view==='study'?view+restoreVersion:view} view={view} title={draft.title} text={draft.text} reveal={reveal} plan={draft.tasks ?? []} change={tasks => setDraft({...draft,tasks})}
           download={text => exportText({title: draft.title + ' - ' + selectedTool?.label, text})}/></Suspense></fieldset>}
         {!onLocalCopy && view === 'text' && <div className="editor-tools text-actions">
           <span>{draft.text.trim() ? draft.text.trim().split(/\s+/).length : 0} palavras</span>

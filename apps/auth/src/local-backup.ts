@@ -3,7 +3,7 @@ import { validDate } from './plan.ts'
 
 type Marks=Record<string,{star:boolean;tags:string[]}>
 type Deck=Record<string,{step:number;due:number}>
-type Backup={organizer:OrganizerData|null;marks:Marks;decks:Record<string,Deck>}
+type Backup={shelf?:Record<string,string>;links?:{a:string;b:string;reason:string}[];filters?:{name:string;query:string}[];organizer:OrganizerData|null;marks:Marks;decks:Record<string,Deck>}
 type Store=Pick<Storage,'getItem'|'setItem'|'removeItem'|'key'|'length'>
 const prefix=(uid:string)=>'recall:user:'+uid+':'
 function keys(store:Store) {
@@ -30,7 +30,7 @@ function validOrganizer(data:OrganizerData) {
   return Array.isArray(meetings) && meetings.every(m=>validId(m?.id) && typeof m.title==='string' && m.title.trim() && m.title.length<=120 &&
     typeof m.date==='string' && m.date && validDate(m.date) && typeof m.time==='string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(m.time) &&
     Number.isInteger(m.minutes) && m.minutes>0 && Number(m.time.slice(0,2))*60+Number(m.time.slice(3))+m.minutes<=1440) &&
-    Array.isArray(folders) && folders.every(f=>validId(f?.id) && typeof f.title==='string' && f.title.trim() && f.title.length<=48) &&
+    Array.isArray(folders) && folders.every(f=>validId(f?.id) && (!f.parent||validId(f.parent)) && typeof f.title==='string' && f.title.trim() && f.title.length<=48) &&
     object(assignments) && Object.entries(assignments).every(([key,id])=>validId(key) && (id==='' || validId(id))) &&
     Array.isArray(active) && active.every(validActive) &&
     Array.isArray(sessions) && sessions.every(s=>typeof s?.date==='string' && s.date && validDate(s.date) && validMinutes(s.minutes)) &&
@@ -47,13 +47,18 @@ export function validateDevice(input:unknown):Backup {
         p.step>=1 && p.step<=5 && Number.isSafeInteger(p.due) && p.due>0 && p.due<=Date.now()+32*86400000))) {
     throw new Error('Dados locais inválidos. Confira o arquivo de backup.')
   }
+  if ((b.shelf!==undefined&&(!object(b.shelf)||!Object.entries(b.shelf).every(([k,v])=>validId(k)&&['active','archive','trash'].includes(v))))||
+    (b.links!==undefined&&(!Array.isArray(b.links)||!b.links.every(l=>validId(l?.a)&&validId(l?.b)&&l.a!==l.b&&typeof l.reason==='string'&&l.reason.length<=110)))||
+    (b.filters!==undefined&&(!Array.isArray(b.filters)||!b.filters.every(f=>typeof f?.name==='string'&&f.name.length<=36&&typeof f.query==='string'&&f.query.length<=240)))){
+    throw Error('Biblioteca inválida no backup.')
+  }
   return b
 }
 export function exportDevice(uid:string,store:Store=localStorage):Backup {
   const start=prefix(uid)
   const read=(key:string)=>JSON.parse(store.getItem(start+key)??'null')
   const decks=Object.fromEntries(keys(store).filter(k=>k.startsWith(start+'deck:')).map(k=>k.slice(start.length)).map(k=>[k,read(k)]))
-  const b=validateDevice({organizer:read('organizer-v1'),marks:read('marks')??{},decks})
+  const b=validateDevice({organizer:read('organizer-v1'),marks:read('marks')??{},decks,...Object.fromEntries(['shelf','links','filters'].flatMap(k=>read(k)?[[k,read(k)]]:[]))})
   const clock=b.organizer?.clock
   if (clock?.end) {
     clock.remaining=Math.max(1,Math.min(clock.minutes*60,Math.ceil((clock.end-Date.now())/1000)))
@@ -94,6 +99,9 @@ export function restoreDevice(uid:string,raw:unknown,store:Store=localStorage) {
       clock:a?.clock??{minutes:b.clock.minutes,remaining:b.clock.remaining||b.clock.minutes*60,end:0}
     })
   }
+  if(backup.shelf)save('shelf',{...backup.shelf,...local.shelf})
+  if(backup.links)save('links',[...new Map([...backup.links,...(local.links??[])].map(l=>[[l.a,l.b].sort().join('/'),l])).values()])
+  if(backup.filters)save('filters',[...new Map([...backup.filters,...(local.filters??[])].map(f=>[f.query,f])).values()])
   save('marks',{...backup.marks,...local.marks})
   for (const [key,deck] of Object.entries(backup.decks)) save(key,{...deck,...local.decks[key]})
   const previous=new Map<string,string|null>()

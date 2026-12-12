@@ -93,6 +93,7 @@ export function Organizer<V>({panel,setPanel,scope,items,marks,open,save,editing
     if (lastSaved.current===data) return
     try {
       storage(scope).setItem(storedKey,JSON.stringify(data))
+      window.dispatchEvent(new Event('recall-organized'))
       lastSaved.current=data
       setFailure(false)
     } catch { setFailure(true) }

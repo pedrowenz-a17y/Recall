@@ -69,3 +69,13 @@ test('valida chaves, datas e tarefas antes de importar e desfaz gravações se f
   assert.throws(()=>restoreDevice('a',archive,store),/espaço/)
   assert.equal(store.length,0)
 })
+
+test('conexões, filtros e lixeira são restaurados uma vez e isolados por conta',()=>{
+  const store=memory()
+  const updated={...archive,shelf:{c1:'trash'},links:[{a:'c1',b:'c2',reason:'Pauta'}],filters:[{name:'Ensaio',query:'áudio'}]}
+  restoreDevice('a',updated,store)
+  restoreDevice('a',updated,store)
+  assert.deepEqual(exportDevice('a',store),updated)
+  assert.equal(exportDevice('b',store).links,undefined)
+  assert.throws(()=>validateDevice({...archive,links:[{a:'../',b:'b',reason:'Inválido'}]}))
+})

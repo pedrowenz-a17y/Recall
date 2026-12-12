@@ -14,6 +14,7 @@ type SignalProps = {
 // towards it. During capture, the live meter controls the width of the strip.
 export function Signal({ level, paused = false, dial = false, entry = false, preview = false }: SignalProps) {
   const p = useSignalMotion()
+  paused=paused||p.mode==='off'||p.mode==='reduce'
   const palette = p.palette
   const style = level !== undefined ? 'ribbon' : entry ? p.entry : p.home
   const speed = p.speed === 'soft' ? .35 : p.speed === 'normal' ? 1 : 1.6
@@ -116,7 +117,7 @@ export function Signal({ level, paused = false, dial = false, entry = false, pre
         const u = x * 2 - 1
         const pull = influence * Math.exp(-80 * (x - mouseX) ** 2)
         const envelope = Math.sin(x * Math.PI) ** 0.7 * (dial ? Math.min(1, Math.abs(u) * 3.7) : 1)
-        const intensity = live ? 0.12 + amplitude * 1.2 : 0.82 + 0.15 * Math.sin(phase - u * 6)
+        const intensity = live ? amplitude * 1.2 : 0.82 + 0.15 * Math.sin(phase - u * 6)
         const bend = Math.sin(u * 6.4 + phase) * 0.44 + Math.sin(u * 12.8 - phase) * 0.19
         const twist = 6.6 * u + 0.8 * Math.sin(phase * 0.7 + u * 4) + pull * 0.8
         points.push({
@@ -155,7 +156,7 @@ export function Signal({ level, paused = false, dial = false, entry = false, pre
     let until = 0
     function animate(now: number) {
       if (input.current === undefined && now >= until) { frame = 0; return }
-      if (now - last >= 32) {
+      if (now - last >= (p.mode==='full'?16:32)) {
         time += speed * Math.min(60, now - last) / 1000
         last = now
         draw(context!)
@@ -214,8 +215,8 @@ export function Signal({ level, paused = false, dial = false, entry = false, pre
       region.removeEventListener('pointerleave', leave)
       region.removeEventListener('pointerup', leave)
     }
-  }, [paused, dial, style, speed, palette])
-  return <canvas className="signal" data-pattern={style} data-preview={preview} ref={canvas} aria-hidden="true"/>
+  }, [paused, dial, style, speed, palette,p.mode])
+  return <canvas hidden={!p.background && level===undefined && !preview} className="signal" data-pattern={style} data-preview={preview} ref={canvas} aria-hidden="true"/>
 }
 
 type Pattern = 'orbit' | 'ribbon' | 'spectrum'
@@ -228,8 +229,8 @@ const palettes = {
   pink: {label:'Rosa', bright:'#ff91bd', dark:'#a8185b'},
 } as const
 type Palette = keyof typeof palettes
-type Motion = { palette: Palette; home: Pattern; entry: Pattern; speed: 'soft' | 'normal' | 'fast'; intro: boolean; panels: boolean; sound: boolean }
-const defaults: Motion = { palette:'orange', entry:'orbit', home:'ribbon', speed:'normal', intro:true, panels:true, sound:true }
+type Motion = { mode:string; background:boolean; depth:boolean; palette: Palette; home: Pattern; entry: Pattern; speed: 'soft' | 'normal' | 'fast'; intro: boolean; panels: boolean; sound: boolean }
+const defaults: Motion = { palette:'mono', mode:'balanced', background:true,depth:true, entry:'orbit', home:'ribbon', speed:'normal', intro:true, panels:true, sound:true }
 const patterns = { orbit:'Órbita', ribbon:'Ondas', spectrum:'Espectro' }
 const key = 'recall-visual-v2'
 function loadMotion(): Motion {
@@ -239,13 +240,15 @@ function loadMotion(): Motion {
     if (typeof stored.palette === 'string' && Object.hasOwn(palettes,stored.palette)) p.palette = stored.palette
     for (const field of ['entry','home'] as const) if (Object.hasOwn(patterns,stored[field])) p[field] = stored[field]
     if (['soft','normal','fast'].includes(stored.speed)) p.speed = stored.speed
-    for (const field of ['intro','panels','sound'] as const) if (typeof stored[field] === 'boolean') p[field] = stored[field]
+    if(['full','balanced','reduce','off'].includes(stored.mode))p.mode=stored.mode
+    for (const field of ['intro','panels','sound','background','depth'] as const) if (typeof stored[field] === 'boolean') p[field] = stored[field]
   } catch { /* Browser storage is optional. */ }
   return p
 }
 let motion = loadMotion()
 function paint() {
   const root = document.documentElement
+  root.dataset.motionMode=motion.mode
   root.dataset.palette = motion.palette
   root.style.setProperty('--bright',palettes[motion.palette].bright)
   root.style.setProperty('--deep',palettes[motion.palette].dark)
@@ -276,7 +279,7 @@ export function MotionSettings({initial,close}:{initial:'home'|'entry';close:()=
         <button className="secondary" aria-pressed={target === 'entry'} onClick={() => setTarget('entry')}>Entrada</button>
         <button className="secondary" aria-pressed={target === 'home'} onClick={() => setTarget('home')}>Início</button>
       </div>
-      <div className="visual-sample"><Signal dial={target === 'home'} entry={target === 'entry'} preview/>
+      <div className="visual-sample"><Signal entry={target === 'entry'} preview/>
         {target === 'home' && <AudioLines size={22}/>}
       </div>
       <div className="switcher" role="group" aria-label="Estilo">
@@ -293,11 +296,13 @@ export function MotionSettings({initial,close}:{initial:'home'|'entry';close:()=
           </button>
         })}
       </div>
+      <label className="visual-speed">Movimento<select value={p.mode} onChange={e=>update({mode:e.target.value})}>
+      <option value="full">Completo</option><option value="balanced">Equilibrado</option><option value="reduce">Reduzido</option><option value="off">Desativado</option></select></label>
       <label className="visual-speed">Velocidade<select value={p.speed} onChange={e => update({speed:e.target.value as Motion['speed']})}>
         <option value="soft">Suave</option><option value="normal">Normal</option><option value="fast">Rápida</option>
       </select></label>
       <p className="reduce-note">Seu dispositivo está com movimento reduzido.</p>
-      {([['intro','Animação de abertura'],['panels','Transições da interface'],['sound','Som da abertura']] as const).map(([field,label]) =>
+      {([['intro','Animação de abertura'],['background','Efeitos de fundo'],['depth','Profundidade da gravação'],['panels','Transições da interface'],['sound','Som da abertura']] as const).map(([field,label]) =>
         <label className="check" key={field}><input type="checkbox" checked={p[field]} onChange={() => {
           update({[field]:!p[field]})
           if (field === 'sound') chime()

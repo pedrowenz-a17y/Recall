@@ -1,10 +1,16 @@
 # Privacidade
 
+## Cópias locais na nova versão web
+
+O processamento de fala ocorre no aparelho. O modelo automático pode exigir download. Na revisão normal, o áudio de captura fica temporariamente em memória por até 30 minutos de gravação. Se a pessoa optar por guardar a mídia ao salvar na conta, o IndexedDB guarda uma cópia neste perfil de navegador. Em importações de vídeo essa cópia inclui a imagem original. A cópia não integra o backup JSON nem é cifrada pelo Recall. Use **Remover áudio deste navegador** antes de sair de um dispositivo compartilhado. Limpar dados do site também elimina preferências e cópias locais.
+
+A lixeira e o arquivo são locais. A exclusão definitiva do texto é uma operação separada. O backup inclui conversas arquivadas e na lixeira, motivos de conexão e filtros personalizados. Proteja cópias, exportações e área de transferência. O modo **Só revisar e copiar** não cria cópia persistente de áudio, rascunho nem histórico no Recall. A verificação regulatória e clínica continua pendente.
+
 Ao usar o cofre do aplicativo instalado, conversas, legendas, autorização operacional, perguntas, respostas, anotações, índices e grafos ficam no cofre local. O produto não inclui integração de analytics. A IA envia os trechos recuperados ao serviço Ollama em loopback. Instalar ou atualizar modelos pode exigir Internet por meio do instalador ou do próprio Ollama.
 
 No espaço de conversas online, no site ou no aplicativo instalado, o Firebase Authentication processa o login. O Cloud Firestore recebe os títulos e o texto das conversas que o usuário autenticado salva. As regras de acesso limitam cada conversa ao ID da conta verificada. Os textos no Firestore não têm criptografia de ponta a ponta pelo Recall. No modo visitante, os dados ficam na memória da sessão. O cofre do desktop não é enviado automaticamente.
 
-Ao gerar um resumo ou fazer uma pergunta na versão web, o Recall envia ao Gemini o texto que está aberto e a pergunta digitada. A transcrição por áudio no instalador usa o Whisper no próprio dispositivo. Em usos profissionais, o responsável pelo tratamento deve verificar se o envio à nuvem é permitido para aquele conteúdo.
+O resumo por seleção de frases, as buscas e os relatórios são locais. Apenas no assistente em nuvem configurado, após autorização e pedido explícito, o Recall envia o texto aberto e a pergunta ao Gemini. Interromper a resposta pode não cancelar o processamento ou o custo no servidor. A transcrição por áudio no instalador usa o Whisper no próprio dispositivo. Em usos profissionais, o responsável pelo tratamento deve verificar se o envio à nuvem é permitido para aquele conteúdo.
 
 Informe os participantes e obtenha a autorização aplicável antes de captar. O registro do aplicativo guarda a data da confirmação, o tipo de captura e a versão do texto aceito pelo operador. Dados fictícios podem ser descartados encerrando a demonstração.
 

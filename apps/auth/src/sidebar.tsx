@@ -1,4 +1,4 @@
-import { PanelsTopLeft, AudioLines, House, Menu, MessagesSquare, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
+import { Plus,Search,PanelsTopLeft, AudioLines, House, Menu, MessagesSquare, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { AccountMenu } from './account-menu'
 import { tools, type View } from './views'
@@ -10,7 +10,9 @@ export type Navigation = {
   leave: () => void
 }
 
-export function Sidebar({ navigation, view, select, organize }: {
+export function Sidebar({ navigation, view, select, organize,children,search }: {
+  children:React.ReactNode
+  search:()=>void
   navigation: Navigation
   organize: () => void
   view: View
@@ -56,27 +58,37 @@ export function Sidebar({ navigation, view, select, organize }: {
   return <>
     <header className="mobile-bar">
       <button className="secondary menu-toggle" aria-label="Abrir menu" aria-expanded={menu} ref={toggle} onClick={() => setMenu(true)}><Menu size={20}/></button>
-      <span className="brand"><AudioLines size={19}/>Recall</span>
+      <span className="brand"><AudioLines size={19}/>Recall AI</span>
     </header>
     {menu && <div className="rail-shade" aria-hidden="true"/>}
     <nav ref={rail} aria-label="Menu da conta" className={'account-nav' + (compact ? ' compact' : '') + (menu ? ' expanded' : '')}>
       <div className="rail-head">
         <a className="brand" href="/" onClick={event => {
           if (!event.ctrlKey && !event.metaKey && !event.shiftKey) { event.preventDefault(); go('/') }
-        }}><AudioLines size={22}/><span>Recall</span></a>
+        }}><AudioLines size={22}/><span>Recall AI</span></a>
         <button className="rail-toggle" title={label} aria-label={label} onClick={() => setCompact(!compact)}>
           {compact ? <PanelLeftOpen size={18}/> : <PanelLeftClose size={18}/>}
         </button>
         <button className="mobile-close" aria-label="Fechar menu" onClick={() => {setMenu(false); toggle.current?.focus()}}><X size={19}/></button>
       </div>
+      <button className="rail-new" title="Nova transcrição" onClick={()=>go('/')}><Plus size={18}/><span>Nova transcrição</span></button>
+      <button title="Buscar" onClick={()=>{setMenu(false);search()}}><Search size={18}/><span>Buscar…</span></button>
       <button aria-current={current('/')} title="Início" onClick={() => go('/')}><House size={18}/><span>Início</span></button>
       <button aria-current={current('/conversas')} title="Conversas" onClick={() => go('/conversas')}><MessagesSquare size={18}/><span>Conversas</span></button>
       <button title="Organizar" onClick={()=>{setMenu(false);organize()}}><PanelsTopLeft size={18}/><span>Organizar</span></button>
+      <div onClick={e=>{if((e.target as Element).closest('.lib-entry > button:first-child'))setMenu(false)}}>{children}</div>
       <hr/>
       {tools.map(({key, label, Icon}) => <button key={key} title={label} aria-current={view === key && route !== '/perfil' ? 'page' : undefined}
         onClick={() => go('/conversas',key)}><Icon size={18}/><span>{label}</span></button>)}
       <div className="rail-space"/>
       <AccountMenu user={user} navigation={navigation} leave={leave} onNavigate={()=>setMenu(false)}/>
     </nav>
+    {!compact && <input className="rail-size" aria-label="Largura da barra" type="range" min="220" max="360" defaultValue="260"
+      onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId)}}
+      onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId)){
+        e.currentTarget.value=String(e.clientX)
+        document.documentElement.style.setProperty('--library-width',e.currentTarget.value+'px')
+      }}}
+      onChange={e=>document.documentElement.style.setProperty('--library-width',e.target.value+'px')}/>}
   </>
 }

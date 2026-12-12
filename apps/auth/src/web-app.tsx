@@ -37,7 +37,7 @@ type View = keyof typeof titles
 export function WebApp({ app }: { app: FirebaseApp }) {
   const online = useOnline()
   const motion = useSignalMotion()
-  const [opening,setOpening] = useState(() => motion.intro && location.pathname === '/' &&
+  const [opening,setOpening] = useState(() => motion.intro && !['off','reduce'].includes(motion.mode) && location.pathname === '/' &&
     !new URLSearchParams(location.search).has('signin') && !matchMedia('(prefers-reduced-motion: reduce)').matches)
   const finish = useCallback(() => setOpening(false), [])
 

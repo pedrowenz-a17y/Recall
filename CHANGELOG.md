@@ -1,5 +1,13 @@
 # Changelog
 
+## 12/12/2026 · Candidata da web e PWA
+
+- Início com onda e botão de gravação separados, acesso direto a arquivos e reuniões, paleta monocromática padrão e controles de movimento.
+- Biblioteca lateral com pastas, subpastas, arquivo e lixeira locais. Backup v2 ampliado.
+- Entrada de mídia por blocos, revisão por trecho, reprodutor e armazenamento opcional no navegador.
+- Conexões manuais, mapa interativo, catálogo de análises locais e dez modelos de relatório em quatro formatos.
+- Abertura mais curta no site e no frontend desktop. [Relatório de validação e pendências](entrega/README.md).
+
 ## 0.5.6
 
 - Entrada Firebase com chave do cofre protegida pelo Windows, área de login redesenhada, recuperação de senha e acesso temporário como visitante.

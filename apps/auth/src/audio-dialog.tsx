@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { AudioLines, CircleStop, FileAudio, HardDrive, Mic, MonitorSpeaker, Play, X } from 'lucide-react'
 import { Signal } from './signal'
-import { clock, LiveAudio, readAudio, type InputMode, type Meter, type Segment } from './live-audio'
+import { clock, LiveAudio, type InputMode, type Meter, type Segment } from './live-audio'
 
+import {PlaybackCopy,frames,peaksOf,type Media} from './media'
 const sources = [
   { key: 'system', label: 'Som do PC', Icon: MonitorSpeaker },
   { key: 'mic', label: 'Microfone', Icon: Mic },
@@ -12,20 +13,28 @@ const sources = [
 type Phase = 'setup' | 'loading' | 'ready' | 'requesting' | 'listening' | 'paused' | 'failed'
 type Job = { samples: Float32Array; source: string; start: number }
 
-export function AudioDialog({ onClose, onTranscript, quick=false }: {
+export function AudioDialog({ onClose, onTranscript, quick=false,startFile=false,startMic=false }: {
+  startFile?:boolean
+  startMic?:boolean
   quick?: boolean
   onClose: () => void
-  onTranscript: (title: string, text: string, privateReview:boolean) => void
+  onTranscript: (title: string, text: string, privateReview:boolean,media?:Media) => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const worker = useRef<Worker | null>(null)
   const capture = useRef<LiveAudio | null>(null)
+  const [language,setLanguage]=useState('pt')
+  const [devices,setDevices]=useState<MediaDeviceInfo[]>([])
+  const [device,setDevice]=useState('')
+  const copy=useRef(new PlaybackCopy())
+  const iterator=useRef<ReturnType<typeof frames>|null>(null)
+  useEffect(()=>{navigator.mediaDevices?.enumerateDevices?.().then(d=>setDevices(d.filter(m=>m.kind==='audioinput'&&m.deviceId))).catch(()=>{})},[])
   const jobs = useRef<Job[]>([])
   const [pending, setPending] = useState(0)
   const [phase, setPhase] = useState<Phase>('setup')
   const canShare = !!navigator.mediaDevices?.getDisplayMedia
   const canRecord = !!navigator.mediaDevices?.getUserMedia && 'AudioWorkletNode' in window
-  const [mode, setMode] = useState<InputMode>(canShare && canRecord ? 'system' : canRecord ? 'mic' : 'file')
+  const [mode, setMode] = useState<InputMode>(startFile?'file':startMic&&canRecord?'mic':canShare && canRecord ? 'system' : canRecord ? 'mic' : 'file')
   const [microphone, setMicrophone] = useState(false)
   const [privateReview,setPrivateReview]=useState(quick)
   const [consent, setConsent] = useState(false)
@@ -46,6 +55,8 @@ export function AudioDialog({ onClose, onTranscript, quick=false }: {
     capture.current = null
     worker.current?.terminate()
     worker.current = null
+    void iterator.current?.return(undefined).catch(()=>{})
+    iterator.current=null
     jobs.current = []
   }
   useEffect(() => {
@@ -100,30 +111,43 @@ export function AudioDialog({ onClose, onTranscript, quick=false }: {
     engine.onerror = () => {
       if (worker.current === engine) fail('O navegador não conseguiu iniciar o Whisper.')
     }
+    const lines:string[]=[], peaks:number[]=[]
+    async function advance(){
+      if(!audio||!iterator.current)return
+      try{
+        const chunk=await iterator.current.next()
+        if(worker.current!==engine)return
+        if(chunk.done){
+          const text=lines.join('\n\n')
+          if(!text||text.length>100000){fail('Sem fala reconhecida ou texto muito longo. Tente um trecho menor.');return}
+          release()
+          onTranscript(audio.name.replace(/\.[^.]+$/, '').slice(0,140)||'Transcrição',text,privateReview,privateReview?undefined:{blob:audio,peaks})
+          return
+        }
+        const {start,samples}=chunk.value
+        if(!privateReview)peaks.push(...peaksOf(samples))
+        setStatus('Transcrevendo no dispositivo · '+clock(start))
+        jobs.current.push({samples,start,source:'Arquivo'})
+        sendNext()
+      }catch{
+        if(worker.current===engine)fail('Não foi possível ler a faixa de áudio. Tente WAV ou MP3 de até 64 MB.')
+      }
+    }
     engine.onmessage = async ({ data }) => {
       if (worker.current !== engine) return
       if (data.error) { fail(data.error); return }
       if (data.status) { setStatus(data.status); return }
       if (data.ready) {
         if (!audio || !isFile) { setPhase('ready'); setStatus(''); return }
-        try {
-          setStatus('Lendo arquivo…')
-          const samples = await readAudio(audio)
-          if (worker.current !== engine) return
-          setStatus('Transcrevendo no dispositivo…')
-          jobs.current.push({ samples, start: 0, source: 'Arquivo' })
-          sendNext()
-        } catch (reason) {
-          if (worker.current === engine) fail(reason instanceof DOMException ? 'Formato inválido. Tente WAV ou MP3.' : String(reason))
-        }
+        iterator.current=frames(audio)
+        await advance()
         return
       }
       const finished = jobs.current.shift()
       if (!finished) return
       if (isFile && audio) {
-        if (!data.text || data.text.length > 100000) { fail('Sem fala reconhecida ou texto muito longo. Tente um trecho menor.'); return }
-        release()
-        onTranscript(audio.name.replace(/\.[^.]+$/, '').slice(0,140) || 'Transcrição de áudio', data.text, privateReview)
+        if(data.text)lines.push('['+clock(finished.start)+'] '+data.text)
+        await advance()
         return
       }
       if (data.text) {
@@ -133,7 +157,7 @@ export function AudioDialog({ onClose, onTranscript, quick=false }: {
       setStatus('')
       sendNext()
     }
-    engine.postMessage({ type: 'load', file: model })
+    engine.postMessage({ type: 'load', file: model,language })
   }
 
   async function start() {
@@ -141,6 +165,7 @@ export function AudioDialog({ onClose, onTranscript, quick=false }: {
     setError('')
     const session = new LiveAudio(meter.elapsed, {
       meter: setMeter,
+      pcm:privateReview?undefined:channels=>copy.current.append(channels),
       speech(block, source) {
         const samples = Float32Array.from(block.pcm, value => value / 32768)
         jobs.current.push({ samples, start: block.start_ms, source })
@@ -156,7 +181,7 @@ export function AudioDialog({ onClose, onTranscript, quick=false }: {
     })
     capture.current = session
     try {
-      await session.start(mode === 'system', mode === 'mic' || microphone)
+      await session.start(mode === 'system', mode === 'mic' || microphone,device)
       if (capture.current === session) setPhase('listening')
     } catch (reason) {
       session.close()
@@ -175,6 +200,7 @@ export function AudioDialog({ onClose, onTranscript, quick=false }: {
     setError('')
     setPending(0)
     setStatus('')
+    copy.current=new PlaybackCopy()
     setMeter({ elapsed: 0, levels: [] })
     setPhase('setup')
   }
@@ -195,13 +221,19 @@ export function AudioDialog({ onClose, onTranscript, quick=false }: {
         <label className="check"><input type="checkbox" checked={microphone} onChange={e => setMicrophone(e.target.checked)}/> Incluir meu microfone</label>
       </>}
       {isFile && <label className="audio-picker"><FileAudio size={22}/>{audio?.name || 'Escolher áudio'}
-        <small>Até 30 minutos e 64 MB</small>
-        <input type="file" accept="audio/*,.m4a,.wav,.mp3,.webm" onChange={event => {
+        <small>Até 512 MB com WebCodecs · outros formatos até 64 MB</small>
+        <input type="file" accept="audio/*,video/*,.m4a,.wav,.mp3,.webm" onChange={event => {
           const selected = event.target.files?.[0]
           setAudio(selected)
-          setError(selected && selected.size > 64*1024*1024 ? 'Escolha um arquivo de até 64 MB.' : '')
+          setError(selected && selected.size > 512*1024*1024 ? 'Escolha um arquivo de até 512 MB.' : '')
         }}/>
       </label>}
+      <div className="audio-options"><label>Idioma<select value={language} onChange={e=>setLanguage(e.target.value)}>
+        <option value="pt">Português</option><option value="auto">Detectar</option><option value="en">Inglês</option><option value="es">Espanhol</option>
+      </select></label>
+      {!isFile&&(mode==='mic'||microphone)&&devices.length>0&&<label>Entrada<select value={device} onChange={e=>setDevice(e.target.value)}>
+        <option value="">Padrão</option>{devices.map((d,i)=><option key={d.deviceId} value={d.deviceId}>{d.label||'Microfone '+(i+1)}</option>)}
+      </select></label>}</div>
       <label className="review-option">
         <input type="checkbox" checked={privateReview} onChange={event=>setPrivateReview(event.target.checked)}/>
         <span>Só revisar e copiar<small>Sem histórico, rascunhos ou IA na nuvem.</small></span>
@@ -240,9 +272,10 @@ export function AudioDialog({ onClose, onTranscript, quick=false }: {
           <Play size={16}/>{phase === 'ready' ? 'Iniciar captura' : 'Retomar captura'}
         </button>}
         {!busy && !segments.length && <button className="secondary" onClick={reset}>Alterar fonte ou modelo</button>}
-        {!busy && segments.length > 0 && <button disabled={result.length > 100000} onClick={() => onTranscript('Conversa de ' + new Date().toLocaleDateString('pt-BR'), result, privateReview)}>Revisar transcrição</button>}
+        {!busy && segments.length > 0 && <button disabled={result.length > 100000} onClick={() => onTranscript('Conversa de ' + new Date().toLocaleDateString('pt-BR'), result, privateReview,privateReview?undefined:copy.current.finish())}>Revisar transcrição</button>}
       </div>
     </>}
+    {!privateReview&&meter.elapsed>1800000&&<p role="status">Acima de 30 min, só o texto fica disponível na revisão.</p>}
     {result.length > 100000 && <p role="alert">A transcrição excede o limite do editor. Copie o texto em partes.</p>}
     {error && <p role="alert">{error}</p>}
     <p className="privacy">Whisper neste dispositivo · O áudio fica aqui.{!privateReview && ' Salvar na conta envia o texto à nuvem.'}</p>

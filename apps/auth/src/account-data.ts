@@ -76,7 +76,7 @@ export async function eraseAccount(db: Firestore, user: User, password: string) 
   }
   await deleteDoc(preferenceRef(db, user.uid))
   await deleteUser(user)
-  try { eraseDevice(user.uid) }
+  try { eraseDevice(user.uid); await (await import('./media')).deviceMedia('user:'+user.uid,'',null) }
   catch { window.alert('Conta excluída. Limpe os dados do site neste navegador para remover as cópias locais restantes.') }
 }
 

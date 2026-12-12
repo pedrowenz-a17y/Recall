@@ -26,6 +26,7 @@ export async function readAudio(file: File) {
 }
 
 type Events = {
+  pcm?:(channels:Float32Array[])=>void
   meter: (value: Meter) => void
   speech: (block: SpeechBlock, source: string) => void
   paused: (elapsed: number, reason: string) => void
@@ -54,7 +55,7 @@ export class LiveAudio {
     this.streams.push(stream)
   }
 
-  async start(system: boolean, microphone: boolean) {
+  async start(system: boolean, microphone: boolean,device='') {
     const names = []
     const context = new AudioContext({ sampleRate: 16000 })
     this.context = context
@@ -71,7 +72,7 @@ export class LiveAudio {
     }
     if (microphone) {
       this.attach(await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, channelCount: { ideal: 1 } },
+        audio: { deviceId:device?{exact:device}:undefined,echoCancellation: true, noiseSuppression: true, channelCount: { ideal: 1 } },
       }))
       names.push('Microfone')
     }
@@ -93,6 +94,7 @@ export class LiveAudio {
     node.port.onmessage = ({ data }: MessageEvent<Float32Array[] | 'stopped'>) => {
       if (this.closed) return
       if (data === 'stopped') { this.finish(this.reason); return }
+      this.events.pcm?.(data)
       this.frames += data[0].length
       const levels = this.buffers.map((buffer, index) => {
         buffer.push(data[index])

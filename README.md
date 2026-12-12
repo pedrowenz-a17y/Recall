@@ -6,9 +6,11 @@ Veja o [estado da implementação](IMPLEMENTATION_STATUS.md), a [arquitetura](do
 
 ## Recall no navegador
 
-Na entrada, **Explorar demonstração** abre exemplos de reunião, aula e entrevista sem cadastro. Para personalizar a abertura e a tela inicial, use **Animações**. As preferências ficam neste navegador.
+**Candidata em avaliação, 12/12/2026** · [Vídeo](entrega/Recall.mp4) · [Telas, builds e testes](entrega/README.md)
 
-No navegador, use **Transcrever áudio** para abrir o Whisper local ou **Importar** para carregar uma transcrição. Uma conta Firebase com e-mail verificado dá acesso às mesmas conversas em outros dispositivos. O modo visitante mantém as conversas apenas durante a sessão.
+Use **Continuar como visitante** para experimentar com exemplos. Abra **Configurações** para escolher o movimento, a paleta e o som. No início, **Iniciar gravação** seleciona o microfone. **Capturar reunião** seleciona o áudio compartilhado onde houver suporte. **Importar áudio ou vídeo** usa o Whisper no aparelho. **Importar** recebe transcrições prontas.
+
+Em uma conversa, abra **Revisar trechos** para corrigir o texto ou **Relatórios** para escolher fontes, editar e exportar. A conta verificada sincroniza o texto salvo. As cópias de áudio são opcionais e locais. Para usar outro sistema sem criar histórico, escolha **Revisar e copiar**.
 
 Abra uma conversa ou escolha uma ferramenta na barra lateral. **Resumo** seleciona frases e filtra decisões e tarefas por palavras-chave. **Mapa mental** liga até seis trechos ao título e permite baixar uma imagem PNG. **Linha do tempo** mantém a ordem do texto e mostra os horários disponíveis. Selecione um trecho para localizá-lo na transcrição.
 

@@ -35,19 +35,26 @@ function modelFor(app: FirebaseApp) {
   return initializing
 }
 
-export async function generateFromTranscript(app: FirebaseApp, transcript: string, question?: string) {
+export async function generateFromTranscript(app: FirebaseApp, transcript: string, question?: string,signal?:AbortSignal,partial?:(value:string)=>void) {
   const text = transcript.trim()
   if (text.length === 0 || text.length > 100_000) throw new Error('A transcrição precisa ter até 100 mil caracteres.')
   const query = question?.trim()
   if (question !== undefined && (!query || query.length > questionLimit)) throw new Error('Informe uma pergunta de até 1.200 caracteres.')
 
   const model = await modelFor(app)
-  const result = await model.generateContent(JSON.stringify({
+  const result = await model.generateContentStream(JSON.stringify({
     tarefa: query ? 'responder_pergunta' : 'resumir',
     pergunta: query,
     transcricao: text,
-  }))
-  const response = result.response.text().trim()
+  }),{signal})
+  let combined=''
+  const final=result.response.catch(()=>undefined)
+  for await(const chunk of result.stream){
+    if(signal?.aborted)throw new DOMException('Interrompido','AbortError')
+    combined+=chunk.text()
+    partial?.(combined)
+  }
+  const response = ((await final)?.text()||combined).trim()
   if (!response) throw new Error('A IA não devolveu um texto. Tente outra pergunta ou um trecho menor.')
   return response
 }

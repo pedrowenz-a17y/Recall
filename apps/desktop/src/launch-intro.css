@@ -1,7 +1,7 @@
 .launch-intro { display:none; }
 @media (prefers-reduced-motion:no-preference) {
   .launch-intro { display:grid; position:fixed; inset:0; z-index:10; place-items:center; pointer-events:none; user-select:none;
-    background:#0b0b0d; color:#fff; animation:recall-arrive 6.5s both; }
+    background:#0b0b0d; color:#fff; animation:recall-arrive 1.15s both; }
   .launch-signature { display:flex; align-items:center; gap:17px; }
   .launch-signature b { font-size:clamp(38px,6vw,64px); line-height:1; font-weight:640; letter-spacing:-.075em;
     animation:signature-in .58s cubic-bezier(.2,.7,.2,1) both; }
@@ -18,4 +18,4 @@
 @keyframes signature-in { from { opacity:0; transform:translateX(-8px); } to { opacity:1; transform:none; } }
 @keyframes wave-in { from { transform:scaleY(.18); } to { transform:scaleY(1); } }
 @keyframes wave-pulse { 0%,100% { transform:scaleY(1); } 50% { transform:scaleY(.68); } }
-[data-motion=medium] .launch-intro { animation-duration:3s; }
+[data-motion=medium] .launch-intro { animation-duration:.9s; }

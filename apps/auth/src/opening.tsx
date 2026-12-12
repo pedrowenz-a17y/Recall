@@ -13,7 +13,7 @@ export function Opening({ audible, finish }: { audible: boolean; finish: () => v
     const play = window.setTimeout(() => {
       if (audible && clip) void clip.play().catch(() => { if (live) setBlocked(true) })
     }, 160)
-    const end = window.setTimeout(finish, 2700)
+    const end = window.setTimeout(finish, 1150)
     function escape(event: KeyboardEvent) {
       if (event.key === 'Escape') finish()
     }

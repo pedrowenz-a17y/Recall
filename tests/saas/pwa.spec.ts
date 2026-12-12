@@ -44,8 +44,8 @@ test('atualização espera a pessoa concluir o formulário', async ({page, reque
   await page.getByRole('button',{name:'Atualizar agora'}).click()
   await expect(page.getByText('Nova versão disponível')).toHaveCount(0)
 })
-test('orienta instalação manual no iPhone e reconhece standalone', async ({ browser }) => {
-  const ctx = await browser.newContext({baseURL:'http://127.0.0.1:4178', userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile Safari/604.1'})
+test('orienta instalação manual no iPhone e reconhece standalone', async ({ browser, baseURL }) => {
+  const ctx = await browser.newContext({baseURL, userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile Safari/604.1'})
   try {
     const p = await ctx.newPage()
     await p.goto('/')

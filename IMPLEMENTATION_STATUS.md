@@ -1,5 +1,11 @@
 # Estado da implementação
 
+## 12/12/2026 · Branch recall-transcricao-inteligente
+
+Candidata para avaliação, derivada de 4ee5672. Os registros abaixo desta seção descrevem versões anteriores. A abertura web agora dura 1,15 segundo. A tela inicial apresenta a onda separada de Iniciar gravação, e a biblioteca preserva o acesso à revisão sem histórico. Novos testes cobrem mídia local, relatórios, conexões, restauração, player e navegação.
+
+Veja [evidências e limites](entrega/README.md), [arquitetura](docs/architecture/ARCHITECTURE.md) e [privacidade](PRIVACY.md). Sem publicação no Firebase, troca de regras, cobrança ou novo instalador. Faltam validação das regras oficiais, provedores reais, IA configurada e paridade com o desktop.
+
 ## Abertura do Recall no site e no PWA
 
 Na raiz do site, a abertura de 2,7 segundos antecede o login e usa a gravação original do Windows. A animação combina o símbolo de cinco barras com uma órbita em cobre. A opção de som vem ligada em novos perfis. O navegador pode exigir um toque em **Entrar com som**. As preferências existentes continuam válidas. Sessões autenticadas e aparelhos em modo de movimento reduzido pulam a abertura.

@@ -1,5 +1,5 @@
 // The model stays inside this dedicated worker until the recording is closed.
-let recognize
+let recognize, language='pt'
 
 async function localModel(file) {
   if (file.size !== 190085487) throw new Error('model')
@@ -14,7 +14,7 @@ async function localModel(file) {
     const model = await initWhisper({ filePath: url, worker: false, cacheModel: false, useGpu: false })
     return async samples => {
       const response = await model.transcribeData(samples, {
-        language: 'pt', audioCtx: 'auto', maxThreads: 1, temperatureInc: 0, bestOf: 1,
+        language, audioCtx: 'auto', maxThreads: 1, temperatureInc: 0, bestOf: 1,
         onProgress: percent => self.postMessage({ status: 'Transcrevendo · ' + percent + '%' }),
       }).promise
       return response.result
@@ -36,13 +36,14 @@ async function automaticModel() {
     },
   })
   return async samples => (await pipelineASR(samples, {
-    language: 'portuguese', task: 'transcribe', chunk_length_s: 30, stride_length_s: 5,
+    language: language==='auto'?undefined:language, task: 'transcribe', chunk_length_s: 30, stride_length_s: 5,
   })).text
 }
 
 self.onmessage = async ({ data }) => {
   try {
     if (data.type === 'load') {
+      language=data.language || "pt"
       recognize = await (data.file ? localModel(data.file) : automaticModel())
       self.postMessage({ ready: true })
     } else {

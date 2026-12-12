@@ -1,5 +1,14 @@
 # Guia do usuário
 
+## Site e aplicativo instalado pelo navegador
+
+1. Selecione **Iniciar gravação** para o microfone ou **Capturar reunião** para uma aba compatível. Confirme a autorização dos participantes. A captura começa depois de preparar o modelo e aceitar a permissão do navegador.
+2. Para um arquivo pronto, escolha **Importar áudio ou vídeo**. A opção **Só revisar e copiar** permite colar o texto em outro sistema sem salvar a conversa.
+3. Em **Revisar trechos**, busque uma palavra, confira o horário, ajuste o texto e salve. Com o áudio aberto, selecione um horário para escutar o trecho. No modo visitante, baixe o original antes de fechar.
+4. Em **Skills**, busque citações ou extraia termos, tarefas e perguntas. **Conexões** permite comparar uma conversa salva com outra selecionada e registrar o motivo da ligação.
+5. Em **Relatórios**, escolha modelo, fontes, seções e estilo. Clique em **Gerar prévia**. Edite as seções e baixe o arquivo antes de mudar de ferramenta. O editor do relatório não altera a transcrição.
+6. No menu de cada conversa da barra lateral, **Mover para lixeira** oculta a conversa neste navegador. Abra a lixeira para restaurar ou solicitar a exclusão definitiva.
+
 ## Conta local
 
 No Windows, o Recall oferece entrada com **Google**, **Apple** e **e-mail e senha**. Use **Criar conta** para cadastrar seu e-mail e **Esqueci a senha** para receber o link de recuperação pelo Firebase.

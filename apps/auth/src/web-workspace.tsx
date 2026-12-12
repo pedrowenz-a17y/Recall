@@ -50,7 +50,7 @@ export default function Workspace({ app, navigation, hidden }: { navigation: Nav
       async write(previous, value) {
         if (!navigator.onLine) throw new Error('Conecte-se à internet para salvar. Seu texto continua aberto nesta janela.')
         if (!previous) {
-          if (value) await addDoc(transcripts, { ...value, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
+          if (value) return (await addDoc(transcripts, { ...value, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })).id
           return
         }
         const reference = doc(transcripts, previous.id)
