@@ -1,6 +1,6 @@
 import { AudioLines, House, LogOut, Menu, MessagesSquare, PanelLeftClose, PanelLeftOpen, UserRound, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { MotionSettings } from './signal'
+import { SettingsMenu } from './settings'
 import { InstallApp } from './pwa'
 import { tools, type View } from './insights'
 
@@ -8,7 +8,6 @@ export type Navigation = {
   user: { isAnonymous: boolean; uid?:string }
   route: string
   navigate: (path: string) => void
-  demo?: boolean
   leave: () => void
 }
 
@@ -17,7 +16,7 @@ export function Sidebar({ navigation, view, select }: {
   view: View
   select: (view: View, path: string) => void
 }) {
-  const { user, route, navigate, leave } = navigation
+  const { user, route, leave } = navigation
   const [compact, setCompact] = useState(false)
   const [menu, setMenu] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
@@ -26,7 +25,7 @@ export function Sidebar({ navigation, view, select }: {
     if (!menu) return
     rail.current?.querySelector<HTMLButtonElement>('.mobile-close')?.focus()
     function dismiss(event: Event) {
-      if (event.target instanceof Element && !event.target.closest('.account-nav,.menu-toggle')) setMenu(false)
+      if (event.target instanceof Element && !event.target.closest('.account-nav,.menu-toggle,.preferences')) setMenu(false)
     }
     function escape(event: KeyboardEvent) {
       if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
@@ -52,7 +51,7 @@ export function Sidebar({ navigation, view, select }: {
     setMenu(false)
     select(next, path)
   }
-  const exit = navigation.demo ? 'Voltar ao login' : 'Sair da conta'
+  const exit = 'Sair da conta'
   const current = (path: string) => view === 'text' && route === path ? 'page' : undefined
   const label = compact ? 'Expandir barra' : 'Recolher barra'
   return <>
@@ -77,13 +76,10 @@ export function Sidebar({ navigation, view, select }: {
       {tools.map(({key, label, Icon}) => <button key={key} title={label} aria-current={view === key && route !== '/perfil' ? 'page' : undefined}
         onClick={() => go('/conversas',key)}><Icon size={18}/><span>{label}</span></button>)}
       <div className="rail-space"/>
-      <MotionSettings/>
+      <SettingsMenu navigation={navigation} onNavigate={()=>setMenu(false)}/>
       <InstallApp/>
       <hr/>
-      {user.isAnonymous ? <div className="guest-name" title="Sessão temporária"><UserRound size={18}/><span>{navigation.demo ? 'Demonstração' : 'Visitante'}</span></div> :
-        <button aria-current={route === '/perfil' ? 'page' : undefined} title="Meu perfil" onClick={() => { setMenu(false); navigate('/perfil') }}>
-          <UserRound size={18}/><span>Meu perfil</span>
-        </button>}
+      {user.isAnonymous && <div className="guest-name"><UserRound size={18}/><span>Visitante</span></div>}
       <button title={exit} onClick={leave}><LogOut size={18}/><span>{exit}</span></button>
     </nav>
   </>

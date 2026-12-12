@@ -1,3 +1,4 @@
+import { useReading } from './settings'
 import { Organize, useMarks, useRecovery } from './personal'
 import { ChevronRight, Download, FileText, FileUp, MessageSquare, Plus, Search, Save, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
@@ -61,7 +62,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
 
   const initial = draft?.conversation ?? draft?.example
   const edited = !!draft && (draft.title !== (initial?.title ?? '') || withPlan(draft.text,draft.tasks ?? []) !== (initial?.text ?? ''))
-  const scope = !navigation ? '' : navigation.demo ? 'demo' : (navigation.user.isAnonymous?'guest:':'user:')+navigation.user.uid
+  const scope = !navigation ? '' : navigation.user.isAnonymous ? 'guest' : 'user:'+navigation.user.uid
   const recovery = useRecovery(scope,edited && draft ? {title:draft.title,text:draft.text,tasks:draft.tasks??[]} : undefined)
   const marks = useMarks(scope)
   const searchField = useRef<HTMLInputElement>(null)
@@ -200,8 +201,11 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
     if (draft) void write(draft)
   }
 
+  const reading = useReading()
   const term = searchKey(search.trim())
   const visible = conversations.filter(item => marks.matches(item.id) && (!term || searchKey(item.title).includes(term) || searchKey(item.text).includes(term)))
+
+  if (navigation && reading.alphabetical) visible.sort((a,b)=>a.title.localeCompare(b.title,'pt-BR',{numeric:true}))
 
   const {totals,agenda} = useMemo(() => {
     const map = new Map<string,string>()
@@ -242,7 +246,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
       <div>
         {onLocalCopy ? <h2>Conversas da conta</h2> : classicHome && !draft ? <h1>Suas conversas</h1> :
           <h1>{draft ? editTitle : selectedTool?.label ?? 'Suas conversas'}</h1>}
-        {guest && <p>{navigation?.demo ? 'Demonstração · sessão temporária' : 'Sessão temporária'}</p>}
+        {guest && <p>Sessão temporária</p>}
         {selectedTool && !draft && <p>Escolha uma conversa</p>}
         {onLocalCopy && !draft && <p>Acesse suas transcrições em qualquer dispositivo com a sua conta.</p>}
       </div>
@@ -285,7 +289,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
           <span>{draft.text.trim() ? draft.text.trim().split(/\s+/).length : 0} palavras</span>
           <button type="button" className="text-button" disabled={!draft.text.trim()} onClick={() => exportText({title:draft.title,text:withPlan(draft.text,draft.tasks ?? [])})}><Download size={16}/> Baixar TXT</button>
         </div>}
-        <label hidden={view !== 'text'}>Transcrição<textarea ref={editor} aria-label="Transcrição" required={view === 'text'} value={draft.text} maxLength={maxText} rows={12} disabled={busy}
+        <label hidden={view !== 'text'}>Transcrição<textarea className={navigation && reading.large ? "large-transcript" : undefined} ref={editor} aria-label="Transcrição" required={view === 'text'} value={draft.text} maxLength={maxText} rows={12} disabled={busy}
           onChange={event => setDraft({ ...draft, text: event.target.value })} /></label>
         {requireConsent && !confirmDelete && <label className="check"><input type="checkbox" required checked={consent} onChange={event => setConsent(event.target.checked)}/>Tenho autorização para salvar esta conversa na nuvem.</label>}
         {confirmDelete ? <div className="workspace-message" role="group" aria-label="Confirmação de exclusão">
@@ -326,7 +330,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
           <button className="button secondary" onClick={() => open(conversation)} disabled={busy}>
             {!onLocalCopy && <MessageSquare size={18}/>}
             <strong>{marks.items[conversation.id]?.star && '★ '}{conversation.title}
-              {marks.items[conversation.id]?.tags.map(t=><small key={t}> #{t}</small>)}{totals.has(conversation.id) && <small> · {totals.get(conversation.id)} tarefas</small>}</strong><span>{snippet(conversation.text,term)}</span>
+              {marks.items[conversation.id]?.tags.map(t=><small key={t}> #{t}</small>)}{totals.has(conversation.id) && <small> · {totals.get(conversation.id)} tarefas</small>}</strong>{(!navigation || !reading.hide) && <span>{snippet(conversation.text,term)}</span>}
             {!onLocalCopy && conversation.updated && <time dateTime={new Date(conversation.updated).toISOString()}>{dateLabel.format(conversation.updated)}</time>}
             {!onLocalCopy && <ChevronRight size={16}/>}
           </button>

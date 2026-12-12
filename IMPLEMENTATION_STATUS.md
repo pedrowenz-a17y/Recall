@@ -233,3 +233,11 @@ A nova versão aceita áudio de aba ou sistema, microfone e arquivo. O Whisper S
 - Documentos → Ata → Criar convite gera uma cópia de leitura criptografada com AES-GCM no fragmento da URL. Envie a chave aleatória por outro canal. A cópia pode conter citações, responsáveis e prazos. Confira a ata antes de enviá-la. Quem possuir os dois elementos pode ler e repassar a cópia. Não há expiração, revogação ou identificação do destinatário. Alguns mensageiros truncam links longos. O leitor não abre a conta e as regras do Firestore permanecem inalteradas.
 - Com dados fictícios passaram a compilação, 9 testes unitários e 12 verificações de PWA e captura em Chromium. O cenário em 375 px incluiu recarga, recuperação, filtros, revisão, código incorreto e leitura em outra página. O relógio simulado confirmou os cinco intervalos. O pacote de Hosting foi conferido com o build local. A publicação no Firebase depende de sessão autorizada.
 - Mais seis testes passaram com o emulador de autenticação, incluindo o Whisper local. A janela Google e a integração completa com o Firestore foram puladas.
+
+## Configurações no site e PWA
+
+O login e o menu lateral abrem Configurações. O modo de demonstração foi removido. A opção Visitante usa o Firebase Auth e mantém rascunhos na aba até descarte, saída ou fim da sessão. Os testes que usavam a demonstração passaram para o emulador. Animações, Perfil, Sobre, Termos de uso e Privacidade e LGPD ficam no painel. O perfil completo requer conta verificada. A seção Leitura permite ocultar trechos, ampliar a transcrição e ordenar os títulos já carregados no navegador. As transições adicionais respeitam movimento reduzido.
+
+A identificação do controlador, o canal para solicitações de titulares, as bases legais e os prazos de retenção precisam de confirmação e revisão antes de tratar o texto como aviso de privacidade definitivo.
+
+Build de produção e 28 testes aprovados (9 unitários, 8 de PWA e captura, 11 com emulador). A janela externa do Google e a integração com o Firestore ficaram fora da execução. Verificação complementar das três preferências com dados fictícios. O pacote foi validado localmente. Publicação no Firebase pendente de sessão autorizada.

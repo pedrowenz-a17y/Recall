@@ -1,19 +1,20 @@
+import { SettingsMenu } from './settings'
 import { clearDraft } from './personal'
 import type { FirebaseApp } from 'firebase/app'
 import {
   browserLocalPersistence, getAuth, inMemoryPersistence, onIdTokenChanged, sendEmailVerification,
   sendPasswordResetEmail, setPersistence, signOut, updateProfile, type Auth, type User,
 } from 'firebase/auth'
-import { AudioLines, ChevronLeft, ChevronRight, LogOut, CirclePlay } from 'lucide-react'
+import { AudioLines, ChevronLeft, ChevronRight, LogOut } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Opening } from './opening'
-import { Signal, MotionSettings, useSignalMotion } from './signal'
+import { Signal, useSignalMotion } from './signal'
 import { ProviderIcon } from '../../desktop/src/provider-icon'
 import { authenticate, authError, type Method } from './web-auth'
 import { InstallApp, ReleaseNotice, useOnline } from './pwa'
 const Workspace = lazy(() => import('./account-shell'))
 
-const Demo = lazy(() => import('./demo'))
+
 
 const providers = [
   ['google', 'Continuar com Google'],
@@ -37,7 +38,7 @@ export function WebApp({ app }: { app: FirebaseApp }) {
   const [opening,setOpening] = useState(() => motion.intro && location.pathname === '/' &&
     !new URLSearchParams(location.search).has('signin') && !matchMedia('(prefers-reduced-motion: reduce)').matches)
   const finish = useCallback(() => setOpening(false), [])
-  const [demo,setDemo] = useState(false)
+
   useEffect(() => {
     document.documentElement.dataset.panels = String(motion.panels)
     document.documentElement.dataset.intro = String(motion.intro)
@@ -53,7 +54,7 @@ export function WebApp({ app }: { app: FirebaseApp }) {
     try {
       const user = auth.currentUser
       await signOut(auth)
-      if (user) clearDraft((user.isAnonymous?'guest:':'user:')+user.uid)
+      if (user) clearDraft(user.isAnonymous?'guest':'user:'+user.uid)
       await setPersistence(auth, browserLocalPersistence)
       location.replace('/')
     }
@@ -62,11 +63,10 @@ export function WebApp({ app }: { app: FirebaseApp }) {
 
   if (opening && account === undefined) return <main className="opening" aria-label="Carregando o Recall"/>
   if (opening && account === null) return <Opening audible={motion.sound} finish={finish}/>
-  if (demo && account === null) return <Suspense fallback={<main>Carregando…</main>}><Demo leave={() => setDemo(false)}/></Suspense>
   return <>
     {(!account || (!account.verified && !account.user.isAnonymous)) && <header className="site-header">
       <a href="/" className="brand"><AudioLines size={20} aria-hidden="true"/> Recall</a>
-      <div className="header-actions"><MotionSettings/><InstallApp />
+      <div className="header-actions"><SettingsMenu/><InstallApp />
       {account && <button aria-label="Sair da conta" title="Sair da conta" className="secondary sign-out" type="button" onClick={() => void leave()}>
         <LogOut size={17} aria-hidden="true" /> <span>Sair da conta</span>
       </button>}</div>
@@ -85,13 +85,13 @@ export function WebApp({ app }: { app: FirebaseApp }) {
         <section className="sign-in-card" aria-label="Conta Recall">
           {account === undefined ? <p role="status">Carregando o Recall…</p>
             : account ? <VerifyEmail auth={auth} user={account.user} />
-              : <Login auth={auth} demo={() => setDemo(true)} />}
+              : <Login auth={auth} />}
         </section>
       </main>}
   </>
 }
 
-function Login({ auth, demo }: { auth: Auth; demo: () => void }) {
+function Login({ auth }: { auth: Auth }) {
   const [view, setView] = useState<View>(() => {
     const requested = new URLSearchParams(location.search).get('signin')
     return requested && Object.hasOwn(titles, requested) ? requested as View : 'methods'
@@ -158,9 +158,6 @@ function Login({ auth, demo }: { auth: Auth; demo: () => void }) {
         <button className="text-button" disabled={busy} onClick={() => show('reset')}>Esqueci a senha</button>
       </div>
       <div className="guest-option">
-        <button className="secondary try-recall" disabled={busy} onClick={demo}>
-          <CirclePlay size={18}/> Explorar demonstração
-        </button>
         <button className="text-button" disabled={busy} onClick={() => void run('anonymous')}>
           <ProviderIcon provider="anonymous" /> Continuar como visitante
         </button>

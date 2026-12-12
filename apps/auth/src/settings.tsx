@@ -1,0 +1,125 @@
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { AudioLines, BookOpen, FileText, Info, Orbit, Settings, ShieldCheck, UserRound, X } from 'lucide-react'
+import { MotionSettings } from './signal'
+import type { Navigation } from './sidebar'
+
+const sections = [
+  ['reading','Leitura',BookOpen],
+  ['motion','Animações',Orbit],
+  ['profile','Perfil',UserRound],
+  ['privacy','Privacidade e LGPD',ShieldCheck],
+  ['terms','Termos de uso',FileText],
+  ['about','Sobre',Info],
+] as const
+type Section = typeof sections[number][0]
+const defaults = {hide:false, large:false, alphabetical:false}
+const storageKey = 'recall:reading:v1'
+function readPreferences() {
+  try {
+    const value = JSON.parse(localStorage.getItem(storageKey) || '{}')
+    return {hide:value.hide === true, large:value.large === true, alphabetical:value.alphabetical === true}
+  } catch { return defaults }
+}
+
+export function useReading() {
+  const [prefs,setPrefs] = useState(readPreferences)
+  useEffect(()=>{
+    function refresh() { setPrefs(readPreferences()) }
+    window.addEventListener('storage',refresh)
+    window.addEventListener('recall-reading',refresh)
+    return ()=>{
+      window.removeEventListener('storage',refresh)
+      window.removeEventListener('recall-reading',refresh)
+    }
+  },[])
+  return prefs
+}
+
+function Reading() {
+  const prefs = useReading()
+  const [error,setError] = useState(false)
+  function toggle(key:keyof typeof defaults) {
+    try {
+      localStorage.setItem(storageKey,JSON.stringify({...prefs,[key]:!prefs[key]}))
+      window.dispatchEvent(new Event('recall-reading'))
+      setError(false)
+    } catch { setError(true) }
+  }
+  return <>
+    <p>Neste navegador</p>
+    {([['hide','Ocultar trechos na lista'],['large','Ampliar texto da transcrição'],['alphabetical','Ordenar por título (A–Z)']] as const).map(([key,label])=>
+      <label className="preference-row" key={key}>{label}<input type="checkbox" role="switch" checked={prefs[key]} onChange={()=>toggle(key)}/></label>)}
+    {error && <p role="alert">O navegador bloqueou o armazenamento das preferências.</p>}
+    <div className="key-help"><kbd>Ctrl</kbd> + <kbd>K</kbd> Buscar conversas</div>
+  </>
+}
+
+export function SettingsMenu({navigation,onNavigate}:{navigation?:Navigation;onNavigate?:()=>void}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [section,setSection] = useState<Section>()
+  const selected = sections.find(([key])=>key===section)
+  const profile = navigation && !navigation.user.isAnonymous
+  function close() { dialog.current?.close() }
+  function choose(key:Section) {
+    setSection(key)
+    if (dialog.current) dialog.current.scrollTop=0
+  }
+  function openProfile() {
+    close()
+    onNavigate?.()
+    navigation?.navigate('/perfil')
+  }
+  return <>
+    <button type="button" title="Configurações" aria-label="Configurações" aria-haspopup="dialog" className="secondary visuals-button"
+      onClick={()=>{choose('reading');dialog.current?.showModal()}}>
+      <Settings size={18}/><span>Configurações</span>
+    </button>
+    {createPortal(<dialog ref={dialog} className="preferences" aria-labelledby="preferences-title" onClose={()=>setSection(undefined)}>
+      <header><h2 id="preferences-title">Configurações</h2>
+        <button className="secondary" aria-label="Fechar configurações" onClick={close}><X size={18}/></button>
+      </header>
+      <div className="preferences-body">
+        <nav aria-label="Seções de configurações">{sections.map(([key,label,Icon])=>
+          <button key={key} className="secondary" aria-pressed={section===key} onClick={()=>choose(key)}><Icon size={17}/>{label}</button>)}
+        </nav>
+        {selected && <section key={section} className="preferences-content">
+          <h3>{selected[1]}</h3>
+          {section==='reading' && <Reading/>}
+          {section==='motion' && <MotionSettings initial={navigation?'home':'entry'} close={close}/>}
+          {section==='profile' && (profile ? <>
+            <p>Edite o nome, o tema e os avisos. Exporte seus dados ou restaure um backup.</p>
+            <button onClick={openProfile}>Meu perfil</button>
+          </> : <>
+            <p>{navigation?'Sessão de visitante. Exporte conversas em TXT antes de sair.':'Entre com uma conta verificada para editar seu perfil e gerenciar backups.'}</p>
+            <button className="secondary" onClick={close}>{navigation?'Voltar ao Recall':'Voltar ao login'}</button>
+          </>)}
+          {section==='privacy' && <>
+            <h4>Conta e armazenamento</h4>
+            <p>O Firebase autentica o acesso. Nome, e-mail, preferências da conta e conversas salvas permitem reconhecer você e sincronizar seus dados. As conversas ficam na conta até a exclusão.</p>
+            <p>Rascunhos ficam na aba. Preferências de leitura, efeitos, etiquetas e progresso podem ficar no navegador. Limpar dados do site remove as cópias locais e encerra a sessão.</p>
+            <h4>Áudio e compartilhamento</h4>
+            <p>O Whisper local processa áudio no dispositivo. Ao usar o assistente em nuvem, o texto relevante pode ser enviado ao serviço de IA. Quem tiver link e código de uma ata pode ler e repassar a cópia, mesmo após a exclusão do original.</p>
+            <h4>Seus direitos</h4>
+            <p>A LGPD prevê acesso, correção, informação sobre compartilhamento e, quando aplicável, portabilidade, eliminação e revogação do consentimento. Em Meu perfil, altere o nome, exporte dados ou exclua a conta.</p>
+            {profile && <button className="secondary" onClick={openProfile}>Meu perfil</button>}
+            <a href="https://www.gov.br/anpd/pt-br" target="_blank" rel="noreferrer">Consultar a ANPD ↗</a>
+          </>}
+          {section==='terms' && <>
+            <h4>Gravações e conteúdo</h4>
+            <p>Informe os participantes e obtenha as autorizações necessárias antes de captar áudio, importar textos ou compartilhar atas. Respeite a confidencialidade e os direitos de terceiros.</p>
+            <h4>Revisão e segurança</h4>
+            <p>Confira transcrições, resumos e datas antes de tomar decisões. Proteja sua conta e envie o código do convite por um canal separado.</p>
+            <p>Exporte o que quiser guardar antes de encerrar uma sessão temporária ou excluir a conta.</p>
+          </>}
+          {section==='about' && <>
+            <h4 className="about-recall"><AudioLines size={26}/> Recall</h4>
+            <p>Transforme conversas em transcrições, mapas mentais, cartões de estudo e atas.</p>
+            <p>Use no navegador ou instale pelo menu. Para transcrever com Whisper, carregue o modelo no dispositivo.</p>
+            <button className="secondary" onClick={()=>choose('privacy')}>Ver privacidade</button>
+          </>}
+        </section>}
+      </div>
+    </dialog>,document.body)}
+  </>
+}

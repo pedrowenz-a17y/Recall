@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import sound from '../../desktop/src/assets/opening.wav?url'
-import { AudioLines, Check, Orbit, X } from 'lucide-react'
+import { AudioLines, Check } from 'lucide-react'
 
 type SignalProps = {
   level?: number
@@ -268,25 +268,15 @@ function chime() {
   if (motion.sound) void new Audio(sound).play().catch(() => {})
 }
 
-export function MotionSettings() {
+export function MotionSettings({initial,close}:{initial:'home'|'entry';close:()=>void}) {
   const p = useSignalMotion()
-  const dialog = useRef<HTMLDialogElement>(null)
-  const [target,setTarget] = useState<'entry'|'home'>('entry')
-  const [open,setOpen] = useState(false)
-  return <>
-    <button type="button" title="Animações" className="secondary visuals-button" aria-label="Animações" onClick={() => {
-      setTarget(document.querySelector('.sign-in') ? 'entry' : 'home')
-      setOpen(true)
-      dialog.current?.showModal()
-    }}><Orbit size={18}/><span>Animações</span></button>
-    <dialog ref={dialog} className="visuals" aria-labelledby="visual-title" onClose={() => setOpen(false)}>
-      <button className="secondary close" aria-label="Fechar animações" onClick={() => dialog.current?.close()}><X size={18}/></button>
-      <h2 id="visual-title">Animações</h2>
+  const [target,setTarget] = useState(initial)
+  return <div className="visuals">
       <div className="switcher" role="group" aria-label="Tela">
         <button className="secondary" aria-pressed={target === 'entry'} onClick={() => setTarget('entry')}>Entrada</button>
         <button className="secondary" aria-pressed={target === 'home'} onClick={() => setTarget('home')}>Início</button>
       </div>
-      <div className="visual-sample">{open && <Signal dial={target === 'home'} entry={target === 'entry'} preview/>}
+      <div className="visual-sample"><Signal dial={target === 'home'} entry={target === 'entry'} preview/>
         {target === 'home' && <AudioLines size={22}/>}
       </div>
       <div className="switcher" role="group" aria-label="Estilo">
@@ -313,7 +303,6 @@ export function MotionSettings() {
           if (field === 'sound') chime()
         }}/>{label}</label>)}
       <div className="workspace-actions"><button className="text-button" onClick={() => update(defaults)}>Restaurar padrão</button>
-      <button onClick={() => dialog.current?.close()}>Concluir</button></div>
-    </dialog>
-  </>
+      <button onClick={close}>Concluir</button></div>
+  </div>
 }
