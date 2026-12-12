@@ -1,16 +1,16 @@
 # Recall AI · avaliação de 12 de dezembro de 2026
 
-[Ver vídeo da nova entrada](Recall.mp4) · [Página inicial no computador](landing.png) · [Página inicial no celular](landing-mobile.png) · [Demonstração](demonstracao.png)
+[Ver vídeo da versão anterior](Recall.mp4) · [Página inicial no computador](landing.png) · [Página inicial no celular](landing-mobile.png) · [Demonstração](demonstracao.png)
 
 ![Abertura do Recall com onda metálica](landing.png)
 
-A entrada tem uma onda metálica 3D que reage ao ponteiro. A seção Como funciona permite alternar entre transcrição, resumo e relatório. O exemplo usa texto fictício e oferece um PDF.
+A landing abre direto na apresentação com uma onda metálica 3D. A abertura animada aparece ao entrar no Recall, conforme as preferências. A seção Como funciona permite alternar entre transcrição, resumo, relatório e mapa mental com dados fictícios.
 
 A gravação agora tem um botão próprio abaixo da onda. O símbolo mede 12 px. A área de toque mede 54 px de altura no celular e há 24 px de intervalo até a próxima ação. O menu de perfil mantém a saída da conta. O foco da tela inicial é gravar ou importar, revisar e copiar.
 
 ## Pacotes para avaliação
 
-- [Site e PWA compilados para Hosting](Recall-SaaS-PWA.zip). Contém o diretório público, a seleção do projeto e apenas a configuração de Hosting. É uma candidata para revisão que aponta para o projeto real. Para avaliar sem tocar em produção, use os emuladores com o código desta branch.
+- [Site e PWA para atualizar o Firebase Hosting](Recall-SaaS-PWA.zip). Extraia o ZIP completo e abra **Publicar Recall no Firebase.cmd**. É preciso ter Node.js LTS e uma conta com acesso ao projeto recall-806ea.
 - [Frontend desktop e extensão compilados](Recall-Desktop-Frontend-e-Extensao.zip). O pacote exige o núcleo nativo para o desktop. Ainda falta gerar e assinar o instalador no Windows.
 - [Exemplo Word](Exemplo.docx) · [PDF](Exemplo.pdf) · [Markdown](Exemplo.md) · [Texto](Exemplo.txt) · [Verificação SHA-256](SHA256SUMS)
 - [Arquivos alterados fora desta pasta](arquivos-alterados.txt) · [Arquitetura](../docs/architecture/ARCHITECTURE.md) · [Guia](../docs/USER_GUIDE.md) · [Privacidade](../PRIVACY.md) · [Changelog](../CHANGELOG.md)

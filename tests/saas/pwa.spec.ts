@@ -74,8 +74,9 @@ test('aciona o prompt disponível somente após clique explícito', async ({page
   await expect(page.getByText(/Instalação cancelada/)).toBeVisible()
 })
 
-test('abertura sonora antes da apresentação, nova tentativa por toque e preferência desligada', async ({page})=>{
+test('abertura sonora no aplicativo instalado, nova tentativa por toque e preferência desligada', async ({page})=>{
   await page.addInitScript(()=>{
+    Object.defineProperty(navigator,'standalone',{value:true})
     let attempts = 0
     const play = HTMLMediaElement.prototype.play
     HTMLMediaElement.prototype.play = function () {
@@ -89,13 +90,13 @@ test('abertura sonora antes da apresentação, nova tentativa por toque e prefer
   await expect(button).toBeVisible()
   await expect(page.getByRole('heading',{name:'Entre no Recall'})).toHaveCount(0)
   await button.click()
-  await expect(page.getByRole('heading',{name:/Sua voz/})).toBeVisible()
+  await expect(page.getByRole('heading',{name:'Entre no Recall'})).toBeVisible()
   await expect(page.locator('body')).toHaveAttribute('data-chime','ended')
   await page.getByRole('button',{name:'Configurações'}).click()
   await page.getByRole('button',{name:'Animações'}).click()
   await page.getByLabel('Animação de abertura').uncheck()
   await page.reload()
-  await expect(page.getByRole('heading',{name:/Sua voz/})).toBeVisible({timeout:2000})
+  await expect(page.getByRole('heading',{name:'Entre no Recall'})).toBeVisible({timeout:2000})
   await expect(page.locator('.opening')).toHaveCount(0)
 })
 
@@ -128,15 +129,26 @@ test('aviso de privacidade usa somente o contato configurado pelo responsável',
   await expect(page.getByRole('link',{name:/Contato de privacidade/})).toHaveAttribute('href','mailto:teste@example.invalid')
 })
 
-test('página pública apresenta formatos, PDF e acesso ao aplicativo', async ({page})=>{
-  await page.emulateMedia({reducedMotion:'reduce'})
+test('página pública abre direto, apresenta formatos, PDF e acesso ao aplicativo', async ({page})=>{
+  await page.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('[aria-label="Abertura do Recall"]')) {
+        document.documentElement.dataset.introWasShown = 'true'
+      }
+    })
+    observer.observe(document, {subtree:true,childList:true})
+  })
   await page.setViewportSize({width:360,height:740})
   await page.goto('/')
   await expect(page.getByRole('heading',{name:/Sua voz/})).toBeVisible()
   await expect(page.locator('.sign-in')).toHaveCount(0)
+  await expect(page.locator('html')).not.toHaveAttribute('data-intro-was-shown','true')
   await page.getByRole('button',{name:'Resumo'}).click()
   await page.getByRole('button',{name:/Júlia revisa/}).click()
   await expect(page.locator('[data-mark=true]')).toContainText('00:19')
+  await page.getByRole('button',{name:'Mapa mental'}).click()
+  await page.getByRole('button',{name:'Teste de microfones'}).click()
+  await expect(page.locator('[data-mark=true]')).toContainText('00:37')
   await page.getByRole('button',{name:'Relatório'}).click()
   const download=page.waitForEvent('download')
   await page.getByRole('button',{name:'Baixar PDF de exemplo'}).click()

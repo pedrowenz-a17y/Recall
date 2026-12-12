@@ -1,5 +1,11 @@
 # Estado da implementação
 
+## 12/12/2026 · Landing direta e pacote para atualização
+
+A página pública abre sem a tela de abertura. A abertura animada fica no acesso à área de trabalho, na tela de entrada e no PWA instalado conforme as preferências. A demonstração interativa agora inclui mapa mental com acesso à fala de origem. A seção de privacidade distingue transcrição local de texto sincronizado pela conta.
+
+O build web e os 10 testes de PWA e captura passaram. A landing foi conferida em 320, 375 e 1440 px, sem rolagem lateral ou violações detectadas pelo axe na verificação. O ZIP contém o build e um comando de publicação exclusiva do Hosting para Windows. A publicação depende de autenticação com uma conta que tenha acesso ao projeto.
+
 ## 12/12/2026 · Entrada do site e simplificação do aplicativo
 
 Candidata para avaliação. A página pública inclui entrada sem conta, login, cadastro, exemplos interativos e PDF. O aplicativo instalado mantém o acesso direto. Os filtros ficam na lista completa, o início mostra até três conversas e a agenda só ocupa espaço quando há reunião ou prazo. A abertura usa uma onda tridimensional de blocos metálicos desenhada em Canvas. O ponteiro altera a perspectiva e a preferência de movimento reduzido mantém a cena estática. A seção de exemplo foi inspirada visualmente na prévia de Quantum Lucid e usa transcrições fictícias. A composição e os componentes foram criados no projeto.

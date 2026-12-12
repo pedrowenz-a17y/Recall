@@ -41,8 +41,12 @@ export function WebApp({ app }: { app: FirebaseApp }) {
   const [publicEntry] = useState(() => location.pathname === '/' && !new URLSearchParams(location.search).has('signin')
     && !matchMedia('(display-mode: standalone)').matches && !(navigator as Navigator & {standalone?:boolean}).standalone)
   const [entering,setEntering] = useState(false)
-  const [opening,setOpening] = useState(() => motion.intro && !location.hash && !['off','reduce'].includes(motion.mode) && location.pathname === '/' &&
-    !new URLSearchParams(location.search).has('signin') && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [opening,setOpening] = useState(() => {
+    const signin = new URLSearchParams(location.search).get('signin')
+    return location.pathname === '/' && (!signin || signin === 'methods')
+  })
+  const canShowOpening = opening && motion.intro && !['off','reduce'].includes(motion.mode)
+    && !matchMedia('(prefers-reduced-motion: reduce)').matches
   const finish = useCallback(() => setOpening(false), [])
 
   useEffect(() => {
@@ -93,9 +97,9 @@ export function WebApp({ app }: { app: FirebaseApp }) {
     finally { setEntering(false) }
   }
 
-  if (account === undefined) return <main className="opening" aria-label="Carregando o Recall"/>
-  if (opening && account === null) return <Opening audible={motion.sound} finish={finish}/>
+  if (account === undefined) return <main aria-busy="true" aria-label="Carregando o Recall"/>
   if (publicEntry && account === null) return <Landing guest={tryGuest} busy={entering} error={error} online={online}/>
+  if (canShowOpening) return <Opening audible={motion.sound} finish={finish}/>
   return <>
     {(!account || (!account.verified && !account.user.isAnonymous)) && <header className="site-header">
       <a href="/" className="brand"><AudioLines size={20} aria-hidden="true"/> Recall</a>

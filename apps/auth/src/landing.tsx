@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowUpRight, ArrowRight, AudioLines, FileDown, LockKeyhole, Plus, FileText, AlignLeft, FileCheck2 } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, ArrowRight, AudioLines, FileDown, LockKeyhole, Plus, FileText, AlignLeft, FileCheck2, Network, Cloud } from 'lucide-react'
 import { InstallApp,ReleaseNotice } from './pwa'
 import { SettingsMenu } from './settings'
 import { VoiceForm } from './voice-form'
@@ -13,7 +13,8 @@ const lines=[
 const modes=[
   {label:'Transcrição',icon:FileText,copy:'Encontre uma fala pelo horário e corrija o texto enquanto ouve.'},
   {label:'Resumo',icon:AlignLeft,copy:'Separe os pontos principais e volte à fala original com um clique.'},
-  {label:'Relatório',icon:FileCheck2,copy:'Escolha as seções, revise e exporte em Word, PDF ou texto.'}
+  {label:'Relatório',icon:FileCheck2,copy:'Escolha as seções, revise e exporte em Word, PDF ou texto.'},
+  {label:'Mapa mental',icon:Network,copy:'Conecte ideias e tarefas. Selecione um tópico para abrir a fala de origem.'},
 ]
 const faq=[
   ['Preciso instalar o Recall?', 'Você pode usar o navegador ou instalar o Recall pelo menu do aplicativo. As duas opções usam a mesma versão web.'],
@@ -22,10 +23,16 @@ const faq=[
   ['Como acesso as conversas em outro dispositivo?', 'Entre com a mesma conta verificada e abra Conversas. O texto salvo na conta fica disponível nos seus dispositivos. Os arquivos de áudio permanecem no aparelho de origem.'],
 ]
 const sampleTitle='Primeiro episódio'
+const topics=['Data da gravação','Revisão do roteiro','Teste de microfones']
 function Example(){
   const [step,choose]=useState(0)
   const [focus,focusLine]=useState(-1)
   const [download,setDownload]=useState('')
+  function revealLine(index: number) {
+    focusLine(index)
+    choose(0)
+  }
+
   async function pdf(){
     setDownload('Preparando…')
     try{
@@ -43,7 +50,8 @@ function Example(){
   }
   return <section className="story" id="recursos" aria-labelledby="story-title">
     <div className="story-intro">
-      <h2 id="story-title">Uma conversa,<br/>três formatos.</h2>
+      <h2 id="story-title">Da fala à ação.</h2>
+      <p>Explore uma conversa fictícia e veja o que você pode fazer com ela.</p>
     </div>
     <div className="paper-stage">
       <div className="example-window">
@@ -57,16 +65,31 @@ function Example(){
         </div>
         <div className="paper" key={step}>
           <p className="example-guide" role="status">{modes[step].copy}</p>
-        {step===0?lines.map(([t,line],i)=><p className="spoken" data-mark={i===focus} key={t}><time>{t}</time>{line}</p>):
-          step===1?<>
+          {step === 0 && lines.map(([stamp,line],index) =>
+            <p className="spoken" data-mark={index===focus} key={stamp}><time>{stamp}</time>{line}</p>
+          )}
+          {step === 1 && <>
             <p>Gravação marcada para terça-feira.</p>
-            {['Júlia revisa o roteiro até segunda.','Pedro testa os microfones.'].map((text,i)=><button key={text} className="sample-jump" onClick={()=>{choose(0);focusLine(i+1)}}>{text}<time>{lines[i+1][0]} <ArrowUpRight size={14}/></time></button>)}
-          </>:<>
+            {['Júlia revisa o roteiro até segunda.','Pedro testa os microfones.'].map((text,index) =>
+              <button key={text} className="sample-jump" onClick={()=>revealLine(index+1)}>
+                {text}<time>{lines[index+1][0]} <ArrowUpRight size={14}/></time>
+              </button>
+            )}
+          </>}
+          {step === 2 && <>
             <p>Gravação na terça-feira</p>
             <h4>Tarefas</h4>
             <p>Júlia · Revisar o roteiro até segunda.<br/>Pedro · Testar os microfones.</p>
-            <button type="button" disabled={download==='Preparando…'} onClick={()=>void pdf()} className="sample-file"><FileDown size={16}/>{download||'Baixar PDF de exemplo'}</button>
+            <button type="button" disabled={download==='Preparando…'} onClick={()=>void pdf()} className="sample-file">
+              <FileDown size={16}/>{download||'Baixar PDF de exemplo'}
+            </button>
           </>}
+          {step === 3 && <div className="sample-map">
+            <strong>{sampleTitle}</strong>
+            <ul>{topics.map((topic,index) => <li key={topic}>
+              <button type="button" onClick={()=>revealLine(index)}>{topic}<ArrowUpRight size={14}/></button>
+            </li>)}</ul>
+          </div>}
         </div>
       </div>
     </div>
@@ -86,7 +109,7 @@ export function Landing({guest,busy,error,online}:{guest:()=>void;busy:boolean;e
       <section className="cover" aria-labelledby="promise">
         <div className="cover-copy">
           <h1 id="promise"><span>Sua voz,</span> <span>em texto.</span></h1>
-          <p>Transcreva áudio e vídeo no seu dispositivo. Revise a conversa e gere resumos e relatórios.</p>
+          <p>Transcreva áudio e vídeo no seu dispositivo. Transforme a conversa em resumo, mapa mental ou relatório.</p>
           <div className="cover-actions">
             <button className="try-recall" disabled={busy||!online} aria-busy={busy} onClick={guest}>{busy?'Abrindo…':'Testar sem conta'} <ArrowRight size={18}/></button>
             <a href="/?signin=register">Criar conta</a>
@@ -98,13 +121,27 @@ export function Landing({guest,busy,error,online}:{guest:()=>void;busy:boolean;e
       </section>
       <Example/>
       <section id="privacidade" className="safety">
-        <LockKeyhole size={34} strokeWidth={1.35}/>
         <h2>Seu áudio fica<br/>com você.</h2>
-        <p>O Whisper transcreve no aparelho. Use <strong>Revisar e copiar</strong> para sair sem criar histórico ou salve o texto na sua conta para acessar depois.</p>
+        <div className="privacy-points">
+          <article>
+            <LockKeyhole size={24} strokeWidth={1.5}/>
+            <h3>Transcrição local</h3>
+            <p>O Whisper processa o áudio no seu aparelho. Use Revisar e copiar para levar o texto a outro sistema sem criar histórico.</p>
+          </article>
+          <article>
+            <Cloud size={26} strokeWidth={1.5}/>
+            <h3>Seu texto, onde precisar</h3>
+            <p>Se escolher salvar na sua conta, o texto fica disponível nos outros dispositivos conectados ao Recall.</p>
+          </article>
+        </div>
       </section>
       <section id="duvidas" className="faq" aria-labelledby="faq-title">
         <h2 id="faq-title">Dúvidas</h2>
         <div>{faq.map(([q,a])=><details name="questions" key={q}><summary>{q}<Plus size={20}/></summary><p>{a}</p></details>)}</div>
+      </section>
+      <section className="closing" aria-labelledby="closing-title">
+        <h2 id="closing-title">Experimente com seu áudio.</h2>
+        <a className="try-recall" href="/?signin=methods">Abrir o Recall <ArrowRight size={18}/></a>
       </section>
     </main>
     <footer className="public-footer">
