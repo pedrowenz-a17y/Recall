@@ -5,7 +5,7 @@ import { InstallApp } from './pwa'
 import { tools, type View } from './insights'
 
 export type Navigation = {
-  user: { isAnonymous: boolean }
+  user: { isAnonymous: boolean; uid?:string }
   route: string
   navigate: (path: string) => void
   demo?: boolean

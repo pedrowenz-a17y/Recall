@@ -1,3 +1,4 @@
+import { clearDraft } from './personal'
 import type { FirebaseApp } from 'firebase/app'
 import {
   browserLocalPersistence, getAuth, inMemoryPersistence, onIdTokenChanged, sendEmailVerification,
@@ -50,7 +51,9 @@ export function WebApp({ app }: { app: FirebaseApp }) {
     if (document.querySelector('[data-unsaved]') && !window.confirm('Sair da conta e descartar as alterações desta sessão?')) return
     setError('')
     try {
+      const user = auth.currentUser
       await signOut(auth)
+      if (user) clearDraft((user.isAnonymous?'guest:':'user:')+user.uid)
       await setPersistence(auth, browserLocalPersistence)
       location.replace('/')
     }

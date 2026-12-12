@@ -140,7 +140,8 @@ function MindMap({ title, parts, reveal }: { title: string; parts: Passage[]; re
   </>
 }
 
-export function Insights({ view, title, text, reveal, download, plan, change }: {
+export function Insights({ scope, view, title, text, reveal, download, plan, change }: {
+  scope:string
   plan: Task[]
   change: (tasks:Task[]) => void
   view: Exclude<View,'text'>
@@ -161,7 +162,7 @@ export function Insights({ view, title, text, reveal, download, plan, change }: 
   const source = (part: Passage) => reveal(part.start, part.start + part.body.length)
   if (view === 'plan') return <Planner title={title} parts={parts} tasks={plan} change={change}/>
   if (!parts.length) return <p>Adicione a transcrição para começar.</p>
-  if (view === 'study') return <Study parts={parts}/>
+  if (view === 'study') return <Study scope={scope} parts={parts}/>
   if (view === 'report') return <Report title={title} tasks={plan} parts={parts} summary={keyParts}/>
   const list = items.slice(0,count)
   return <section className="insights">

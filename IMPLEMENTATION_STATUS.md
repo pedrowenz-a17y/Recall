@@ -224,3 +224,12 @@ Build de produção concluído. Passaram 7 testes unitários, 4 de PWA, 3 de aut
 
 ### Auditoria web e captura no PC
 A nova versão aceita áudio de aba ou sistema, microfone e arquivo. O Whisper Small Q5_1 da edição Windows foi executado em um worker do Chromium com voz sintética em português, captura simulada de duas fontes e arquivo WAV. A geração do site, da interface de desktop e da extensão passou. Foram aprovados 7 testes unitários e 10 de navegador. O teste do modelo requer RECALL_TEST_WHISPER_MODEL apontando para ggml-small-q5_1.bin e o emulador de autenticação. A CLI segue sem sessão Firebase no ambiente. Veja [auditoria e limites dos testes](docs/AUDITORIA_WEB.md).
+
+## Recuperação, organização, revisão e convites na web e na PWA
+
+- Rascunhos usam sessionStorage por usuário e aba. Após uma recarga, recuperar abre uma cópia com título, texto e tarefas. Salvar, descartar ou sair explicitamente limpa a cópia ativa. Fechar a aba pode apagar o rascunho.
+- Abra uma conversa salva para marcar como favorita e editar até oito etiquetas. A lista combina filtros e busca. Organização e revisões são locais ao navegador por conta. Demonstração e visitantes usam armazenamento de sessão. Dados locais podem ser acessados por quem controla o perfil do navegador.
+- Estudar usa o hash SHA-256 do conteúdo dos trechos. Alterar o conteúdo pode reiniciar o conjunto. Lembrei agenda em 1, 3, 7, 14 e 30 dias. Rever depois reinicia o intervalo. Reabra Estudar para atualizar os cartões disponíveis.
+- Documentos → Ata → Criar convite gera uma cópia de leitura criptografada com AES-GCM no fragmento da URL. Envie a chave aleatória por outro canal. A cópia pode conter citações, responsáveis e prazos. Confira a ata antes de enviá-la. Quem possuir os dois elementos pode ler e repassar a cópia. Não há expiração, revogação ou identificação do destinatário. Alguns mensageiros truncam links longos. O leitor não abre a conta e as regras do Firestore permanecem inalteradas.
+- Com dados fictícios passaram a compilação, 9 testes unitários e 12 verificações de PWA e captura em Chromium. O cenário em 375 px incluiu recarga, recuperação, filtros, revisão, código incorreto e leitura em outra página. O relógio simulado confirmou os cinco intervalos. O pacote de Hosting foi conferido com o build local. A publicação no Firebase depende de sessão autorizada.
+- Mais seis testes passaram com o emulador de autenticação, incluindo o Whisper local. A janela Google e a integração completa com o Firestore foram puladas.

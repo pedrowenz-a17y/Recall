@@ -1,3 +1,4 @@
+import { Reader } from "./invite"
 import { initializeApp, type FirebaseOptions } from 'firebase/app'
 import {
   inMemoryPersistence, initializeAuth, sendPasswordResetEmail, signOut, browserPopupRedirectResolver,
@@ -113,6 +114,7 @@ async function hostingConfig(): Promise<FirebaseOptions> {
 
 const root = createRoot(document.getElementById('root')!)
 async function start() {
+  if (location.pathname === "/" && location.hash.startsWith("#convite=")) { root.render(<Reader data={location.hash.slice(9)}/>); return }
   const params = new URLSearchParams(location.search)
   const method = params.get('method')
   const destination = returnAddress(params.get('return'))

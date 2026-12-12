@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { Invite } from './invite'
+import { storage, read } from './personal'
+import { useEffect, useState } from 'react'
 import { CalendarDays, Check, CircleCheck, Copy, Download, Plus, Printer, RotateCcw, Trash2 } from 'lucide-react'
 import type { Passage } from './insights'
 import { calendar, downloadFile, maxTasks, validTask, type Task } from './plan'
@@ -46,7 +48,17 @@ function cardFor(p: Passage) {
   const masked = p.body.replace(new RegExp('(?<![\\p{L}\\p{N}])'+word+'(?![\\p{L}\\p{N}])','giu'),'_____')
   return masked === p.body ? null : {masked,answer:p.body,word,time:p.time}
 }
-export function Study({parts}:{parts:Passage[]}) {
+type Progress = Record<number,{step:number;due:number}>
+const intervals = [1,3,7,14,30]
+export function Study({parts,scope}:{parts:Passage[];scope:string}) {
+  const [deck,setDeck]=useState('')
+  useEffect(()=>{
+    const bytes=new TextEncoder().encode(JSON.stringify(parts.map(p=>p.body)))
+    crypto.subtle.digest('SHA-256',bytes).then(hash=>setDeck('deck:'+Array.from(new Uint8Array(hash)).join('.'))).catch(()=>setDeck('temporary'))
+  },[parts])
+  return deck ? <Review parts={parts} scope={scope} deck={deck}/> : <p>Preparando cartões…</p>
+}
+function Review({parts,scope,deck}:{parts:Passage[];scope:string;deck:string}) {
   const [cards] = useState(() => {
     const seen = new Set<string>()
     const deck = []
@@ -59,10 +71,28 @@ export function Study({parts}:{parts:Passage[]}) {
     }
     return deck
   })
-  const [queue,setQueue] = useState(cards)
+  const [progress,setProgress]=useState<Progress>(()=>{
+    const data=read(scope,deck)
+    if (!data || typeof data!=='object' || Object.values<Progress[number]>(data).some(v=>
+      !Number.isInteger(v?.step) || v.step<1 || v.step>intervals.length || !Number.isFinite(v.due) || v.due>Date.now()+32*86400000)) return {}
+    return data
+  })
+  const [failed,setFailed]=useState(deck==='temporary')
+  const [queue,setQueue] = useState(()=>cards.filter((_,i)=>!(progress[i]?.due>Date.now())))
+  const next=Math.min(...Object.values(progress).map(p=>p.due))
   const [show,setShow] = useState(false)
   const current = queue[0]
   function rate(again:boolean) {
+    const i=cards.indexOf(current)
+    const updated={...progress}
+    if(again) delete updated[i]
+    else {
+      const step=Math.min((updated[i]?.step??0)+1,intervals.length)
+      updated[i]={step,due:Date.now()+intervals[step-1]*86400000}
+    }
+    setProgress(updated)
+    try { if(deck!=='temporary') storage(scope).setItem('recall:'+scope+':'+deck,JSON.stringify(updated)) }
+    catch { setFailed(true) }
     setQueue(again ? [...queue.slice(1),current] : queue.slice(1))
     setShow(false)
   }
@@ -72,6 +102,8 @@ export function Study({parts}:{parts:Passage[]}) {
       <strong>{cards.length - queue.length} de {cards.length} revisados</strong>
       <button type="button" className="text-button" onClick={() => { setShow(false); setQueue(cards) }}><RotateCcw size={15}/>Recomeçar</button>
     </div>
+    {failed && <small>Progresso temporário</small>}
+    {Number.isFinite(next) && <small>Próxima revisão · {new Date(next).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</small>}
     <progress max={cards.length} value={cards.length-queue.length} aria-label="Cartões revisados"/>
     {current ? <>
       <button className="secondary flash" type="button" key={current.word + show} onClick={() => setShow(!show)}>
@@ -111,6 +143,7 @@ export function Report({title, tasks, parts, summary}: {
       {actions && <><h3>Próximos passos</h3><p>{actions}</p></>}
       {questions && <><h3>Perguntas levantadas</h3><p>{questions}</p></>}
     </> : content}</article>
+    {format==="Ata" && <Invite content={content}/>}
     <div className="workspace-actions">
       <button type="button" className="secondary" onClick={() => void copy()}><Copy size={16}/>Copiar</button>
       <button type="button" className="secondary" onClick={() => downloadFile(name+' - '+format,content,format==='Markdown'?'md':'txt')}><Download size={16}/>Baixar</button>

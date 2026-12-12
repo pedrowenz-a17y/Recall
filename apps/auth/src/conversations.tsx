@@ -1,3 +1,4 @@
+import { Organize, useMarks, useRecovery } from './personal'
 import { ChevronRight, Download, FileText, FileUp, MessageSquare, Plus, Search, Save, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Sidebar, type Navigation } from './sidebar'
@@ -60,6 +61,9 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
 
   const initial = draft?.conversation ?? draft?.example
   const edited = !!draft && (draft.title !== (initial?.title ?? '') || withPlan(draft.text,draft.tasks ?? []) !== (initial?.text ?? ''))
+  const scope = !navigation ? '' : navigation.demo ? 'demo' : (navigation.user.isAnonymous?'guest:':'user:')+navigation.user.uid
+  const recovery = useRecovery(scope,edited && draft ? {title:draft.title,text:draft.text,tasks:draft.tasks??[]} : undefined)
+  const marks = useMarks(scope)
   const searchField = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (!navigation || hidden || draft) return
@@ -181,6 +185,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
       } else {
         await source.write(previous, remove ? null : { title, text })
       }
+      if (scope && remove && previous) marks.update(previous.id)
       setDraft(undefined)
       setView('text')
       if (!previous) setSearch('')
@@ -196,7 +201,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
   }
 
   const term = searchKey(search.trim())
-  const visible = conversations.filter(item => !term || searchKey(item.title).includes(term) || searchKey(item.text).includes(term))
+  const visible = conversations.filter(item => marks.matches(item.id) && (!term || searchKey(item.title).includes(term) || searchKey(item.text).includes(term)))
 
   const {totals,agenda} = useMemo(() => {
     const map = new Map<string,string>()
@@ -222,6 +227,11 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
   return <>
     {navigation && <Sidebar navigation={navigation} view={view} select={select}/>}
     <Container hidden={hidden} className="workspace" data-unsaved={unsaved || undefined} aria-busy={busy} aria-label={onLocalCopy ? 'Conversas da conta' : undefined}>
+    {!draft && recovery.backups.map(({id,copy})=><div key={id} className="organize restore">
+      <strong>Rascunho · {copy.title || 'Sem título'}</strong>
+      <button disabled={busy} onClick={()=>{recovery.dismiss(id,true);setDraft(copy);setConsent(false);setConfirmDelete(false);setView('text');setError('')}}>Recuperar cópia</button>
+      <button className="secondary" onClick={()=>{if(confirm('Descartar este rascunho?')) recovery.dismiss(id)}}>Descartar</button>
+    </div>)}
     {classicHome && !draft && <WebCapture busy={busy} onCreate={() => open()} onImport={() => importInput.current?.click()} onTranscript={(title, text) => {
       setConsent(false)
       setConfirmDelete(false)
@@ -260,6 +270,8 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
           <button type="button" className="text-button" onClick={() => select('text','/conversas')}>‹ Conversas</button>
           <span>{draft.example ? 'Exemplo' : guest ? 'Sessão temporária' : editTitle}{edited ? ' · Alterações não salvas' : ''}</span>
         </div>}
+        {navigation && edited && <small>{recovery.failed?'Falha ao guardar rascunho':'Rascunho nesta aba'}</small>}
+        {navigation && draft.conversation && <Organize mark={marks.items[draft.conversation.id]} save={m=>marks.update(draft.conversation!.id,m)}/>}
         {onLocalCopy && <h2>{editTitle}</h2>}
         <label className="title-input"><span>Título</span><input placeholder="Título da conversa" required value={draft.title} maxLength={maxTitle} disabled={busy}
           onChange={event => setDraft({ ...draft, title: event.target.value })} /></label>
@@ -267,7 +279,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
           <button type="button" className="secondary" aria-pressed={view === 'text'} onClick={() => setView('text')}><FileText size={16}/> Transcrição</button>
           {tools.map(({key,label,Icon}) => <button type="button" key={key} className="secondary" aria-pressed={view === key} onClick={() => setView(key)}><Icon size={16}/>{label}</button>)}
         </div>}
-        {view !== 'text' && <fieldset disabled={busy}><Insights key={view} view={view} title={draft.title} text={draft.text} reveal={reveal} plan={draft.tasks ?? []} change={tasks => setDraft({...draft,tasks})}
+        {view !== 'text' && <fieldset disabled={busy}><Insights scope={scope} key={view} view={view} title={draft.title} text={draft.text} reveal={reveal} plan={draft.tasks ?? []} change={tasks => setDraft({...draft,tasks})}
           download={text => exportText({title: draft.title + ' - ' + selectedTool?.label, text})}/></fieldset>}
         {!onLocalCopy && view === 'text' && <div className="editor-tools">
           <span>{draft.text.trim() ? draft.text.trim().split(/\s+/).length : 0} palavras</span>
@@ -301,7 +313,8 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
       {!confirmDelete && renderAssistant && <details className="assistant-details"><summary>Assistente</summary>{renderAssistant(draft.text)}</details>}
     </> : <>
       {!classicHome && searchBox}
-      {view === 'plan' && !term && agenda.length > 0 && <section className="agenda">
+      {navigation && (!!conversations.length || marks.filtered) && marks.filters}
+      {view === 'plan' && !marks.filtered && !term && agenda.length > 0 && <section className="agenda">
         <h2>Pendentes · {agenda.length}</h2>
         {agenda.slice(0,agendaSize).map(({task,conversation},i) => <button key={i} className="secondary" disabled={busy}
           onClick={() => open(conversation)}><strong>{task.label}</strong><small>{[task.owner,conversation.title].filter(Boolean).join(' · ')}</small>
@@ -312,12 +325,13 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
         {visible.map(conversation => <li key={conversation.id}>
           <button className="button secondary" onClick={() => open(conversation)} disabled={busy}>
             {!onLocalCopy && <MessageSquare size={18}/>}
-            <strong>{conversation.title}{totals.has(conversation.id) && <small> · {totals.get(conversation.id)} tarefas</small>}</strong><span>{snippet(conversation.text,term)}</span>
+            <strong>{marks.items[conversation.id]?.star && '★ '}{conversation.title}
+              {marks.items[conversation.id]?.tags.map(t=><small key={t}> #{t}</small>)}{totals.has(conversation.id) && <small> · {totals.get(conversation.id)} tarefas</small>}</strong><span>{snippet(conversation.text,term)}</span>
             {!onLocalCopy && conversation.updated && <time dateTime={new Date(conversation.updated).toISOString()}>{dateLabel.format(conversation.updated)}</time>}
             {!onLocalCopy && <ChevronRight size={16}/>}
           </button>
         </li>)}
-      </ul> : navigation && !term && !connectionError ? <Examples open={(title,text,initialView) => {
+      </ul> : navigation && !marks.filtered && !term && !connectionError ? <Examples open={(title,text,initialView) => {
         setDraft({title,text,example:{title,text}})
         setConsent(false)
         setConfirmDelete(false)
@@ -325,7 +339,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
         setView(view === 'text' ? initialView : view)
       }}/> : !connectionError && <div className="empty-list">
         {!onLocalCopy && <MessageSquare size={20}/>}
-        <p>{term ? 'Nenhuma conversa encontrada.' : 'Nenhuma conversa salva ainda.'}</p>
+        <p>{term || marks.filtered ? 'Nenhuma conversa encontrada.' : 'Nenhuma conversa salva ainda.'}</p>
       </div>}
     </>}
   </Container>
