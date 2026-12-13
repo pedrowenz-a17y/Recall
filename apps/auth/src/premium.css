@@ -58,3 +58,9 @@
  .edit-layout .editor-tools{flex-wrap:wrap}
  .premium-chat{height:29dvh}
 }
+.skill-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(216px,100%),1fr));gap:8px;margin-block:18px}
+.skill-grid button.secondary{display:flex;align-items:flex-start;justify-content:flex-start;text-align:left;padding:14px;white-space:normal;gap:12px;min-width:0}
+.skill-grid button svg{flex-shrink:0;color:var(--accent)}
+.skill-grid small{display:block;font-weight:430;line-height:1.4;margin-top:5px}
+.skill-grid button[aria-pressed=true]{border-color:var(--accent);background:var(--selected)}
+.skill-results{margin:20px 0;border-top:1px solid var(--edge);padding-top:17px}

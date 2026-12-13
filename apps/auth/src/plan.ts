@@ -63,9 +63,9 @@ export function calendar(title: string, tasks: Task[]) {
   return [...lines,'END:VCALENDAR',''].map(fold).join('\r\n')
 }
 
-export function downloadFile(title: string, content: string, ext: 'txt'|'ics'|'md') {
+export function downloadFile(title: string, content: string, ext: 'txt'|'ics'|'md'|'srt'|'vtt'|'json') {
   const link = document.createElement('a')
-  const mime = {txt:'text/plain',ics:'text/calendar',md:'text/markdown'}[ext]
+  const mime = {srt:'application/x-subrip',vtt:'text/vtt',json:'application/json',txt:'text/plain',ics:'text/calendar',md:'text/markdown'}[ext]
   link.href = URL.createObjectURL(new Blob([content], { type: mime + ';charset=utf-8' }))
   link.download = (title.trim().replace(/[^\p{L}\p{N} _-]/gu,'_').slice(0,110) || 'Recall') + '.' + ext
   link.click()
