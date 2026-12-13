@@ -1,5 +1,7 @@
 # Recall AI · Candidata Premium
 
+**Atualização posterior ao vídeo** · [Ativar o ElevenLabs na gravação](../../docs/ELEVENLABS.md) · [Ver a nova tela](telas/elevenlabs.png). O ZIP atual carrega index-VNGNW8_f.js e inclui um serviço opcional com dependências isoladas. As medições e o vídeo abaixo se referem à candidata Premium anterior à integração.
+
 13/12/2026 · Cloud Connect · branch `recall-transcricao-inteligente` · base `8da8cd0` · código avaliado `7a70614`
 
 **[Baixar a atualização web](../Recall-SaaS-PWA.zip)** · [Vídeo de 57 segundos](../Recall-Premium.mp4) · [55 capturas](telas/) · [Auditoria e andamento](../../RECALL_PREMIUM_UPDATE_STATUS.md) · [Alterações](../../CHANGELOG.md)
@@ -133,7 +135,7 @@ npx --yes firebase-tools@15.38.1 hosting:channel:deploy premium --expires 1d --p
 npx --yes firebase-tools@15.38.1 deploy --only hosting --project recall-806ea
 ```
 
-4. Confirme o término no terminal. Confira [a raiz](https://recall-806ea.web.app/) e [o app](https://recall-806ea.web.app/app) em janela privativa. O pacote atual usa `index-w5rhmHr_.js`. O HTML observado antes usava `index-SrQj5Rk_.js`. No PWA, salve o trabalho e feche todas as janelas antes de reabrir. Evite apagar os dados do site.
+4. Confirme o término no terminal. Confira [a raiz](https://recall-806ea.web.app/) e [o app](https://recall-806ea.web.app/app) em janela privativa. A candidata original usava `index-w5rhmHr_.js`. O HTML observado antes usava `index-SrQj5Rk_.js`. No PWA, salve o trabalho e feche todas as janelas antes de reabrir. Evite apagar os dados do site.
 5. Para reverter, use o histórico de versões do Firebase Hosting e restaure a versão identificada no passo 1. Revalide as duas rotas e a atualização do PWA. Reverter o frontend não restaura documentos apagados. Preserve os backups locais, pois a versão antiga pode ignorar campos novos.
 
 **Custos potenciais.** Hosting e tráfego de mídia, leituras, gravações e armazenamento do Firestore, provedores de autenticação, App Check e tokens da IA conforme plano e volume. O modelo local consome CPU, memória, energia e banda na primeira obtenção. Um instalador Windows assinado envolve certificado e ambiente de empacotamento. Nenhum valor foi estimado sem volume de uso.
