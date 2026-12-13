@@ -3,6 +3,17 @@ import { readAudio } from './live-audio'
 export type Media = { blob:Blob; peaks:number[] }
 const rate=16000
 const block=rate*24
+// Keep every sample. Prefer a quiet 80 ms boundary near the end of a window.
+export function boundary(pcm:Float32Array){
+  let best=pcm.length, min=.012
+  for(let end=pcm.length;end>=rate*20;end-=320){
+    let energy=0
+    for(let j=end-1280;j<end;j++)energy+=pcm[j]*pcm[j]
+    const rms=Math.sqrt(energy/1280)
+    if(rms<min){min=rms;best=end}
+  }
+  return best
+}
 
 // Keep just one recognition window in flight. No video frames are decoded.
 export async function* frames(file:File):AsyncGenerator<{samples:Float32Array;start:number}>{
@@ -29,8 +40,12 @@ export async function* frames(file:File):AsyncGenerator<{samples:Float32Array;st
           data[offset++]=sum/channels.length
           next++
           if(offset===block){
-            emitted=true;yield {samples:data,start}
-            offset=0;data=new Float32Array(block)
+            const cut=boundary(data)
+            emitted=true;yield {samples:data.slice(0,cut),start}
+            offset=block-cut
+            const remainder=data.subarray(cut)
+            data=new Float32Array(block);data.set(remainder)
+            start+=cut/16
           }
         }
       }
@@ -40,7 +55,12 @@ export async function* frames(file:File):AsyncGenerator<{samples:Float32Array;st
     finally{input.dispose()}
   }
   const mono=await readAudio(file)
-  for(let i=0;i<mono.length;i+=block)yield {samples:mono.slice(i,i+block),start:i/16}
+  for(let i=0;i<mono.length;){
+    const slice=mono.subarray(i,i+block)
+    const length=slice.length===block?boundary(slice):slice.length
+    yield {samples:slice.slice(0,length),start:i/16}
+    i+=length
+  }
 }
 
 export function peaksOf(samples:Float32Array){

@@ -4,6 +4,7 @@ import { Signal } from './signal'
 import { clock, LiveAudio, type InputMode, type Meter, type Segment } from './live-audio'
 
 import {PlaybackCopy,frames,peaksOf,type Media} from './media'
+function stamp(ms:number){return clock(ms)+'.'+String(Math.floor(ms)%1000).padStart(3,'0')}
 const sources = [
   { key: 'system', label: 'Som do PC', Icon: MonitorSpeaker },
   { key: 'mic', label: 'Microfone', Icon: Mic },
@@ -13,7 +14,10 @@ const sources = [
 type Phase = 'setup' | 'loading' | 'ready' | 'requesting' | 'listening' | 'paused' | 'failed'
 type Job = { samples: Float32Array; source: string; start: number }
 
-export function AudioDialog({ onClose, onTranscript, quick=false,startFile=false,startMic=false }: {
+export type BatchResult={key:string;title:string;text:string;media?:Media}
+type Selection={file:File;title:string;key:string;status:string}
+export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFile=false,startMic=false }: {
+  onBatch:(result:BatchResult)=>void
   startFile?:boolean
   startMic?:boolean
   quick?: boolean
@@ -39,7 +43,31 @@ export function AudioDialog({ onClose, onTranscript, quick=false,startFile=false
   const [privateReview,setPrivateReview]=useState(quick)
   const [consent, setConsent] = useState(false)
   const [model, setModel] = useState<File>()
-  const [audio, setAudio] = useState<File>()
+  const [files,setFiles]=useState<Selection[]>([])
+  const [keep,setKeep]=useState(true)
+  const [activeFile,showFile]=useState('')
+  const [quiet,setQuiet]=useState(false)
+  const [test,setTest]=useState<number>()
+  const micTest=useRef<LiveAudio|null>(null)
+  function stopTest(){micTest.current?.close();micTest.current=null;setTest(undefined)}
+  async function testMic(){
+    if(micTest.current){stopTest();return}
+    setError('')
+    const session=new LiveAudio(0,{meter:m=>{setTest(m.levels[0]);if(m.elapsed>8000)stopTest()},speech:()=>{},paused:stopTest})
+    micTest.current=session
+    setTest(0)
+    try{
+      await session.start(false,true,device)
+      if(micTest.current===session)setDevices((await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.deviceId))
+    }catch{if(micTest.current===session){stopTest();setError('Confira o microfone e a permissão de acesso.')}}
+  }
+  function selectFiles(list:FileList|null){
+    if(!list?.length)return
+    if(list.length>20||privateReview&&list.length>1){setError(privateReview?'A revisão temporária aceita um arquivo por vez.':'Escolha até 20 arquivos por lote.');return}
+    if([...list].some(f=>!f.size||f.size>512*1024*1024)){setError('Escolha arquivos não vazios de até 512 MB cada.');return}
+    setError('')
+    setFiles(Array.from(list,file=>({file,key:crypto.randomUUID(),title:file.name.replace(/\.[^.]+$/,'').slice(0,140)||'Transcrição',status:'Aguardando'})))
+  }
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const [segments, setSegments] = useState<Segment[]>([])
@@ -51,6 +79,7 @@ export function AudioDialog({ onClose, onTranscript, quick=false,startFile=false
   const result = segments.map(part => '[' + clock(part.start) + '] ' + part.source + ': ' + part.text).join('\n\n')
 
   function release() {
+    micTest.current?.close();micTest.current=null
     capture.current?.close()
     capture.current = null
     worker.current?.terminate()
@@ -102,6 +131,8 @@ export function AudioDialog({ onClose, onTranscript, quick=false,startFile=false
 
   async function prepare() {
     setError('')
+    stopTest()
+    const pendingFiles=files.filter(v=>v.status!=='Concluído')
     setStatus(model ? 'Verificando o modelo do PC…' : 'Preparando o Whisper…')
     setPhase('loading')
     let engine: Worker
@@ -111,7 +142,30 @@ export function AudioDialog({ onClose, onTranscript, quick=false,startFile=false
     engine.onerror = () => {
       if (worker.current === engine) fail('O navegador não conseguiu iniciar o Whisper.')
     }
-    const lines:string[]=[], peaks:number[]=[]
+    let lines:string[]=[], peaks:number[]=[],index=0
+    let item=pendingFiles[index]
+    let audio=item?.file
+    function progress(status:string){
+      const key=item.key
+      setFiles(old=>old.map(v=>v.key===key?{...v,status}:v))
+    }
+    async function next(status:string){
+      progress(status)
+      void iterator.current?.return(undefined).catch(()=>{})
+      iterator.current=null
+      lines=[];peaks=[];setPending(0)
+      item=pendingFiles[++index]
+      if(!item){
+        release();setPhase('setup');showFile('');setStatus('');return
+      }
+      audio=item.file
+      await begin()
+    }
+    async function begin(){
+      progress('Transcrevendo');showFile(item.title)
+      iterator.current=frames(audio)
+      await advance()
+    }
     async function advance(){
       if(!audio||!iterator.current)return
       try{
@@ -119,9 +173,20 @@ export function AudioDialog({ onClose, onTranscript, quick=false,startFile=false
         if(worker.current!==engine)return
         if(chunk.done){
           const text=lines.join('\n\n')
-          if(!text||text.length>100000){fail('Sem fala reconhecida ou texto muito longo. Tente um trecho menor.');return}
-          release()
-          onTranscript(audio.name.replace(/\.[^.]+$/, '').slice(0,140)||'Transcrição',text,privateReview,privateReview?undefined:{blob:audio,peaks})
+          if(!text||text.length>100000){
+            const reason=!text?'Sem fala reconhecida.':'Texto acima de 100 mil caracteres. Divida o arquivo.'
+            if(files.length>1)await next(reason)
+            else fail(reason)
+            return
+          }
+          const media=privateReview||!keep?undefined:{blob:audio,peaks}
+          if(files.length>1){
+            onBatch({key:item.key,title:item.title,text,media})
+            await next('Concluído')
+          }else{
+            release()
+            onTranscript(item.title,text,privateReview,media)
+          }
           return
         }
         const {start,samples}=chunk.value
@@ -130,7 +195,10 @@ export function AudioDialog({ onClose, onTranscript, quick=false,startFile=false
         jobs.current.push({samples,start,source:'Arquivo'})
         sendNext()
       }catch{
-        if(worker.current===engine)fail('Não foi possível ler a faixa de áudio. Tente WAV ou MP3 de até 64 MB.')
+        if(worker.current===engine){
+          if(files.length>1)await next('Falha na decodificação.')
+          else fail('Não foi possível ler a faixa de áudio. Tente WAV ou MP3 de até 64 MB.')
+        }
       }
     }
     engine.onmessage = async ({ data }) => {
@@ -139,14 +207,15 @@ export function AudioDialog({ onClose, onTranscript, quick=false,startFile=false
       if (data.status) { setStatus(data.status); return }
       if (data.ready) {
         if (!audio || !isFile) { setPhase('ready'); setStatus(''); return }
-        iterator.current=frames(audio)
-        await advance()
+        await begin()
         return
       }
       const finished = jobs.current.shift()
       if (!finished) return
       if (isFile && audio) {
-        if(data.text)lines.push('['+clock(finished.start)+'] '+data.text)
+        if(data.parts?.length){
+          for(const p of data.parts)lines.push('['+stamp(finished.start+p.start)+'–'+stamp(finished.start+p.end)+'] '+p.text)
+        }else if(data.text)lines.push('['+clock(finished.start)+'] '+data.text)
         await advance()
         return
       }
@@ -163,8 +232,13 @@ export function AudioDialog({ onClose, onTranscript, quick=false,startFile=false
   async function start() {
     setPhase('requesting')
     setError('')
+    let last=meter.elapsed
     const session = new LiveAudio(meter.elapsed, {
-      meter: setMeter,
+      meter:m=>{
+        if(m.levels.some(level=>level>5))last=m.elapsed
+        setQuiet(m.elapsed-last>5000)
+        setMeter(m)
+      },
       pcm:privateReview?undefined:channels=>copy.current.append(channels),
       speech(block, source) {
         const samples = Float32Array.from(block.pcm, value => value / 32768)
@@ -200,6 +274,8 @@ export function AudioDialog({ onClose, onTranscript, quick=false,startFile=false
     setError('')
     setPending(0)
     setStatus('')
+    showFile('')
+    setFiles(f=>f.map(v=>v.status==='Transcrevendo'?{...v,status:'Cancelado'}:v))
     copy.current=new PlaybackCopy()
     setMeter({ elapsed: 0, levels: [] })
     setPhase('setup')
@@ -213,50 +289,63 @@ export function AudioDialog({ onClose, onTranscript, quick=false,startFile=false
       <div className="sources" role="group" aria-label="Fonte de áudio">
         {sources.map(({key,label,Icon}) => <button key={key} className="secondary" aria-pressed={key === mode}
           disabled={(key === 'system' && !canShare) || (key !== 'file' && !canRecord)}
-          onClick={() => { setMode(key); setConsent(false); setError('') }}><Icon size={21}/>{label}</button>)}
+          onClick={() => { stopTest();setMode(key); setConsent(false); setError('') }}><Icon size={21}/>{label}</button>)}
       </div>
       {(!canShare || !canRecord) && <p>Para compartilhar o som do PC, use o Chrome ou Edge no computador.</p>}
       {mode === 'system' && <>
         <p>Escolha uma aba ou tela e marque <strong>Compartilhar áudio</strong>.</p>
         <label className="check"><input type="checkbox" checked={microphone} onChange={e => setMicrophone(e.target.checked)}/> Incluir meu microfone</label>
       </>}
-      {isFile && <label className="audio-picker"><FileAudio size={22}/>{audio?.name || 'Escolher áudio'}
-        <small>Até 512 MB com WebCodecs · outros formatos até 64 MB</small>
-        <input type="file" accept="audio/*,video/*,.m4a,.wav,.mp3,.webm" onChange={event => {
-          const selected = event.target.files?.[0]
-          setAudio(selected)
-          setError(selected && selected.size > 512*1024*1024 ? 'Escolha um arquivo de até 512 MB.' : '')
-        }}/>
-      </label>}
+      {isFile&&<>
+        <label className="audio-picker" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();selectFiles(e.dataTransfer.files)}}>
+          <FileAudio size={22}/>Escolher ou soltar arquivos
+          <small>Até 512 MB por arquivo com WebCodecs · outros formatos até 64 MB</small>
+          <input type="file" multiple={!privateReview} accept="audio/*,video/*,.m4a,.wav,.mp3,.webm,.flac,.mov,.ogg,.aac" onChange={e=>{selectFiles(e.target.files);e.target.value=''}}/>
+        </label>
+        <div className="batch">{files.map(item=><div key={item.key}>
+          <label>{item.file.name} · {(item.file.size/1048576).toFixed(2)} MB · {item.status}
+            <input aria-label={'Título de '+item.file.name} maxLength={140} value={item.title} disabled={item.status==='Concluído'}
+              onChange={e=>setFiles(files.map(i=>i===item?{...i,title:e.target.value}:i))}/>
+          </label>
+          <button className="secondary" aria-label={'Remover '+item.file.name} onClick={()=>{setFiles(files.filter(i=>i!==item));setError('')}}><X size={16}/></button>
+        </div>)}</div>
+        {!privateReview&&files.length>0&&<label className="check"><input type="checkbox" checked={keep} onChange={e=>setKeep(e.target.checked)}/>Manter o áudio para ouvir durante a revisão</label>}
+      </>}
       <div className="audio-options"><label>Idioma<select value={language} onChange={e=>setLanguage(e.target.value)}>
         <option value="pt">Português</option><option value="auto">Detectar</option><option value="en">Inglês</option><option value="es">Espanhol</option>
       </select></label>
       {!isFile&&(mode==='mic'||microphone)&&devices.length>0&&<label>Entrada<select value={device} onChange={e=>setDevice(e.target.value)}>
         <option value="">Padrão</option>{devices.map((d,i)=><option key={d.deviceId} value={d.deviceId}>{d.label||'Microfone '+(i+1)}</option>)}
       </select></label>}</div>
+      {!isFile&&(mode==='mic'||microphone)&&<>
+        <button className="secondary" onClick={()=>void testMic()}>{test===undefined?'Testar microfone':'Encerrar teste'}</button>
+        {test!==undefined&&<meter aria-label="Nível do teste" value={test} min={0} max={100}/>}
+      </>}
       <label className="review-option">
-        <input type="checkbox" checked={privateReview} onChange={event=>setPrivateReview(event.target.checked)}/>
+        <input type="checkbox" disabled={files.length>1} checked={privateReview} onChange={event=>setPrivateReview(event.target.checked)}/>
         <span>Só revisar e copiar<small>Sem histórico, rascunhos ou IA na nuvem.</small></span>
       </label>
       <div className="model-row">
         <HardDrive size={19}/>
         <div><strong>{model ? 'Whisper Small · PC' : 'Whisper Tiny · Automático'}</strong>
-          <small>{model ? model.name : 'Download no primeiro uso.'}</small></div>
+          <small>{model ? model.name+' · '+(model.size/1048576).toFixed(1)+' MB' : 'Rápido · download no primeiro uso.'}</small></div>
         {model ? <button className="text-button" onClick={() => setModel(undefined)}>Automático</button> :
         <label className="import-file secondary">Usar modelo do PC<input type="file" accept=".bin" onChange={event => setModel(event.target.files?.[0])}/></label>}
       </div>
-      <details className="model-help"><summary>Opções do modelo</summary><p>Para usar o Whisper Small, selecione o arquivo ggml-small-q5_1.bin na pasta whisper do Recall para Windows.</p></details>
-      {!isFile && <label className="check"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)}/> Tenho autorização para transcrever esta conversa.</label>}
-      <button className="prepare" disabled={isFile ? !audio || !!error : !consent} onClick={() => void prepare()}>
-        <AudioLines size={18}/>{isFile ? 'Transcrever arquivo' : 'Preparar Whisper'}
+      <details className="model-help"><summary>Opções do modelo</summary><p>O Small usa mais memória e pode melhorar o reconhecimento. Para usá-lo, selecione o arquivo ggml-small-q5_1.bin na pasta whisper do Recall para Windows.</p></details>
+      {!isFile && <label className="check"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)}/> Avisei os participantes e tenho autorização para transcrever esta conversa.</label>}
+      <button className="prepare" disabled={isFile ? !files.some(v=>v.status!=='Concluído') || files.some(v=>!v.title.trim()) || !!error : !consent} onClick={() => void prepare()}>
+        <AudioLines size={18}/>{isFile ? files.length>1?'Transcrever lote':'Transcrever arquivo' : 'Preparar Whisper'}
       </button>
     </> : <>
+      {isFile&&phase==='loading'&&<><strong>{activeFile}</strong>{files.length>1&&files.map(v=><p key={v.key}>{v.title} · {v.status}</p>)}</>}
       {phase === 'loading' && <p role="status">{status}</p>}
       {phase === 'requesting' && <p role="status">Aguardando permissão do navegador…</p>}
       {!isFile && phase !== 'loading' && <div className="studio">
         <div className="studio-bar"><strong>{listening ? 'Capturando' : phase === 'paused' ? 'Pausado' : phase === 'ready' ? 'Whisper pronto' : 'Captura parada'}</strong>
           <time>{clock(meter.elapsed)}</time></div>
-        {listening && <Signal level={Math.max(0,...meter.levels)}/>}
+        {listening && <><Signal level={Math.max(0,...meter.levels)}/><small>{mode==='mic'||microphone?devices.find(d=>d.deviceId===device)?.label||'Microfone padrão':'Som compartilhado'}</small>
+          {quiet&&<p role="status">Sem sinal há 5 segundos. Confira a entrada.</p>}</>}
         {mode === 'system' && <label>Som compartilhado<meter min="0" max="100" value={meter.levels[0] ?? 0}/></label>}
         {(mode === 'mic' || microphone) && <label>Microfone<meter min="0" max="100" value={meter.levels[mode === 'mic' ? 0 : 1] ?? 0}/></label>}
         {segments.length > 0 && <div className="live-text" ref={preview}>{segments.map(({start,source,text},i) =>
@@ -278,6 +367,7 @@ export function AudioDialog({ onClose, onTranscript, quick=false,startFile=false
     {!privateReview&&meter.elapsed>1800000&&<p role="status">Acima de 30 min, só o texto fica disponível na revisão.</p>}
     {result.length > 100000 && <p role="alert">A transcrição excede o limite do editor. Copie o texto em partes.</p>}
     {error && <p role="alert">{error}</p>}
+    {files.some(v=>v.status==='Concluído')&&<button className="secondary" onClick={close}>Ver arquivos prontos</button>}
     <p className="privacy">Whisper neste dispositivo · O áudio fica aqui.{!privateReview && ' Salvar na conta envia o texto à nuvem.'}</p>
   </dialog>
 }

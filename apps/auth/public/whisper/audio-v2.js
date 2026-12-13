@@ -17,7 +17,8 @@ async function localModel(file) {
         language, audioCtx: 'auto', maxThreads: 1, temperatureInc: 0, bestOf: 1,
         onProgress: percent => self.postMessage({ status: 'Transcrevendo · ' + percent + '%' }),
       }).promise
-      return response.result
+      const parts=response.segments?.map(s=>({start:s.t0*10,end:s.t1*10,text:s.text?.trim()}))
+      return {text:response.result,parts}
     }
   } finally { URL.revokeObjectURL(url) }
 }
@@ -35,9 +36,9 @@ async function automaticModel() {
       }
     },
   })
-  return async samples => (await pipelineASR(samples, {
+  return async samples => await pipelineASR(samples, {
     language: language==='auto'?undefined:language, task: 'transcribe', chunk_length_s: 30, stride_length_s: 5,
-  })).text
+  })
 }
 
 self.onmessage = async ({ data }) => {
@@ -47,8 +48,10 @@ self.onmessage = async ({ data }) => {
       recognize = await (data.file ? localModel(data.file) : automaticModel())
       self.postMessage({ ready: true })
     } else {
-      const text = await recognize(data.samples)
-      self.postMessage({ text: text.trim() })
+      if (!data.samples.some(sample=>sample!==0)) { self.postMessage({text:''}); return }
+      const {text,parts}=await recognize(data.samples)
+      const valid=parts?.length && parts.every(p=>Number.isFinite(p.start)&&p.start>=0&&p.end>p.start&&p.end<=data.samples.length/16+20&&p.text)
+      self.postMessage({text:text.trim(),parts:valid?parts:undefined})
     }
   } catch (error) {
     let message = 'Falha ao processar o áudio. Tente um trecho menor ou outro modelo.'

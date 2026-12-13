@@ -83,6 +83,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
     window.addEventListener('recall-restored',refresh)
     return ()=>window.removeEventListener('recall-restored',refresh)
   },[])
+  const [queue,enqueue]=useState<import('./audio-dialog').BatchResult[]>([])
   const [quick,setQuick]=useState(false)
 
   const searchInput = useRef<HTMLInputElement>(null)
@@ -99,7 +100,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
     return () => document.removeEventListener('keydown',shortcut)
   },[!!navigation,busy])
   useEffect(() => { if (draft && navigation) window.scrollTo(0,0) },[!!draft])
-  const unsaved = !onLocalCopy && (edited || (guest && conversations.length > 0))
+  const unsaved = !onLocalCopy && (queue.length>0 || edited || (guest && conversations.length > 0))
   useEffect(() => {
     if (!unsaved) return
     function warn(event: BeforeUnloadEvent) { event.preventDefault() }
@@ -282,7 +283,14 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
       <button disabled={busy} onClick={()=>{recovery.dismiss(id,true);setDraft(copy);setConsent(false);setConfirmDelete(false);setView('text');setError('')}}>Recuperar cópia</button>
       <button className="secondary" onClick={()=>{if(confirm('Descartar este rascunho?')) recovery.dismiss(id)}}>Descartar</button>
     </div>)}
-    {classicHome && !draft && <WebCapture guest={guest} reviewNow={()=>setQuick(true)} quick={quick} finishQuick={()=>setQuick(false)} busy={busy} onCreate={() => open()} onImport={() => importInput.current?.click()} onTranscript={(title, text, media) => {
+    {!draft&&queue.length>0&&<section className="batch" aria-label="Transcrições do lote">
+      <h2>Prontas para revisar</h2><small>Abra e salve cada texto antes de sair. A fila fica só nesta janela.</small>
+      {queue.map(item=><div key={item.key}><button className="secondary" disabled={busy} onClick={()=>{
+        setView('text');setDraft(item);setConsent(false);setConfirmDelete(false);setError('')
+        enqueue(q=>q.filter(v=>v.key!==item.key))
+      }}>{item.title}</button><button className="text-button" onClick={()=>exportText(item)}>TXT</button></div>)}
+    </section>}
+    {classicHome && !draft && <WebCapture guest={guest} onBatch={result=>enqueue(q=>[...q,result])} reviewNow={()=>setQuick(true)} quick={quick} finishQuick={()=>setQuick(false)} busy={busy} onCreate={() => open()} onImport={() => importInput.current?.click()} onTranscript={(title, text, media) => {
       setConsent(false)
       setConfirmDelete(false)
       setError('')

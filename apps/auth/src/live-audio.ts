@@ -56,7 +56,7 @@ export class LiveAudio {
   }
 
   async start(system: boolean, microphone: boolean,device='') {
-    const names = []
+    const names:string[] = []
     const context = new AudioContext({ sampleRate: 16000 })
     this.context = context
     if (system) {
@@ -87,7 +87,7 @@ export class LiveAudio {
     this.streams.forEach((stream, index) => {
       const track = stream.getAudioTracks()[0]
       if (track?.readyState !== 'live') throw new Error('O compartilhamento foi encerrado. Escolha a fonte novamente.')
-      track.onended = () => this.pause('O compartilhamento foi encerrado.')
+      track.onended = () => this.pause(names[index]==='Microfone'?'Microfone desconectado. Confira a entrada antes de retomar.':'O compartilhamento foi encerrado.')
       context.createMediaStreamSource(new MediaStream([track])).connect(node, 0, index)
     })
     node.onprocessorerror = () => this.finish('O navegador interrompeu o áudio. Revise os últimos trechos.')

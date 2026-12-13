@@ -5,8 +5,9 @@ import { lazy, Suspense } from 'react'
 import { QuickReview } from './quick-review'
 const AudioDialog=lazy(()=>import('./audio-dialog').then(m=>({default:m.AudioDialog})))
 
-export function WebCapture({ guest,onTranscript, onImport, onCreate, busy, quick, reviewNow, finishQuick }: {
+export function WebCapture({ guest,onBatch,onTranscript, onImport, onCreate, busy, quick, reviewNow, finishQuick }: {
   guest:boolean
+  onBatch:(result:import("./audio-dialog").BatchResult)=>void
   reviewNow:()=>void
   quick:boolean
   finishQuick:()=>void
@@ -46,7 +47,7 @@ export function WebCapture({ guest,onTranscript, onImport, onCreate, busy, quick
       <p>Escolha o microfone ou um arquivo. O Whisper roda no dispositivo e pode baixar um modelo no primeiro uso. Revise os trechos e abra Relatórios para gerar o documento.</p>
     </details>
     {(audioOpen || quick) && <Suspense fallback={<small role="status">Preparando áudio…</small>}>
-      <AudioDialog startFile={entry==='file'&&!quick} startMic={entry==='mic'&&!quick} quick={quick} onTranscript={(title,text,privateReview,media)=>{
+      <AudioDialog onBatch={onBatch} startFile={entry==='file'&&!quick} startMic={entry==='mic'&&!quick} quick={quick} onTranscript={(title,text,privateReview,media)=>{
         setAudioOpen(false);finishQuick()
         if (privateReview) setReview(text)
         else onTranscript(title,text,media)
