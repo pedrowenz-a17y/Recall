@@ -1,0 +1,22 @@
+:root{--unit:4px;--radius:14px;--lift:0 12px 48px #0002;--fast:155ms;--glide:340ms;--flow:cubic-bezier(.19,.8,.23,1);--rail-type:14px;--premium-ink:var(--ink);--selected:color-mix(in srgb,var(--accent) 13%,var(--field))}
+.account-nav>button.rail-new{background:var(--selected);color:var(--ink);border:1px solid color-mix(in srgb,var(--accent) 32%,transparent);margin-bottom:10px;font-weight:600}
+.account-nav .rail-new svg{color:var(--accent)}
+.account-nav .library-more{border-top:1px solid var(--line);padding-top:8px;margin-top:12px}
+.account-nav .lib-entry button[aria-current=page]{background:var(--selected);color:var(--ink)}
+.library .lib-entry,.library details{min-width:0}
+.account-nav .library summary,.library .lib-entry>button{font-size:var(--rail-type)}
+.workspace .studio-sub{margin:-6px auto 0;text-align:center;color:var(--muted);font-size:15px;line-height:1.45;text-wrap:balance}
+.workspace .studio-head{justify-content:center;margin:0 auto 18px}
+.workspace .studio-head h1{font-size:clamp(32px,4.35vw,64px);font-weight:610;letter-spacing:-.069em}
+.workspace .studio-head span{display:none}
+.session-note,.guide{text-align:center;color:var(--muted);font-size:13px;display:block;margin:15px auto;line-height:1.55;max-width:54ch}
+.guide summary{cursor:pointer;color:var(--ink)}
+.organizer[data-panel=search]{max-width:640px}
+.org-panel{margin-top:20px}
+.palette-list :is(div,strong,span){overflow-wrap:anywhere;min-width:0}
+:where(.workspace,dialog,.account-nav) :is(button,summary,select,input,textarea,a):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+ :root:not([data-panels=false],[data-motion-mode=reduce],[data-motion-mode=off]) :is(.palette-list,.org-panel,.lib-context,.guide[open] p,.recorder .studio,.reading-tabs,.reports .pages,.premium-dock,.premium-chat article,.skill-results,.chapter-list){animation:recall-in var(--glide) var(--flow) both}
+ :root:not([data-panels=false],[data-motion-mode=reduce],[data-motion-mode=off]) .account-nav button:active{transform:scale(.975)}
+ @keyframes recall-in{from{opacity:0;transform:translateY(6px)}}
+}

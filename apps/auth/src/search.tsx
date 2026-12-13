@@ -32,7 +32,7 @@ export function Palette({query,change,results,loading}:{
   return <>
     <input type="search" role="combobox" autoComplete="off" aria-label="Busca global" aria-expanded="true"
       aria-controls={id} aria-activedescendant={active>=0?id+'-'+active:undefined} aria-autocomplete="list"
-      placeholder="Conversas, tarefas, reuniões ou comandos" value={query}
+      placeholder="Conversas, etiquetas, pastas ou comandos" value={query}
       onChange={event=>{change(event.target.value);setIndex(0)}}
       onKeyDown={event=>{
         if (event.nativeEvent.isComposing || !results.length) return
@@ -54,6 +54,6 @@ export function Palette({query,change,results,loading}:{
         </div>
       })}
     </div>
-    {!loading && !results.length && <p role="status">Nenhum resultado nas conversas carregadas ou na agenda.</p>}
+    {!loading && !results.length && <p role="status">Nenhum resultado nas conversas carregadas.</p>}
   </>
 }

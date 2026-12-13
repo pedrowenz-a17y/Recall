@@ -1,5 +1,5 @@
 import { useEffect,useState } from 'react'
-import { History, Folders, Archive, Ellipsis, Folder, FolderPlus, Star, Trash2 } from 'lucide-react'
+import { History, Archive, Ellipsis, Folder, FolderPlus, Star, Trash2 } from 'lucide-react'
 import {read,storage} from './personal'
 import type {OrganizerData} from './organization'
 import type {Conversation} from './conversations'
@@ -21,7 +21,8 @@ export function useShelf(scope:string){
   return {state,change}
 }
 
-export function Library<V>({items,scope,shelf,visit,stars,edit,remove}:{
+export function Library<V>({items,scope,shelf,visit,stars,edit,remove,current,favorite}:{
+  current?:string;favorite:(id:string)=>void
   items:Conversation<V>[];scope:string;shelf:ReturnType<typeof useShelf>
   visit:(item:Conversation<V>)=>void;stars:(id:string)=>boolean
   edit:(item:Conversation<V>,duplicate:boolean)=>void;remove:(item:Conversation<V>)=>void
@@ -46,6 +47,12 @@ export function Library<V>({items,scope,shelf,visit,stars,edit,remove}:{
     if(title.length>48||data.folders.some(f=>f.title.toLowerCase()===title.toLowerCase()))return alert('Escolha outro nome com até 48 caracteres.')
     save({folders:[...data.folders,{title,id:crypto.randomUUID(),parent}]})
   }
+  function rename(id:string,before:string){
+    const title=prompt('Renomear pasta',before)?.trim()
+    if(!title||title===before)return
+    if(title.length>48||data.folders.some(f=>f.id!==id&&f.title.toLowerCase()===title.toLowerCase()))return alert('Escolha outro nome com até 48 caracteres.')
+    save({folders:data.folders.map(f=>f.id===id?{...f,title}:f)})
+  }
   function move(id:string,folder:string){
     if(items.some(c=>c.id===id))save({assignments:{...data.assignments,[id]:folder}})
     setMenu('')
@@ -57,10 +64,11 @@ export function Library<V>({items,scope,shelf,visit,stars,edit,remove}:{
       const id=item.id,k=section+id
       return <div key={k} className="lib-entry" draggable onDragStart={e=>e.dataTransfer.setData('application/recall',id)}
         onContextMenu={e=>{e.preventDefault();setMenu(k)}} onKeyDown={e=>{if(e.key==='Escape')setMenu('')}}>
-        <button title={item.title} aria-label={'Abrir transcrição em '+section+' · '+item.title} onClick={()=>visit(item)}>{item.title}</button>
+        <button aria-current={current===id?'page':undefined} title={item.title} aria-label={'Abrir transcrição em '+section+' · '+item.title} onClick={()=>visit(item)}>{item.title}</button>
         <button aria-expanded={menu===k} aria-label={'Opções de '+item.title} onClick={()=>setMenu(menu===k?'':k)}><Ellipsis size={16}/></button>
         {menu===k && <div className="lib-context">
           {shelf.state[id]!=='trash' && <>
+            <button onClick={()=>{favorite(id);setMenu('')}}>{stars(id)?'Remover dos favoritos':'Favoritar'}</button>
             <button onClick={()=>edit(item,false)}>Renomear</button>
             <button onClick={()=>edit(item,true)}>Duplicar</button>
             <select aria-label="Mover para pasta" value={data.assignments[id]||''} onChange={e=>move(id,e.target.value)}>
@@ -77,18 +85,25 @@ export function Library<V>({items,scope,shelf,visit,stars,edit,remove}:{
     return data.folders.filter(f=>parent?f.parent===parent:!data.folders.some(a=>a.id===f.parent)).map(f=>
       <details key={f.id} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.stopPropagation();move(e.dataTransfer.getData('application/recall'),f.id)}}>
         <summary><Folder size={15}/>{f.title}</summary>
+        <button onClick={()=>rename(f.id,f.title)}>Renomear pasta</button>
         {entries(active.filter(c=>data.assignments[c.id]===f.id),f.title,true)}
         {!parent && <><button onClick={()=>add(f.id)}>+ Subpasta</button>{folders(f.id)}</>}
       </details>)
   }
-  return <section className="library" aria-label="Biblioteca">
+  const buckets:Record<string,Conversation<V>[]>={'Hoje':[],'Ontem':[],'Últimos 7 dias':[],'Anteriores':[]}
+  const days=(d:Date)=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000
+  for(const item of active){
+    const age=days(new Date())-days(new Date(item.updated??0))
+    buckets[age===0?'Hoje':age===1?'Ontem':age<7?'Últimos 7 dias':'Anteriores'].push(item)
+  }
+  return <section className="library"  aria-label="Biblioteca">
     <details><summary><Star size={15}/>Favoritos</summary>{entries(active.filter(i=>stars(i.id)),'Favoritos')}</details>
     <button onClick={()=>add()}><FolderPlus size={16}/>Nova pasta</button>
     {folders()}
-    <details><summary><History size={16}/>Histórico</summary>{entries(active,'Histórico')}</details>
-    <details className="library-more"><summary><Folders size={16}/>Organização local</summary>
+    <details><summary><History size={16}/>Histórico</summary>{Object.entries(buckets).map(([title,list])=>list.length?<div key={title}><small>{title}</small>{entries(list,'Histórico')}</div>:null)}{!active.length&&<small>Sem transcrições</small>}</details>
+    <div className="library-more">
     <details><summary><Archive size={15}/>Arquivo</summary>{entries(items.filter(i=>shelf.state[i.id]==='archive'),'Arquivo')}</details>
     <details><summary><Trash2 size={15}/>Lixeira</summary>{entries(items.filter(i=>shelf.state[i.id]==='trash'),'Lixeira')}</details>
-    <small>Arquivo e lixeira deste navegador</small></details>
+    <small>Arquivo e lixeira deste navegador</small></div>
   </section>
 }

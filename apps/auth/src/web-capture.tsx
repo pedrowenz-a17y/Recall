@@ -5,7 +5,8 @@ import { lazy, Suspense } from 'react'
 import { QuickReview } from './quick-review'
 const AudioDialog=lazy(()=>import('./audio-dialog').then(m=>({default:m.AudioDialog})))
 
-export function WebCapture({ onTranscript, onImport, onCreate, busy, quick, reviewNow, finishQuick }: {
+export function WebCapture({ guest,onTranscript, onImport, onCreate, busy, quick, reviewNow, finishQuick }: {
+  guest:boolean
   reviewNow:()=>void
   quick:boolean
   finishQuick:()=>void
@@ -21,6 +22,7 @@ export function WebCapture({ onTranscript, onImport, onCreate, busy, quick, revi
   const meetDialog = useRef<HTMLDialogElement>(null)
   return <>
     <div className="studio-head"><h1>Nova transcrição</h1><span title="Whisper processa o áudio neste dispositivo"><ShieldCheck size={16}/>Áudio local</span></div>
+    <p className="studio-sub">Grave uma conversa, importe um arquivo ou capture uma reunião.</p>
     <section className="console-hero" data-depth={motion.depth} data-background={motion.background}>
       <Signal paused={audioOpen || quick || !!review}/>
       <button className="start-session" disabled={busy} onClick={() => {setEntry('mic');setAudioOpen(true)}}>
@@ -39,6 +41,10 @@ export function WebCapture({ onTranscript, onImport, onCreate, busy, quick, revi
         <button onClick={() => meetDialog.current?.showModal()}><Video size={17}/>Legendas do Meet</button>
       </div>
     </div>
+    {guest&&<small className="session-note">Visitante · Exporte antes de sair ou recarregar. A lista é temporária.</small>}
+    <details className="guide"><summary>Primeiros passos</summary>
+      <p>Escolha o microfone ou um arquivo. O Whisper roda no dispositivo e pode baixar um modelo no primeiro uso. Revise os trechos e abra Relatórios para gerar o documento.</p>
+    </details>
     {(audioOpen || quick) && <Suspense fallback={<small role="status">Preparando áudio…</small>}>
       <AudioDialog startFile={entry==='file'&&!quick} startMic={entry==='mic'&&!quick} quick={quick} onTranscript={(title,text,privateReview,media)=>{
         setAudioOpen(false);finishQuick()

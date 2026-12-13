@@ -1,7 +1,7 @@
 import { ArrowUpRight, CheckCheck, Download } from 'lucide-react'
 import { lazy,Suspense,useMemo, useState } from 'react'
 
-import { Planner, Report, Study } from './workbench'
+import { Report, Study } from './workbench'
 import type { Task } from './plan'
 
 import type { View } from './views'
@@ -106,7 +106,7 @@ export function Insights({ scope, view, title, text, reveal, download, plan, cha
   const showTasks = view === 'summary' && tasks
   const items = view === 'timeline' ? parts : showTasks ? parts.filter(p => p.action) : keyParts
   const source = (part: Passage) => reveal(part.start, part.start + part.body.length)
-  if (view === 'plan') return <Planner title={title} parts={parts} tasks={plan} change={change}/>
+
   if (!parts.length) return <p>Adicione a transcrição para começar.</p>
   if (view === 'study') return <Study scope={scope} parts={parts}/>
   if (view === 'report') return <Report title={title} tasks={plan} parts={parts} summary={keyParts}/>

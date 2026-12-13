@@ -1,4 +1,4 @@
-import { Clock3, List, Network, ListChecks, Layers, FileOutput, Files, WandSparkles,Waypoints } from 'lucide-react'
+import { Clock3, List, Network, Layers, FileOutput, Files, WandSparkles,Waypoints } from 'lucide-react'
 
 export const tools = [
   { key: 'summary', label: 'Resumo', Icon: List },
@@ -7,8 +7,7 @@ export const tools = [
   { key: 'links', label: 'Conexões', Icon: Waypoints },
   { key: 'map', label: 'Mapa mental', Icon: Network },
   { key: 'timeline', label: 'Linha do tempo', Icon: Clock3 },
-  { key: 'plan', label: 'Tarefas', Icon: ListChecks },
   { key: 'study', label: 'Estudar', Icon: Layers },
-  { key: 'report', label: 'Documentos', Icon: FileOutput },
+  { key: 'report', label: 'Ata e convite', Icon: FileOutput },
 ] as const
 export type View = 'text' | typeof tools[number]['key']

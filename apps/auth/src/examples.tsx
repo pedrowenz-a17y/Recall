@@ -2,7 +2,7 @@ import { ArrowUpRight, BookOpen, Headphones, Presentation } from 'lucide-react'
 import type { View } from './views'
 
 export const examples = [
-  { label:'Reunião', title:'Lançamento do estúdio', view:'plan', icon:Presentation, text:[
+  { label:'Reunião', title:'Lançamento do estúdio', view:'summary', icon:Presentation, text:[
     '[00:02] A abertura do estúdio será no dia 18 de maio.',
     '[00:18] Aprovamos a gravação do piloto com duas câmeras.',
     '[00:34] Lara ficou de enviar os convites até sexta.',

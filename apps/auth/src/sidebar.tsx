@@ -1,4 +1,4 @@
-import { Wrench,ChevronDown,Search,PanelsTopLeft, AudioLines, House, Menu, MessagesSquare, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
+import { Wrench,ChevronDown,Search,Plus, AudioLines, House, Menu, MessagesSquare, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { AccountMenu } from './account-menu'
 import { tools, type View } from './views'
@@ -10,18 +10,24 @@ export type Navigation = {
   leave: () => void
 }
 
-export function Sidebar({ editing,navigation, view, select, organize,children,search }: {
+export function Sidebar({ editing,navigation, view, select, children,search }: {
   editing:boolean
   children:React.ReactNode
   search:()=>void
   navigation: Navigation
-  organize: () => void
   view: View
   select: (view: View, path: string) => void
 }) {
   const { user, route, leave } = navigation
   const [toolsOpen,toggleTools]=useState(false)
-  const [compact, setCompact] = useState(false)
+  const key='recall:rail:v1'
+  const [prefs]=useState(()=>{try{return JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{return {}}})
+  const [compact,setCompact]=useState(prefs.compact===true)
+  const [width,resizeRail]=useState(Math.max(220,Math.min(360,Number(prefs.width)||260)))
+  useEffect(()=>{
+    document.documentElement.style.setProperty('--library-width',width+'px')
+    try{localStorage.setItem(key,JSON.stringify({width,compact}))}catch{/* session only */}
+  },[width,compact])
   const [menu, setMenu] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
   const rail = useRef<HTMLElement>(null)
@@ -73,23 +79,24 @@ export function Sidebar({ editing,navigation, view, select, organize,children,se
         </button>
         <button className="mobile-close" aria-label="Fechar menu" onClick={() => {setMenu(false); toggle.current?.focus()}}><X size={19}/></button>
       </div>
+      <button className="rail-new" title="Nova transcrição" onClick={()=>go('/app')}><Plus size={18}/><span>Nova transcrição</span></button>
       <button aria-current={current('/app')} title="Início" onClick={() => go('/app')}><House size={18}/><span>Início</span></button>
       <button title="Buscar" onClick={()=>{setMenu(false);search()}}><Search size={18}/><span>Buscar</span><kbd aria-hidden="true">Ctrl K</kbd></button>
       <button aria-current={current('/conversas')} title="Conversas" onClick={() => go('/conversas')}><MessagesSquare size={18}/><span>Conversas</span></button>
-      <button title="Organizar" onClick={()=>{setMenu(false);organize()}}><PanelsTopLeft size={18}/><span>Organizar</span></button>
+
       {!editing&&<button title="Ferramentas" aria-expanded={toolsOpen} onClick={()=>toggleTools(!toolsOpen)}><Wrench size={18}/><span>Ferramentas</span><ChevronDown className="rail-arrow" size={15}/></button>}
-      {!editing&&toolsOpen&&tools.map(({key,label,Icon})=><button className="tool-shortcut" key={key} title={label} aria-current={view===key?'page':undefined}
+      {!editing&&toolsOpen&&tools.filter(t=>t.key!=="study"&&t.key!=="report").map(({key,label,Icon})=><button className="tool-shortcut" key={key} title={label} aria-current={view===key?'page':undefined}
         onClick={()=>{toggleTools(false);go('/conversas',key)}}><Icon size={16}/><span>{label}</span></button>)}
       <div onClick={e=>{if((e.target as Element).closest('.lib-entry > button:first-child'))setMenu(false)}}>{children}</div>
       <div className="rail-space"/>
       <AccountMenu user={user} navigation={navigation} leave={leave} onNavigate={()=>setMenu(false)}/>
     </nav>
-    {!compact && <input className="rail-size" aria-label="Largura da barra" type="range" min="220" max="360" defaultValue="260"
+    {!compact && <input className="rail-size" aria-label="Largura da barra" type="range" min="220" max="360" value={width}
       onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId)}}
       onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId)){
         e.currentTarget.value=String(e.clientX)
-        document.documentElement.style.setProperty('--library-width',e.currentTarget.value+'px')
+        resizeRail(+e.currentTarget.value)
       }}}
-      onChange={e=>document.documentElement.style.setProperty('--library-width',e.target.value+'px')}/>}
+      onChange={e=>resizeRail(+e.target.value)}/>}
   </>
 }

@@ -3,7 +3,8 @@ import './precision.css'
 import './focus.css'
 import { CopyText } from './quick-review'
 import { searchKey, snippet } from './search'
-import { Organizer, type Panel } from './organizer'
+import { CommandSearch } from './organizer'
+import './premium.css'
 import { useReading } from './settings'
 import { storage,read,Organize, useMarks, useRecovery } from './personal'
 import { ChevronDown,ChevronRight, Download, FileText, FileUp, MessageSquare, Plus, Search, Save, Trash2 } from 'lucide-react'
@@ -75,7 +76,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
     if(action==='rename')requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('.title-input input')?.select())
     if(action==='duplicate')setDraft(prev=>prev && {...prev,conversation:undefined,title:('Cópia de '+item.title).slice(0,140)})
   }
-  const [panel,setPanel] = useState<Panel>()
+  const [panel,setPanel] = useState<boolean>(false)
   const [restoreVersion,setRestoreVersion]=useState(0)
   useEffect(()=>{
     const refresh=()=>setRestoreVersion(n=>n+1)
@@ -83,7 +84,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
     return ()=>window.removeEventListener('recall-restored',refresh)
   },[])
   const [quick,setQuick]=useState(false)
-  const [todayHost,setTodayHost] = useState<HTMLDivElement|null>(null)
+
   const searchInput = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLUListElement>(null)
   useEffect(() => {
@@ -91,7 +92,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
     function shortcut(event: KeyboardEvent) {
       if (!document.querySelector('dialog[open]') && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
-        setPanel('search')
+        setPanel(true)
       }
     }
     document.addEventListener('keydown',shortcut)
@@ -121,16 +122,17 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
   }, [source, retry])
 
   function select(next: View, path: string) {
+    if (!navigation || busy || document.querySelector('.recorder[open]')) return false
     expandTools(false)
-    if (!navigation || busy) return
     if (next === 'text' && draft) {
-      if (edited && !window.confirm('Descartar as alterações desta conversa?')) return
+      if (edited && !window.confirm('Descartar as alterações desta conversa?')) return false
       setDraft(undefined)
       setError('')
     }
     setView(next)
     setSearch('')
     navigation.navigate(path)
+    return true
   }
 
   function reveal(start: number, end: number) {
@@ -155,7 +157,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
     if (navigation && match) {
       const at = searchKey(body.text).indexOf(match)
       if (at !== -1) reveal(at,at + match.length)
-      else if (searchKey(raw).includes(match)) setView('plan')
+
     }
     setConfirmDelete(false)
     setError('')
@@ -184,7 +186,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
   async function write(draft: Draft<Version | null>, remove = false) {
     const title = draft.title.trim()
     if (!remove && draft.tasks?.some(t => !validTask(t))) {
-      setView('plan')
+      setView('report')
       setError('Preencha ou remova as tarefas em branco e confira os prazos.')
       return
     }
@@ -241,19 +243,6 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
 
   if (!classicHome && navigation && reading.alphabetical) visible.sort((a,b)=>a.title.localeCompare(b.title,'pt-BR',{numeric:true}))
 
-  const {totals,agenda} = useMemo(() => {
-    const map = new Map<string,string>()
-    const agenda: {task:Task; conversation:Conversation<Version | null>}[] = []
-    if (navigation) for (const c of active) {
-      const {tasks} = separatePlan(c.text)
-      for (const task of tasks) if (!task.done) agenda.push({task,conversation:c})
-      if (tasks.length) map.set(c.id,tasks.filter(t => t.done).length + '/' + tasks.length)
-    }
-    agenda.sort((a,b) => (a.task.due || 'z').localeCompare(b.task.due || 'z'))
-    return {totals:map,agenda}
-  }, [active,!!navigation])
-  const [agendaSize,setAgendaSize] = useState(5)
-
   const searchBox = <label className="workspace-search">
     <Search size={17} aria-hidden="true" />
     <input type="search" ref={searchInput} onKeyDown={event=>{
@@ -267,32 +256,25 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
   </label>
 
   const home=classicHome&&!draft
-  const mainTools=['summary','map','reports']
+  const mainTools=['summary','map','reports','skills']
   const editTitle = draft?.conversation ? 'Editar conversa' : 'Nova conversa'
   const Container = onLocalCopy ? 'section' : 'main'
   const selectedTool = tools.find(tool => tool.key === view)
   return <>
-    {navigation && <Sidebar editing={!!draft} navigation={navigation} view={view} select={select} search={()=>setPanel('search')} organize={()=>setPanel('calendar')}>
-      <Library scope={scope} items={conversations} stars={id=>!!marks.items[id]?.star} shelf={shelf} visit={libraryOpen}
+    {navigation && <Sidebar editing={!!draft} navigation={navigation} view={view} select={select} search={()=>setPanel(true)}>
+      <Library scope={scope} current={draft?.conversation?.id} favorite={id=>marks.update(id,{tags:marks.items[id]?.tags??[],star:!marks.items[id]?.star})} items={conversations} stars={id=>!!marks.items[id]?.star} shelf={shelf} visit={libraryOpen}
         edit={(i,duplicate)=>libraryOpen(i,duplicate?'duplicate':'rename')} remove={i=>libraryOpen(i,'delete')}/>
     </Sidebar>}
-    {navigation && <Organizer panel={panel} setPanel={setPanel} scope={scope} items={active} marks={marks.items}
-      todayHost={todayHost} hide={reading.hide} loadMore={loadMore} paging={paging}
-      connectionError={connectionError} loading={loading} editing={draft?.conversation?.id}
-      open={(item,plan,match)=>{
-        if (busy || (edited && !window.confirm('Descartar alterações e abrir a conversa?'))) return false
-        setSearch('')
-        open(item,match??'')
-        setView(plan?'plan':'text')
-        navigation.navigate('/conversas')
-        return true
+    {navigation && panel && <CommandSearch scope={scope} items={active} marks={marks.items} hide={reading.hide}
+      close={()=>setPanel(false)} loadMore={loadMore} paging={paging} loading={loading} error={connectionError}
+      visit={(item,term,next)=>{
+        if(busy || (edited&&!confirm('Descartar alterações e abrir a conversa?')))return
+        setPanel(false);setSearch('');open(item,term);setView(next);navigation.navigate('/conversas')
       }}
-      save={async (item,text)=>{
-        if (source) {
-          await source.write(item,{title:item.title,text})
-        } else {
-          setConversations(list=>list.map(c=>c.id===item.id?{...c,text,updated:Date.now()}:c))
-        }
+      command={(next,target)=>{
+        setPanel(false)
+        if(target==='.visuals-button'){document.querySelector<HTMLButtonElement>(target)?.click();return}
+        if(select(next,next==='text'?'/app':'/conversas')&&target)requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>(target)?.click())
       }}/>}
     <Container hidden={hidden} className="workspace" data-home={home} data-unsaved={unsaved || undefined} aria-busy={busy} aria-label={onLocalCopy ? 'Conversas da conta' : undefined}>
     {!draft && recovery.backups.map(({id,copy})=><div key={id} className="organize restore">
@@ -300,13 +282,13 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
       <button disabled={busy} onClick={()=>{recovery.dismiss(id,true);setDraft(copy);setConsent(false);setConfirmDelete(false);setView('text');setError('')}}>Recuperar cópia</button>
       <button className="secondary" onClick={()=>{if(confirm('Descartar este rascunho?')) recovery.dismiss(id)}}>Descartar</button>
     </div>)}
-    {classicHome && !draft && <WebCapture reviewNow={()=>setQuick(true)} quick={quick} finishQuick={()=>setQuick(false)} busy={busy} onCreate={() => open()} onImport={() => importInput.current?.click()} onTranscript={(title, text, media) => {
+    {classicHome && !draft && <WebCapture guest={guest} reviewNow={()=>setQuick(true)} quick={quick} finishQuick={()=>setQuick(false)} busy={busy} onCreate={() => open()} onImport={() => importInput.current?.click()} onTranscript={(title, text, media) => {
       setConsent(false)
       setConfirmDelete(false)
       setError('')
       setDraft({ title, text,media })
     }}/>}
-    {classicHome && !draft && <div ref={setTodayHost}/>}
+
     <header className="workspace-heading" hidden={(!!draft && !!navigation)||(home&&!active.length)}>
       <div>
         {onLocalCopy ? <h2>Conversas da conta</h2> : home ? <h2>Recentes</h2> :
@@ -334,7 +316,9 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
       <button className="button secondary" onClick={() => setRetry(value => value + 1)}>Tentar novamente</button>
     </div>}
     {draft ? <>
-      <form className="conversation-editor" onSubmit={save} data-web={!!navigation}>
+      <form className="conversation-editor" onSubmit={save} onKeyDown={e=>{
+          if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(!busy&&!confirmDelete)e.currentTarget.requestSubmit()}
+        }} data-web={!!navigation}>
         {navigation && <div className="editor-tools">
           <button type="button" className="text-button" onClick={() => select('text','/conversas')}>‹ Conversas</button>
           <span>{draft.example ? 'Exemplo' : guest ? 'Sessão temporária' : editTitle}{edited ? recovery.failed?' · Falha ao guardar rascunho':' · Rascunho nesta aba' : ''}</span>
@@ -374,7 +358,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
         </div> : <div className="workspace-actions">
           <button className="button primary" disabled={busy}>{!onLocalCopy && <Save size={16}/>}{busy ? 'Salvando…' : 'Salvar conversa'}</button>
           <button type="button" className="button secondary" disabled={busy} onClick={() => {
-            if (!onLocalCopy && edited && !window.confirm('Fechar e descartar as alterações desta conversa?')) return
+            if (!onLocalCopy && edited && !window.confirm('Fechar e descartar as alterações desta conversa?')) return false
             setDraft(undefined)
             setView('text')
             setError('')
@@ -393,13 +377,6 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
     </> : <>
       {!classicHome && searchBox}
       {navigation && !home && (!!conversations.length || marks.filtered) && marks.filters}
-      {view === 'plan' && !marks.filtered && !term && agenda.length > 0 && <section className="agenda">
-        <h2>Pendentes · {agenda.length}</h2>
-        {agenda.slice(0,agendaSize).map(({task,conversation},i) => <button key={i} className="secondary" disabled={busy}
-          onClick={() => open(conversation)}><strong>{task.label}</strong><small>{[task.owner,conversation.title].filter(Boolean).join(' · ')}</small>
-          {task.due && <time dateTime={task.due}>{task.due.split('-').reverse().join('/')}</time>}</button>)}
-        {agenda.length > agendaSize && <button className="more text-button" onClick={() => setAgendaSize(n=>n+10)}>Mostrar mais tarefas</button>}
-      </section>}
       {loading ? <p role="status">Carregando conversas…</p> : visible.length ? <ul className="conversation-list" ref={list} onKeyDown={event=>{
         if (!['ArrowDown','ArrowUp','Escape'].includes(event.key)) return
         event.preventDefault()
@@ -412,7 +389,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
           <button className="button secondary" onClick={() => open(conversation)} disabled={busy}>
             {!onLocalCopy && <MessageSquare size={18}/>}
             <strong>{marks.items[conversation.id]?.star && '★ '}{conversation.title}
-              {!home && marks.items[conversation.id]?.tags.map(t=><small key={t}> #{t}</small>)}{!home && totals.has(conversation.id) && <small> · {totals.get(conversation.id)} tarefas</small>}</strong>{!home && (!navigation || !reading.hide) && <span>{snippet(conversation.text,term)}</span>}
+              {!home && marks.items[conversation.id]?.tags.map(t=><small key={t}> #{t}</small>)}</strong>{!home && (!navigation || !reading.hide) && <span>{snippet(conversation.text,term)}</span>}
             {!onLocalCopy && conversation.updated && <time dateTime={new Date(conversation.updated).toISOString()}>{dateLabel.format(conversation.updated)}</time>}
             {!onLocalCopy && <ChevronRight size={16}/>}
           </button>

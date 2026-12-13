@@ -72,7 +72,7 @@ function Reading() {
     {([['hide','Ocultar trechos na lista'],['large','Ampliar texto da transcrição'],['alphabetical','Ordenar por título (A–Z)']] as const).map(([key,label])=>
       <label className="preference-row" key={key}>{label}<input type="checkbox" role="switch" checked={prefs[key]} onChange={()=>toggle(key)}/></label>)}
     {error && <p role="alert">O navegador bloqueou o armazenamento das preferências.</p>}
-    <div className="key-help"><kbd>Ctrl</kbd> + <kbd>K</kbd> Buscar conversas</div>
+    <div className="key-help"><kbd>Ctrl</kbd> + <kbd>K</kbd> Buscar conversas</div><p>Ctrl ou ⌘ + S salva no editor. Esc fecha painéis. Use Tab e as setas na busca.</p>
   </>
 }
 
@@ -129,7 +129,7 @@ export function SettingsMenu({navigation,onNavigate,beforeOpen,publicLinks}:{nav
             <PrivacyContact/>
             <h4>Conta e armazenamento</h4>
             <p>O Firebase autentica o acesso. Nome, e-mail, preferências da conta e conversas salvas permitem reconhecer você e sincronizar seus dados. As conversas ficam na conta até a exclusão.</p>
-            <p>Agenda, pastas, conexões, buscas salvas, arquivo, lixeira, foco, favoritos, etiquetas e estudo ficam neste navegador e entram no backup da conta. Rascunhos ficam na aba. Leitura e animações são preferências deste dispositivo.</p>
+            <p>Pastas, conexões, buscas salvas, arquivo, lixeira, favoritos, etiquetas, estudo e dados antigos de agenda e foco ficam neste navegador e entram no backup da conta. Rascunhos ficam na aba. Leitura e animações são preferências deste dispositivo.</p>
             <h4>Áudio e compartilhamento</h4>
             <p>O Whisper processa áudio neste dispositivo. Se escolher guardar o arquivo, ele fica no navegador, fora do backup e sem criptografia própria. A lixeira só oculta a conversa neste navegador. Para apagar, selecione a exclusão definitiva.</p><p> Em “Só revisar e copiar”, o Recall descarta o texto ao fechar, sem salvar rascunho ou histórico. A área de transferência pode ser sincronizada pelo sistema. Ao usar o assistente em nuvem, o texto relevante pode ser enviado ao serviço de IA. Quem tiver link e código de uma ata pode ler e repassar a cópia, mesmo após a exclusão do original.</p>
             <h4>Exclusão e cópias</h4>

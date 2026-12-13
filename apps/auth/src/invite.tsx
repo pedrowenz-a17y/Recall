@@ -31,7 +31,7 @@ export function Invite({content}:{content:string}) {
   }
   return <div className="invite">
     {invite?.content===content ? <>
-      <p>Envie por canais separados. Quem tiver ambos pode ler esta cópia sem prazo de validade.</p>
+      <p>Envie por canais separados. Quem tiver ambos pode ler esta cópia sem prazo de validade. A cópia não pode ser revogada.</p>
       {([['Link',invite.link],['Código',invite.code]]).map(([label,value])=><div key={label} className="organize">
         <input aria-label={label} readOnly value={value} onFocus={e=>e.target.select()}/>
         <button type="button" className="secondary" onClick={()=>void copy(label,value)}>Copiar {label.toLowerCase()}</button>

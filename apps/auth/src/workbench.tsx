@@ -1,46 +1,9 @@
 import { Invite } from './invite'
 import { storage, read } from './personal'
 import { useEffect, useState } from 'react'
-import { CalendarDays, Check, CircleCheck, Copy, Download, Plus, Printer, RotateCcw, Trash2 } from 'lucide-react'
+import { Check, CircleCheck, Copy, Download, Printer, RotateCcw } from 'lucide-react'
 import type { Passage } from './insights'
-import { calendar, downloadFile, maxTasks, validTask, type Task } from './plan'
-
-export function Planner({title, parts, tasks, change}: {
-  title:string; parts:Passage[]; tasks:Task[]; change:(tasks:Task[])=>void
-}) {
-  const completed = tasks.filter(t => t.done).length
-  const suggestions = [...new Set(parts.filter(p => p.action && p.body.length <= 500 && !/^(?:aprovamos|decidimos)\b/i.test(p.body)).map(p => p.body))]
-    .filter(body => !tasks.some(t => t.label === body)).slice(0,5)
-  function add(label = '') {
-    change([...tasks, {label,owner:'',due:'',done:false}])
-  }
-  function edit(i:number, patch:Partial<Task>) {
-    change(tasks.map((t,j) => j === i ? {...t,...patch} : t))
-  }
-  return <section className="planner">
-    <div className="editor-tools">
-      <strong>{completed} de {tasks.length} concluídas</strong>
-      <button className="text-button" type="button" onClick={() => add()} disabled={tasks.length >= maxTasks}><Plus size={16}/>Nova tarefa</button>
-    </div>
-    <progress max={tasks.length || 1} value={completed} aria-label="Tarefas concluídas"/>
-    {tasks.map((t,i) => <div className="task-row" key={i}>
-      <input type="checkbox" aria-label={'Concluir tarefa '+(i+1)} checked={t.done} onChange={() => edit(i,{done:!t.done})}/>
-      <textarea rows={1} className="task-name" autoFocus={!t.label} placeholder="O que fazer?" value={t.label} maxLength={500}
-        aria-label={'Tarefa '+(i+1)} onChange={e => edit(i,{label:e.target.value.replace(/[\n\r]+/g,' ')})}/>
-      <input placeholder="Responsável" value={t.owner} maxLength={64} aria-label={'Responsável '+(i+1)}
-        onChange={e => edit(i,{owner:e.target.value.replaceAll('|','')})}/>
-      <input type="date" min="0001-01-01" max="9999-12-31" aria-label={'Prazo '+(i+1)} value={t.due} onChange={e => edit(i,{due:e.target.value})}/>
-      <button className="secondary" type="button" aria-label={'Remover tarefa '+(i+1)} onClick={() => change(tasks.filter((_,j) => i!==j))}><Trash2 size={15}/></button>
-    </div>)}
-    {tasks.some(t => t.due && !t.done && validTask(t)) && <button type="button" className="text-button"
-      onClick={() => downloadFile(title + ' - Prazos',calendar(title,tasks),'ics')}><CalendarDays size={16}/>Baixar prazos pendentes (.ics)</button>}
-    {suggestions.length > 0 && tasks.length < maxTasks && <div className="suggestions">
-      <p>Da transcrição</p>
-      {suggestions.map(body => <button type="button" key={body} className="secondary" onClick={() => add(body)}><Plus size={15}/>{body}</button>)}
-    </div>}
-    {tasks.length > 0 && <p className="tiny">Ao salvar, a lista vai junto com a conversa.</p>}
-  </section>
-}
+import { downloadFile, validTask, type Task } from './plan'
 
 function cardFor(p: Passage) {
   const word = p.terms.filter(term=> term.length >= 4).sort((a,b) => b.length-a.length)[0]
