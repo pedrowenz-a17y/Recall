@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://recall-806ea.web.app/sitemap.xml

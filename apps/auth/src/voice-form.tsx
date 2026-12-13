@@ -37,7 +37,7 @@ function sculpt(ctx:CanvasRenderingContext2D, w:number, h:number, t:number, x:nu
     const opacity = d === 0 ? unitInterval(1 - gap * count) : 1
     if (!opacity) continue
     const v=u*16.6-t*.67+reveal*3.8
-    const tilt=v*.9 + .53*Math.cos(v*1.26+t) + y*.77
+    const tilt=v*.9 + .53*Math.cos(v*1.26+t) + y*.77 + x*.25*Math.cos(u*6.28)
     const crest = Math.sin(v-.82)*.19+Math.sin(2*v+1.4+t*.55)*.084
     const strength = .41+.59*pulse(d*3.9)
     const envelope = (.16+.6*Math.abs(Math.cos(tilt))**1.8 + .17*Math.cos(v*2.75+.3)) * strength
@@ -65,7 +65,7 @@ function sculpt(ctx:CanvasRenderingContext2D, w:number, h:number, t:number, x:nu
     ctx.beginPath()
     ctx.roundRect(-width/2,top-shift,width+edge,2*length+shift,width*.46)
     ctx.fill()
-    const center = .43+.25*Math.cos(tilt+t*.6)
+    const center = .43+.23*Math.cos(tilt+t*.6)+.035*Math.sin(7*position-t*.58+x*2)
     const metal=ctx.createLinearGradient(0,top,0,length)
     const copper=hot>.41
     metal.addColorStop(0,copper?'#fff1d8':'#f7f6f2')
@@ -73,6 +73,7 @@ function sculpt(ctx:CanvasRenderingContext2D, w:number, h:number, t:number, x:nu
     metal.addColorStop(center*.84,copper?'#943517':'#363840')
     metal.addColorStop(center,copper?'#fb6724':'#18191d')
     metal.addColorStop(center+.09,copper?'#ffb070':'#696b72')
+    metal.addColorStop(center+.128,copper?'#ffd09b':'#bbbcc4')
     metal.addColorStop(.9,copper?'#b63d15':'#232329')
     metal.addColorStop(1,copper?'#ff9655':'#95969f')
     ctx.fillStyle=metal

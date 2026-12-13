@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import exampleAudio from './exemplo.mp3'
+import { useEffect, useState, useRef } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpRight, Menu, X, CirclePlay, ArrowRight, AudioLines, FileDown, LockKeyhole, Plus, FileText, AlignLeft, FileCheck2, Network, Cloud, Instagram, Github } from 'lucide-react'
 import { InstallApp,ReleaseNotice,useOnline } from './pwa'
 import { SettingsMenu } from './settings'
@@ -7,9 +8,9 @@ import { VoiceForm } from './voice-form'
 import './landing.css'
 
 const lines=[
-  ['00:04','Vamos gravar o primeiro episódio na terça-feira.'],
-  ['00:19','A Júlia ficou de revisar o roteiro até segunda.'],
-  ['00:37','O Pedro vai testar os microfones antes da gravação.'],
+  ['00:00','Vamos gravar o primeiro episódio na terça-feira.'],
+  ['00:04','A Júlia ficou de revisar o roteiro até segunda.'],
+  ['00:08','O Pedro vai testar os microfones antes da gravação.'],
 ]
 const modes=[
   {label:'Transcrição',icon:FileText,copy:'Encontre uma fala pelo horário e corrija o texto enquanto ouve.'},
@@ -25,9 +26,11 @@ const faq=[
 const sampleTitle='Primeiro episódio'
 const topics=['Data da gravação','Revisão do roteiro','Teste de microfones']
 function Example({step,choose}:{step:number;choose:(step:number)=>void}){
+  const player=useRef<HTMLAudioElement>(null)
   const [focus,focusLine]=useState(-1)
   const [download,setDownload]=useState('')
   function revealLine(index: number) {
+    if(player.current)player.current.currentTime=index*4
     focusLine(index)
     choose(0)
   }
@@ -56,6 +59,9 @@ function Example({step,choose}:{step:number;choose:(step:number)=>void}){
       <div className="example-window">
         <div className="paper-caption"><span><AudioLines size={18}/> Recall</span><span>Conversa fictícia</span></div>
         <h3>{sampleTitle}</h3>
+        <div className="listen"><audio controls preload="metadata" ref={player} src={exampleAudio} aria-label="Primeiro episódio, voz sintética"
+          onTimeUpdate={e=>focusLine(Math.min(2,Math.floor(e.currentTarget.currentTime/4)))}/>
+          <small>Vozes sintéticas</small></div>
         <div className="story-options" role="group" aria-label="Formatos de exemplo">
           {modes.map(({label,icon:Icon},i)=><button type="button" key={label}
             aria-pressed={step===i} onClick={()=>{choose(i);focusLine(-1)}}>
@@ -65,7 +71,7 @@ function Example({step,choose}:{step:number;choose:(step:number)=>void}){
         <div className="paper" key={step}>
           <p className="example-guide" role="status">{modes[step].copy}</p>
           {step === 0 && lines.map(([stamp,line],index) =>
-            <p className="spoken" data-mark={index===focus} key={stamp}><time>{stamp}</time>{line}</p>
+            <button className="sample-jump spoken" type="button" key={stamp} data-mark={index===focus} onClick={()=>revealLine(index)}><time>{stamp}</time><span>{line}</span></button>
           )}
           {step === 1 && <>
             <p>Gravação marcada para terça-feira.</p>
@@ -92,6 +98,27 @@ function Example({step,choose}:{step:number;choose:(step:number)=>void}){
         </div>
       </div>
     </div>
+  </section>
+}
+
+function PaperScore(){
+  return <section className="score" aria-labelledby="score-title">
+    <div><h2 id="score-title">Da voz ao documento.</h2>
+      <ol>{['Áudio','Transcrição','Revisão','Relatório'].map((v,i)=><li key={v}><span>0{i+1}</span>{v}</li>)}</ol>
+    </div>
+    <svg viewBox="0 0 440 322" aria-hidden="true">
+      <rect x="113" y="15" width="214" height="292" rx="9" className="sheet"/>
+      {Array.from({length:36},(_,i)=>{
+        const row=Math.floor(i/3),col=i%3
+        const h=16+145*Math.sin(Math.PI*i/35)*(.5+.5*Math.cos(i*1.23)**2)
+        const x=139+col*54,y=51+row*17+Math.floor(row/4)*14
+        const width=row%4===3&&col===2?15:47
+        return <rect key={i} className="ink" width="1" height="1" style={{'--wave':'translate('+(45+i*10)+'px,'+(161-h/2)+'px) scale(5,'+h+')',
+          '--words':'translate('+(45+col*120)+'px,'+(47+row*20)+'px) scale('+(58+(i*19)%52)+',4)',
+          '--end':'translate('+x+'px,'+y+'px) scale('+width+','+(row===0?7:4)+')',
+          '--lag':i*11+'ms'} as React.CSSProperties}/>
+      })}
+    </svg>
   </section>
 }
 
@@ -156,18 +183,19 @@ export function Landing(){
     </div>
     <main>
       <Example step={step} choose={choose}/>
+      <PaperScore/>
       <section id="privacidade" className="safety">
         <h2>Seu áudio fica<br/>com você.</h2>
         <div className="privacy-points">
           <article>
             <LockKeyhole size={24} strokeWidth={1.5}/>
             <h3>Transcrição local</h3>
-            <p>O Whisper processa o áudio no seu aparelho. Use Revisar e copiar para levar o texto a outro sistema sem criar histórico.</p>
+            <p>O Whisper roda no aparelho e pode pedir um download inicial. O áudio não é sincronizado automaticamente. Em Revisar e copiar, o texto é temporário.</p>
           </article>
           <article>
             <Cloud size={26} strokeWidth={1.5}/>
             <h3>Seu texto, onde precisar</h3>
-            <p>Se escolher salvar na sua conta, o texto fica disponível nos outros dispositivos conectados ao Recall.</p>
+            <p>O Firebase sincroniza o texto salvo na conta. O Gemini recebe conteúdo com sua autorização. O navegador não oferece o cofre SQLCipher da versão desktop.</p>
           </article>
         </div>
       </section>
@@ -192,6 +220,7 @@ export function Landing(){
           <a href="/app">Acessar o Recall</a>
           <a href="#aplicativo">Instalação</a>
           <a href="#duvidas">Dúvidas frequentes</a>
+          <a href="#score-title">Da voz ao documento</a>
         </div>
         <div>
           <h3>Recursos</h3>
