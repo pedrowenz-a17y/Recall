@@ -24,7 +24,7 @@ self.addEventListener('fetch', event => {
   const { request } = event
   const url = new URL(request.url)
   if (request.method !== 'GET' || url.origin !== self.location.origin || request.headers.has('authorization')) return
-  const navigation = request.mode === 'navigate' && ['/', '/conversas', '/perfil'].includes(url.pathname)
+  const navigation = request.mode === 'navigate' && ['/', '/app', '/app/', '/conversas', '/perfil'].includes(url.pathname)
   if (!navigation && (url.search || !files.includes(url.pathname))) return
   // Pin each open window to the HTML and assets of one release, even during a deploy.
   event.respondWith((async () => {

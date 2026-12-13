@@ -10,7 +10,7 @@ let revision = 0
 createServer(async (req, res) => {
   const path = new URL(req.url, 'http://127.0.0.1').pathname
   if (req.method === 'POST' && path === '/__test_release') { revision++; res.writeHead(204).end(); return }
-  const file = resolve(root, '.' + (['/', '/conversas', '/perfil','/recall-auth/'].includes(path) ? '/index.html' : path))
+  const file = resolve(root, '.' + (['/', '/app', '/app/', '/conversas', '/perfil','/recall-auth/'].includes(path) ? '/index.html' : path))
   if (!file.startsWith(root + sep)) { res.writeHead(404).end(); return }
   try {
     const data = await readFile(file)

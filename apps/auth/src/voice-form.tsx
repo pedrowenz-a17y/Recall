@@ -1,175 +1,193 @@
 import { useEffect, useRef } from 'react'
 import { useSignalMotion } from './signal'
 
-const profile = [
-  .12, .22, .16, .37, .49, .31, .66, .83, .59, 1, .71, .48,
-  .65, .38, .57, .76, .42, .31, .49, .27, .34, .19, .24, .1,
-]
-const sides = [
-  { corners: [0, 1, 2, 3], shade: ['#efeff7', '#77798d'] },
-  { corners: [4, 7, 6, 5], shade: ['#aeb4c8', '#414458'] },
-  { corners: [0, 4, 5, 1], shade: ['#fff', '#7d8196'] },
-  { corners: [3, 2, 6, 7], shade: ['#7a7e98', '#232635'] },
-  { corners: [0, 3, 7, 4], shade: ['#ebe9f9', '#62677e'] },
-  { corners: [1, 5, 6, 2], shade: ['#a8afcb', '#2a2d42'] },
-]
+const unitInterval = (value:number) => Math.min(1, Math.max(0,value))
+const mix = (a:number,b:number,k:number) => a+(b-a)*k
+const pulse = (d:number) => Math.exp(-d*d)
 
-export function VoiceForm() {
-  const surface = useRef<HTMLCanvasElement>(null)
-  const { mode, background, speed, depth, panels } = useSignalMotion()
+// Orthographic slices through a twisting sound wave. Lighting follows the
+// orientation of each slice and the pointer, independently of the page scroll.
+function sculpt(ctx:CanvasRenderingContext2D, w:number, h:number, t:number, x:number, y:number, scroll:number, reveal:number) {
+  const count = Math.min(159, Math.max(51, Math.floor(w/12) | 1))
+  const unit = w / (count - 1)
+  const radius = Math.min(h * .445, w * .237)
+  const cursor = .5 + x * .78 + .19*Math.sin(t*.9)*(1-Math.min(1,Math.abs(x)*2))
+  ctx.clearRect(0,0,w,h)
+  ctx.save()
+  ctx.translate(0,h*.52)
+  ctx.save()
+  ctx.translate(cursor*w,0)
+  ctx.scale(w*.27,radius*1.24)
+  const glow=ctx.createRadialGradient(0,0,0,0,0,1)
+  glow.addColorStop(0,'#ff672840')
+  glow.addColorStop(.44,'#ff612115')
+  glow.addColorStop(1,'#fc511100')
+  ctx.fillStyle=glow
+  ctx.fillRect(-1,-1,2,2)
+  ctx.restore()
 
-  useEffect(() => {
-    const canvas = surface.current
-    const ctx = canvas?.getContext('2d')
-    if (!canvas || !ctx || !background) return
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-    const active = () => panels && !reduced.matches && mode !== 'off' && mode !== 'reduce'
-    const rate = speed === 'fast' ? 1.4 : speed === 'soft' ? .6 : 1
-    let angle = 0
-    let tilt = 0
-    let targetAngle = 0
-    let targetTilt = 0
-    let phase = 0
-    let until = 0
-    let frame = 0
-    let width = 0
-    let height = 0
-    let visible = false
+  // The centre opens from the inside out, leaving the quote in the DOM.
+  const gap = reveal*(w<680?.36:.31)
+  for(let i=0;i<count;i++){
+    const u=i/(count-1)
+    const d=u-.5
+    const opacity=unitInterval(1+(Math.abs(d)-gap)*14)
+    if (!opacity) continue
+    const v=u*16.6-t*.67+scroll*3.8
+    const tilt=v*.9 + .53*Math.cos(v*1.26+t) + y*.77
+    const crest = Math.sin(v-.82)*.19+Math.sin(2*v+1.4+t*.55)*.084
+    const strength = .41+.59*pulse(d*3.9)
+    const envelope = (.16+.6*Math.abs(Math.cos(tilt))**1.8 + .17*Math.cos(v*2.75+.3)) * strength
+    const beat = .07+.72*(.5+.5*Math.cos(57*u+1))**2 * (.25+.75*Math.abs(Math.cos(14*u)))
+    const lift = .14*pulse((u-.5-x)*12)*Math.min(1,Math.abs(x)*5)
+    const length = Math.max(unit*.66, radius*(mix(.12+envelope*.85+lift,beat,scroll))*(.1+.9*opacity))
+    const hot = Math.max(pulse((u-cursor)*10.4),.52*pulse((u-.2-.04*Math.sin(t))*16),reveal*pulse((Math.abs(d)-gap-.05)*15))
+    const light = .5+.5*Math.cos(tilt*1.1-.8)
+    const angle = (.25*Math.cos(v+.8+t*.42) + .14*Math.sin(tilt*1.5) + x*.13)*(1-scroll)
+    const top = -length
+    const width=unit*(.58+.19*light)
+    const edge=unit*(.18+.14*(1-light))
+    const shift = (.33+.66*light)*unit
+    ctx.save()
+    ctx.globalAlpha=opacity
+    ctx.translate(u*w, radius*(1-scroll)*(crest+ .07*Math.sin(tilt*2-t*.2)+ y*.18*pulse((u-cursor)*7)))
+    ctx.rotate(angle)
+    // Polished side, front and bevel are separate surfaces.
+    const side=ctx.createLinearGradient(0,top,0,length)
+    side.addColorStop(0,hot>.45?'#ffad70':'#e5e2de')
+    side.addColorStop(.26,'#535154')
+    side.addColorStop(.62,'#121216')
+    side.addColorStop(1,hot>.6?'#ff7133':'#8c8b91')
+    ctx.fillStyle=side
+    ctx.beginPath()
+    ctx.roundRect(-width/2,top-shift,width+edge,2*length+shift,width*.46)
+    ctx.fill()
+    const center = .43+.25*Math.cos(tilt+t*.6)
+    const metal=ctx.createLinearGradient(0,top,0,length)
+    const copper=hot>.41
+    metal.addColorStop(0,copper?'#fff1d8':'#f7f6f2')
+    metal.addColorStop(.055,copper?'#ffab6d':'#b1b1b8')
+    metal.addColorStop(center*.84,copper?'#943517':'#363840')
+    metal.addColorStop(center,copper?'#fb6724':'#18191d')
+    metal.addColorStop(center+.09,copper?'#ffb070':'#696b72')
+    metal.addColorStop(.9,copper?'#b63d15':'#232329')
+    metal.addColorStop(1,copper?'#ff9655':'#95969f')
+    ctx.fillStyle=metal
+    ctx.beginPath()
+    ctx.roundRect(-width/2,top,width,2*length,width*.43)
+    ctx.fill()
+    ctx.save()
+    ctx.clip()
+    const sheen=ctx.createLinearGradient(-width/2,0,width/2,0)
+    sheen.addColorStop(0,'#ffffff88')
+    sheen.addColorStop(.22,'#ffffff15')
+    sheen.addColorStop(.76,'#05040744')
+    sheen.addColorStop(1,'#040303b0')
+    ctx.fillStyle=sheen
+    ctx.fillRect(-width/2,top,width,2*length)
+    ctx.fillStyle='rgba(255,100,31,'+hot*.5+')'
+    ctx.fillRect(-width/2,top,width,2*length)
+    ctx.restore()
+    ctx.strokeStyle=copper?'#ffcd9388':'#f8f7ff42'
+    ctx.lineWidth=.6
+    ctx.stroke()
+    ctx.restore()
+  }
+  ctx.restore()
+}
 
-    const draw = () => {
-      if (!width || !height) return
-      ctx.clearRect(0, 0, width, height)
-      const size = Math.min(width / 25, height / 24)
-      const yaw = -.56 + angle
-      const pitch = .24 + tilt
-      const roll = -.29
-      const project = (x: number, y: number, z: number) => {
-        const horizontal = x * Math.cos(yaw) + z * Math.sin(yaw)
-        const depth = z * Math.cos(yaw) - x * Math.sin(yaw)
-        const vertical = y * Math.cos(pitch) - depth * Math.sin(pitch)
-        const distance = depth * Math.cos(pitch) + y * Math.sin(pitch)
-        const perspective = size * 34 / (34 - distance)
-        return {
-          x: width * .5 + perspective * (horizontal * Math.cos(roll) - vertical * Math.sin(roll)),
-          y: height * .505 + perspective * (horizontal * Math.sin(roll) + vertical * Math.cos(roll)),
-          distance,
+export function VoiceForm({sample}:{sample:string}){
+  const surface=useRef<HTMLCanvasElement>(null)
+  const {mode,background,speed,depth,panels}=useSignalMotion()
+  useEffect(()=>{
+    const canvas=surface.current
+    const ctx=canvas?.getContext('2d')
+    if(!canvas||!background) return
+    const stage=canvas.parentElement!
+    if(!ctx || !ctx.roundRect || !('ResizeObserver' in window) || !('IntersectionObserver' in window)){
+      stage.dataset.static='true'
+      return
+    }
+    function lost(){stage.dataset.static='true';cancelAnimationFrame(frame)}
+    function restored(){delete stage.dataset.static;sync()}
+    canvas.addEventListener('contextlost',lost)
+    canvas.addEventListener('contextrestored',restored)
+    const cover=canvas.closest('section')!
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+    const active=()=>panels&&!reduced.matches&&mode!=='off'&&mode!=='reduce'
+    const rate=speed==='fast'?1.35:speed==='soft'?.56:1
+    let w=0,h=0,x=0,y=0,tx=0,ty=0,phase=0,scroll=0,frame=0,last=0
+    let visible=false
+    let previousReveal=-1
+    function tick(time:number){
+      frame=0
+      if(!visible||document.hidden||!active()||stage.dataset.static) return
+      const dt=Math.min(60,time-last)
+      if(dt>=1000/30-1){
+        const easing=1-Math.exp(-dt/165)
+        x+=(tx-x)*easing
+        y+=(ty-y)*easing
+        scroll+=(unitInterval(-cover.getBoundingClientRect().top/(cover.offsetHeight*.78))-scroll)*easing
+        const reveal=unitInterval((scroll-.16)/.38)
+        if (Math.abs(previousReveal-reveal)>.001 || (reveal===0 && previousReveal!==0)){
+          stage.style.setProperty('--reveal',String(reveal))
+          previousReveal=reveal
         }
+        phase+=dt*.00068*rate
+        if(w&&h) sculpt(ctx!,w,h,phase,x,y,scroll,reveal)
+        last=time
       }
-      const faces = profile.flatMap((peak, index) => {
-        const x = (index - (profile.length - 1) / 2) * .82
-        const halfHeight = (1 + peak * 6.3) * (1 + .11 * Math.sin(phase + index * .41))
-        const lower = halfHeight * (.64 + .14 * Math.sin(index * .92))
-        const thickness = .83 + peak * 1.4
-        const near = .55 + Math.sin(index * .38)
-        const left = x - .26
-        const right = x + .26
-        const back = near - thickness
-        const points = [
-          project(left, -halfHeight, near), project(right, -halfHeight, near),
-          project(right, lower, near), project(left, lower, near),
-          project(left, -halfHeight, back), project(right, -halfHeight, back),
-          project(right, lower, back), project(left, lower, back),
-        ]
-        return sides.flatMap(({ corners, shade }, face) => {
-          const polygon = corners.map(corner => points[corner])
-          const [a, b, c] = polygon
-          if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) < 0) return []
-          return [{
-            polygon,
-            shade,
-            face,
-            distance: polygon.reduce((sum, point) => sum + point.distance, 0) / polygon.length,
-          }]
-        })
-      })
-      faces.sort((a, b) => a.distance - b.distance)
-      for (const { polygon, shade, face } of faces) {
-        const [a, b, c, d] = polygon
-        const finish = ctx.createLinearGradient(a.x, a.y, c.x, c.y)
-        finish.addColorStop(0, shade[0])
-        finish.addColorStop(.54, shade[1])
-        finish.addColorStop(.68, shade[1])
-        finish.addColorStop(1, shade[0])
-        ctx.fillStyle = finish
-        ctx.beginPath()
-        ctx.moveTo(a.x, a.y)
-        for (const point of [b, c, d]) ctx.lineTo(point.x, point.y)
-        ctx.closePath()
-        ctx.fill()
-        ctx.strokeStyle = face === 0 ? '#f1efff60' : '#e5e9ff35'
-        ctx.lineWidth = .65
-        ctx.stroke()
-      }
+      frame=requestAnimationFrame(tick)
     }
-
-    function tick(time: number) {
-      frame = 0
-      if (!visible || document.hidden || !active()) return
-      angle += (targetAngle - angle) * .11
-      tilt += (targetTilt - tilt) * .11
-      const fade = Math.min(1, Math.max(0, (until - time) / 500))
-      phase += .025 * rate * fade
-      draw()
-      if (time < until) frame = requestAnimationFrame(tick)
-    }
-
-    const wake = (duration: number) => {
-      if (!visible || document.hidden || !active()) return
-      until = performance.now() + duration
-      if (!frame) frame = requestAnimationFrame(tick)
-    }
-    const move = (event: PointerEvent) => {
-      if (!active() || !depth || event.pointerType === 'touch') return
-      const bounds = canvas.getBoundingClientRect()
-      targetAngle = ((event.clientX - bounds.left) / width - .5) * .72
-      targetTilt = ((event.clientY - bounds.top) / height - .5) * .6
-      wake(1300)
-    }
-    const reset = () => {
-      targetAngle = 0
-      targetTilt = 0
-      wake(820)
-    }
-    const sync = () => {
+    function sync(){
       cancelAnimationFrame(frame)
-      frame = 0
-      if (!active()) {
-        angle = 0
-        tilt = 0
-        phase = 0
+      if(!visible||document.hidden||!w||!h) return
+      if(!active()){
+        stage.style.removeProperty('--reveal')
+        previousReveal=-1
+        x=y=tx=ty=scroll=0
+        sculpt(ctx!,w,h,0,0,0,0,0)
+        return
       }
-      draw()
-      wake(2600)
+      last=0
+      frame=requestAnimationFrame(tick)
     }
-    const resize = new ResizeObserver(() => {
-      width = canvas.clientWidth
-      height = canvas.clientHeight
-      const density = Math.min(devicePixelRatio || 1, 2)
-      canvas.width = Math.round(width * density)
-      canvas.height = Math.round(height * density)
-      ctx.setTransform(density, 0, 0, density, 0, 0)
-      draw()
+    function move(e:PointerEvent){
+      if(!depth||!active()||e.pointerType==='touch')return
+      const bounds=cover.getBoundingClientRect()
+      tx=(e.clientX-bounds.left)/bounds.width-.5
+      ty=(e.clientY-bounds.top)/bounds.height-.5
+    }
+    function reset(){tx=ty=0}
+    const resize=new ResizeObserver(()=>{
+      w=canvas.clientWidth;h=canvas.clientHeight
+      const ratio=Math.min(devicePixelRatio||1,2,2800/Math.max(1,w))
+      canvas.width=Math.round(w*ratio)
+      canvas.height=Math.round(h*ratio)
+      ctx.setTransform(ratio,0,0,ratio,0,0)
+      sync()
     })
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting
-      if (visible) sync()
-    })
+    const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()})
     resize.observe(canvas)
     observer.observe(canvas)
-    canvas.addEventListener('pointermove', move)
-    canvas.addEventListener('pointerleave', reset)
-    document.addEventListener('visibilitychange', sync)
-    reduced.addEventListener('change', sync)
-    return () => {
+    cover.addEventListener('pointermove',move)
+    cover.addEventListener('pointerleave',reset)
+    document.addEventListener('visibilitychange',sync)
+    reduced.addEventListener('change',sync)
+    return ()=>{
       cancelAnimationFrame(frame)
-      resize.disconnect()
-      observer.disconnect()
-      canvas.removeEventListener('pointermove', move)
-      canvas.removeEventListener('pointerleave', reset)
-      document.removeEventListener('visibilitychange', sync)
-      reduced.removeEventListener('change', sync)
+      stage.style.removeProperty('--reveal')
+      canvas.removeEventListener('contextlost',lost)
+      canvas.removeEventListener('contextrestored',restored)
+      resize.disconnect();observer.disconnect()
+      cover.removeEventListener('pointermove',move)
+      cover.removeEventListener('pointerleave',reset)
+      document.removeEventListener('visibilitychange',sync)
+      reduced.removeEventListener('change',sync)
     }
-  }, [mode, background, speed, depth, panels])
-
-  return <canvas className="voice-form" ref={surface} hidden={!background} aria-hidden="true"/>
+  },[mode,background,speed,depth,panels])
+  return <div className="sound-stage" hidden={!background} aria-hidden="true">
+    <canvas className="voice-form" ref={surface}/>
+    <div className="wave-quote"><span>Transcrição de exemplo</span>“{sample}”</div>
+  </div>
 }

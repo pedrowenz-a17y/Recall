@@ -65,15 +65,15 @@ export function Sidebar({ editing,navigation, view, select, organize,children,se
     {menu && <div className="rail-shade" aria-hidden="true"/>}
     <nav ref={rail} aria-label="Menu da conta" className={'account-nav' + (compact ? ' compact' : '') + (menu ? ' expanded' : '')}>
       <div className="rail-head">
-        <a className="brand" href="/" onClick={event => {
-          if (!event.ctrlKey && !event.metaKey && !event.shiftKey) { event.preventDefault(); go('/') }
+        <a className="brand" href="/app" onClick={event => {
+          if (!event.ctrlKey && !event.metaKey && !event.shiftKey) { event.preventDefault(); go('/app') }
         }}><AudioLines size={22}/><span>Recall AI</span></a>
         <button className="rail-toggle" title={label} aria-label={label} onClick={() => setCompact(!compact)}>
           {compact ? <PanelLeftOpen size={18}/> : <PanelLeftClose size={18}/>}
         </button>
         <button className="mobile-close" aria-label="Fechar menu" onClick={() => {setMenu(false); toggle.current?.focus()}}><X size={19}/></button>
       </div>
-      <button aria-current={current('/')} title="Início" onClick={() => go('/')}><House size={18}/><span>Início</span></button>
+      <button aria-current={current('/app')} title="Início" onClick={() => go('/app')}><House size={18}/><span>Início</span></button>
       <button title="Buscar" onClick={()=>{setMenu(false);search()}}><Search size={18}/><span>Buscar</span><kbd aria-hidden="true">Ctrl K</kbd></button>
       <button aria-current={current('/conversas')} title="Conversas" onClick={() => go('/conversas')}><MessagesSquare size={18}/><span>Conversas</span></button>
       <button title="Organizar" onClick={()=>{setMenu(false);organize()}}><PanelsTopLeft size={18}/><span>Organizar</span></button>

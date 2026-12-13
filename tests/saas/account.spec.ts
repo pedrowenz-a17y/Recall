@@ -86,6 +86,7 @@ test('entrada pela página pública mantém a conversa ao navegar entre início 
   await page.setViewportSize({width:375,height:812})
   await page.getByRole('button',{name:'Abrir menu'}).click()
   await page.getByRole('button',{name:'Início'}).click()
+  await expect(page).toHaveURL(/\/app$/)
   await expect(page.getByRole('group',{name:'Acesso rápido'})).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
 })

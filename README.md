@@ -6,9 +6,9 @@ Veja o [estado da implementação](IMPLEMENTATION_STATUS.md), a [arquitetura](do
 
 ## Recall no navegador
 
-**Candidata em avaliação, 12/12/2026** · [Vídeo](entrega/Recall.mp4) · [Telas, builds e testes](entrega/README.md)
+**Candidata em avaliação, 12/12/2026** · [Vídeo da apresentação](entrega/Recall-Landing.mp4) · [Antes e depois](entrega/DESIGN.md) · [Telas, builds e testes](entrega/README.md)
 
-Escolha **Criar conta** ou **Entrar** na página inicial. **Ver exemplo** abre a demonstração interativa. Use **Explorar exemplos** para abrir uma conversa fictícia. Abra **Configurações** para escolher o movimento, a paleta e o som. No início, **Iniciar gravação** seleciona o microfone. **Capturar reunião** seleciona o áudio compartilhado onde houver suporte. **Importar áudio ou vídeo** usa o Whisper no aparelho. **Mais opções → Importar texto** recebe transcrições prontas.
+A apresentação pública fica em `/` e o aplicativo em `/app`. Escolha **Criar conta** ou **Entrar** na página inicial. **Ver exemplo** abre a demonstração interativa. Use **Explorar exemplos** para abrir uma conversa fictícia. Abra **Configurações** para escolher o movimento, a paleta e o som. No início, **Iniciar gravação** seleciona o microfone. **Capturar reunião** seleciona o áudio compartilhado onde houver suporte. **Importar áudio ou vídeo** usa o Whisper no aparelho. **Mais opções → Importar texto** recebe transcrições prontas.
 
 Em uma conversa, abra **Revisar trechos** para corrigir o texto ou **Relatórios** para escolher fontes, editar e exportar. A conta verificada sincroniza o texto salvo. As cópias de áudio são opcionais e locais. Para usar outro sistema sem criar histórico, escolha **Revisar e copiar**.
 

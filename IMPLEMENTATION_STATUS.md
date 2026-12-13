@@ -1,5 +1,11 @@
 # Estado da implementação
 
+## 12/12/2026 · Página pública e acesso direto ao aplicativo
+
+A página pública em `/` abre sem vinheta. A onda revela uma fala do exemplo ao rolar. O aplicativo em `/app` mantém preferências, login e sessão. O manifesto preserva o identificador anterior. Veja o [vídeo](entrega/Recall-Landing.mp4), a [comparação e os testes](entrega/DESIGN.md) e os [arquivos](entrega/arquivos-alterados.txt).
+
+Passaram typecheck, build:auth, build:desktop, 16 testes unitários, 12 de PWA e captura e 3 de conta em ambiente de teste. A suíte desktop passou em 13 cenários com cofre de teste vazio após uma execução com cofre já inicializado. No teste opcional executado à parte, o Chromium local não iniciou o service worker da extensão no prazo. A extensão não integra o ZIP web. Não houve teste de login em produção, instalação física ou publicação no Firebase.
+
 ## 12/12/2026 · Cloud Connect e perfis no rodapé
 
 O crédito da Cloud Connect leva diretamente a https://cloudconnectweb.com.br/ sem o redirecionamento do Instagram. Os links com ícones levam ao Instagram @cloudconnectweb e ao GitHub de Pedro Wenz. Eles abrem em outra aba, sem enviar o endereço da página de origem.

@@ -76,7 +76,7 @@ function Reading() {
   </>
 }
 
-export function SettingsMenu({navigation,onNavigate,beforeOpen}:{navigation?:Navigation;onNavigate?:()=>void;beforeOpen?:()=>void}) {
+export function SettingsMenu({navigation,onNavigate,beforeOpen,publicLinks}:{navigation?:Navigation;onNavigate?:()=>void;beforeOpen?:()=>void;publicLinks?:boolean}) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [section,setSection] = useState<Section>()
   const selected = sections.find(([key])=>key===section)
@@ -86,16 +86,26 @@ export function SettingsMenu({navigation,onNavigate,beforeOpen}:{navigation?:Nav
     setSection(key)
     if (dialog.current) dialog.current.scrollTop=0
   }
+  function show(key: Section) {
+    beforeOpen?.()
+    choose(key)
+    dialog.current?.showModal()
+  }
   function openProfile() {
     close()
     onNavigate?.()
     navigation?.navigate('/perfil')
   }
   return <>
-    <button type="button" title="Configurações" aria-label="Configurações" aria-haspopup="dialog" className="secondary visuals-button"
-      onClick={()=>{beforeOpen?.();choose('reading');dialog.current?.showModal()}}>
+    {publicLinks ? <>
+      <button type="button" aria-haspopup="dialog" onClick={()=>show('about')}>Sobre o Recall</button>
+      <button type="button" aria-haspopup="dialog" onClick={()=>show('motion')}>Animações</button>
+      <button type="button" aria-haspopup="dialog" onClick={()=>show('privacy')}>Privacidade e LGPD</button>
+      <button type="button" aria-haspopup="dialog" onClick={()=>show('terms')}>Termos de uso</button>
+    </> : <button type="button" title="Configurações" aria-label="Configurações" aria-haspopup="dialog" className="secondary visuals-button"
+      onClick={()=>show('reading')}>
       <Settings size={18}/><span>Configurações</span>
-    </button>
+    </button>}
     {createPortal(<dialog ref={dialog} className="preferences" aria-labelledby="preferences-title" onClose={()=>setSection(undefined)}>
       <header><h2 id="preferences-title">Configurações</h2>
         <button className="secondary" aria-label="Fechar configurações" onClick={close}><X size={18}/></button>

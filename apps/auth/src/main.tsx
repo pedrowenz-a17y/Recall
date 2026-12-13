@@ -11,6 +11,7 @@ import './studio.css'
 import { authenticate, authError, type Method } from './web-auth'
 import { ErrorScreen } from './error-screen'
 import { WebApp } from './web-app'
+import { Landing } from './landing'
 
 const labels = {
   google: 'Continuar com Google',
@@ -116,6 +117,15 @@ const root = createRoot(document.getElementById('root')!)
 async function start() {
   if (location.pathname === "/" && location.hash.startsWith("#convite=")) { root.render(<Reader data={location.hash.slice(9)}/>); return }
   const params = new URLSearchParams(location.search)
+  // Old installations launch at / and older bookmarks use /?signin=…
+  const installed = matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & {standalone?:boolean}).standalone
+  if (location.pathname === '/' && !installed && !params.has('signin')) {
+    root.render(<ErrorScreen><Landing/></ErrorScreen>)
+    return
+  }
+  if (location.pathname === '/' || location.pathname === '/app/') {
+    history.replaceState(null, '', '/app' + location.search + location.hash)
+  }
   const method = params.get('method')
   const destination = returnAddress(params.get('return'))
   const isBridge = location.pathname.replace(/\/$/, '') === '/recall-auth'

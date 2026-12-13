@@ -28,7 +28,7 @@ export default function AccountShell({ app, user, leave }: { app: FirebaseApp; u
       () => setDeleting(false))
   }, [db, user.uid, user.isAnonymous])
   const profile = route === '/perfil' && !user.isAnonymous
-  const knownRoute = ['/', '/conversas', '/perfil'].includes(route)
+  const knownRoute = ['/app', '/conversas', '/perfil'].includes(route)
   return <>
     {deleting && <aside className="preference-warning" role="status">Exclusão em andamento. Para concluir, abra Meu perfil e confirme a exclusão novamente. <button onClick={() => navigate('/perfil')}>Meu perfil</button></aside>}
     {warning && route === '/perfil' && <p className="preference-warning" role="status">{warning}</p>}

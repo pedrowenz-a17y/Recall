@@ -2,7 +2,7 @@
 
 ## Site e aplicativo instalado pelo navegador
 
-Para conhecer o Recall, escolha **Ver exemplo**. Use **Criar conta** para se cadastrar. Use **Entrar** para acessar sua conta. No aplicativo instalado, o login abre diretamente quando a sessão está encerrada. A página pública oferece exemplos de transcrição e resumo e um relatório fictício em PDF.
+No navegador, abra `/` para ver a apresentação ou `/app` para entrar direto no aplicativo. O PWA instalado usa `/app`. Para conhecer o Recall, escolha **Ver exemplo**. Use **Criar conta** para se cadastrar. Use **Entrar** para acessar sua conta. No aplicativo instalado, o login abre diretamente quando a sessão está encerrada. A página pública oferece exemplos de transcrição e resumo e um relatório fictício em PDF.
 
 A tela inicial mostra até três conversas recentes. Para filtrar ou buscar na lista completa, abra **Conversas**. A próxima reunião e as tarefas de hoje só aparecem quando há compromissos. Use **Mais opções** para importar texto, iniciar uma conversa em branco ou abrir as instruções de legendas do Meet.
 

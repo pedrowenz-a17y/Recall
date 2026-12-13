@@ -47,7 +47,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
   const [moreTools,expandTools]=useState(false)
   const [view, setView] = useState<View>('text')
   const editor = useRef<HTMLTextAreaElement>(null)
-  const classicHome = navigation?.route === '/' && view === 'text'
+  const classicHome = navigation?.route === '/app' && view === 'text'
   const [consent, setConsent] = useState(false)
   const importInput = useRef<HTMLInputElement>(null)
   const guest = !source

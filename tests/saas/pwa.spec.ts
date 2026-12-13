@@ -6,6 +6,8 @@ test('manifesto, instalação opcional, largura móvel e abertura offline', asyn
   await expect(page.getByRole('heading', {name:'Entre no Recall'})).toBeVisible()
   const manifest = await (await request.get('/manifest.webmanifest')).json()
   expect(manifest.display).toBe('standalone')
+  expect(manifest.start_url).toBe('/app')
+  expect(manifest.id).toBe('/')
   for (const icon of manifest.icons) {
     const content = await (await request.get(icon.src)).body()
     expect(content.readUInt32BE(16) + 'x' + content.readUInt32BE(20)).toBe(icon.sizes)
@@ -19,6 +21,9 @@ test('manifesto, instalação opcional, largura móvel e abertura offline', asyn
   await context.setOffline(true)
   await page.reload()
   await expect(page.getByText(/Sem conexão\. Login e sincronização indisponíveis/)).toBeVisible()
+  await page.goto('/app')
+  await expect(page.getByRole('heading',{name:'Entre no Recall'})).toBeVisible()
+  await expect(page.locator('.landing')).toHaveCount(0)
   const entries = await page.evaluate(async () => {
     const urls: string[] = []
     for (const name of await caches.keys()) for (const r of await (await caches.open(name)).keys()) urls.push(new URL(r.url).pathname)
@@ -173,8 +178,53 @@ test('página pública abre direto, apresenta formatos, PDF e acesso ao aplicati
   expect(await pdf.failure()).toBeNull()
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
   await page.getByRole('link',{name:'Criar conta'}).click()
+  await expect(page).toHaveURL(/\/app\?signin=register$/)
   await expect(page.getByLabel('Confirme a senha')).toBeVisible()
   await page.goto('/')
   await page.getByRole('link',{name:'Entrar'}).click()
+  await expect(page).toHaveURL(/\/app$/)
   await expect(page.getByRole('heading',{name:'Entre no Recall'})).toBeVisible()
+})
+
+test('rodapé navega nos formatos e nas informações sem iniciar autenticação', async ({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto('/')
+  const footer = page.getByRole('contentinfo')
+  for (const name of ['Resumo','Relatório','Mapa mental','Transcrição']) {
+    await footer.getByRole('link',{name,exact:true}).click()
+    await expect(page.getByRole('button',{name,exact:true})).toHaveAttribute('aria-pressed','true')
+  }
+  for (const name of ['Termos de uso','Animações','Privacidade e LGPD','Sobre o Recall']) {
+    await footer.getByRole('button',{name,exact:true}).click()
+    await expect(page.getByRole('dialog').getByRole('heading',{name:name.replace(' o Recall',''),exact:true})).toBeVisible()
+    await page.keyboard.press('Escape')
+  }
+  await expect(page.locator('.sign-in,.opening')).toHaveCount(0)
+})
+test('menu móvel e movimento reduzido funcionam com teclado e sem WebGL', async ({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.addInitScript(()=>{
+    const original=HTMLCanvasElement.prototype.getContext
+    Object.defineProperty(HTMLCanvasElement.prototype,'getContext',{value:function(type:string,...args:unknown[]){
+      return type.includes('webgl') ? null : Reflect.apply(original,this,[type,...args])
+    }})
+  })
+  await page.goto('/')
+  const toggle=page.getByRole('button',{name:'Abrir menu'})
+  await toggle.focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link',{name:'Como funciona',exact:true})).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(toggle).toBeFocused()
+  await expect(page.locator('.voice-form')).toBeVisible()
+  await expect.poll(()=>page.locator('canvas').evaluate((c:HTMLCanvasElement)=>c.width)).toBe(390)
+  const frame=()=>page.locator('canvas').evaluate((c:HTMLCanvasElement)=>c.toDataURL())
+  const before=await frame()
+  await page.mouse.move(270,550)
+  await page.mouse.wheel(0,200)
+  await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(0)
+  expect(await frame()).toEqual(before)
+  await expect(page.locator('.wave-quote')).toHaveCSS('clip-path','inset(0px 50%)')
 })

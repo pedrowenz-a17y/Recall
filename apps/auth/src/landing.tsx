@@ -1,7 +1,8 @@
-import { useState } from 'react'
-import { ArrowDown, ArrowUpRight, ArrowRight, AudioLines, FileDown, LockKeyhole, Plus, FileText, AlignLeft, FileCheck2, Network, Cloud, Instagram, Github } from 'lucide-react'
-import { InstallApp,ReleaseNotice } from './pwa'
+import { useEffect, useState } from 'react'
+import { ArrowDown, ArrowUp, ArrowUpRight, Menu, X, CirclePlay, ArrowRight, AudioLines, FileDown, LockKeyhole, Plus, FileText, AlignLeft, FileCheck2, Network, Cloud, Instagram, Github } from 'lucide-react'
+import { InstallApp,ReleaseNotice,useOnline } from './pwa'
 import { SettingsMenu } from './settings'
+import { useSignalMotion } from './signal'
 import { VoiceForm } from './voice-form'
 import './landing.css'
 
@@ -23,8 +24,7 @@ const faq=[
 ]
 const sampleTitle='Primeiro episódio'
 const topics=['Data da gravação','Revisão do roteiro','Teste de microfones']
-function Example(){
-  const [step,choose]=useState(0)
+function Example({step,choose}:{step:number;choose:(step:number)=>void}){
   const [focus,focusLine]=useState(-1)
   const [download,setDownload]=useState('')
   function revealLine(index: number) {
@@ -36,7 +36,7 @@ function Example(){
     setDownload('Preparando…')
     try{
       const {renderReport}=await import('./reports')
-      const file=await renderReport({title:sampleTitle,sources:['Reunião de pauta · Exemplo fictício'],theme:0,en:false,brand:true,cover:false,review:false,
+      const file=await renderReport({title:sampleTitle,sources:['Reunião de pauta · Conversa fictícia'],theme:0,en:false,brand:true,cover:false,review:false,
         sections:[{name:'Gravação',body:lines[0][1]},{name:'Tarefas',body:lines.slice(1).map(([stamp,line])=>'['+stamp+'] '+line).join('\n')}]},'pdf')
       const link=document.createElement('a')
       const url = URL.createObjectURL(file)
@@ -47,14 +47,14 @@ function Example(){
       setDownload('')
     }catch{setDownload('Tentar novamente')}
   }
-  return <section className="story" id="recursos" aria-labelledby="story-title">
+  return <section className="story" id="recursos" tabIndex={-1} aria-labelledby="story-title">
     <div className="story-intro">
-      <h2 id="story-title">Da fala à ação.</h2>
-      <p>Explore uma conversa fictícia e veja o que você pode fazer com ela.</p>
+      <h2 id="story-title">Da fala ao resumo.</h2>
+      <p>Escolha um formato para ver a mesma conversa de outro jeito.</p>
     </div>
     <div className="paper-stage">
       <div className="example-window">
-        <div className="paper-caption"><span><AudioLines size={18}/> Recall</span><span>Exemplo fictício</span></div>
+        <div className="paper-caption"><span><AudioLines size={18}/> Recall</span><span>Conversa fictícia</span></div>
         <h3>{sampleTitle}</h3>
         <div className="story-options" role="group" aria-label="Formatos de exemplo">
           {modes.map(({label,icon:Icon},i)=><button type="button" key={label}
@@ -95,29 +95,63 @@ function Example(){
   </section>
 }
 
-export function Landing({ online }: { online: boolean }){
+export function Landing(){
+  const online = useOnline()
+  const motion = useSignalMotion()
+  const [step,choose] = useState(0)
+  const [menu,setMenu] = useState(false)
+  useEffect(()=>{
+    document.documentElement.dataset.panels=String(motion.panels)
+    if (!('IntersectionObserver' in window)) return
+    const observer = new IntersectionObserver(entries=>{
+      for(const entry of entries) if(entry.isIntersecting){
+        entry.target.classList.add('in-view')
+        observer.unobserve(entry.target)
+      }
+    },{rootMargin:'0px 0px -4% 0px'})
+    document.querySelectorAll('.landing main > section:not(.cover), .public-footer').forEach(el=>observer.observe(el))
+    return ()=>observer.disconnect()
+  },[motion.panels])
+  useEffect(()=>{
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'})
+  },[])
+
   return <div className="landing" id="inicio">
-    <header className="public-bar">
-      <a className="recall-type" href="#inicio"><AudioLines size={33} strokeWidth={1.85}/>Recall</a>
-      <nav aria-label="Sobre o Recall"><a href="#recursos">Como funciona</a><a href="#privacidade">Privacidade</a><a href="#duvidas">Dúvidas</a></nav>
-      <a className="public-login" href="/?signin=methods">Entrar <ArrowUpRight size={15}/></a>
+    <a className="skip-to" href="#recursos">Pular para o exemplo</a>
+    <header className="public-bar" onKeyDown={e=>{
+      if (e.key==='Escape' && menu) {
+        setMenu(false)
+        document.getElementById('menu-toggle')?.focus()
+      }
+    }} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setMenu(false)}}>
+      <a className="recall-type" href="#inicio" onClick={()=>setMenu(false)}><AudioLines size={32} strokeWidth={2}/>Recall</a>
+      <button type="button" id="menu-toggle" aria-label={menu?'Fechar menu':'Abrir menu'} aria-controls="public-menu" aria-expanded={menu} onClick={()=>setMenu(!menu)}>
+        {menu?<X size={21}/>:<Menu size={21}/>}
+      </button>
+      <nav id="public-menu" aria-label="Sobre o Recall" data-expanded={menu} onClick={()=>setMenu(false)}>
+        <a href="#recursos">Como funciona</a>
+        <a href="#privacidade">Privacidade</a>
+        <a href="#duvidas">Dúvidas</a>
+        <a href="#aplicativo">Aplicativo</a>
+      </nav>
+      <a className="public-login" href="/app">Entrar <ArrowUpRight size={16}/></a>
     </header>
     <ReleaseNotice/>
     {!online&&<aside className="offline-banner" role="status">Sem conexão. Login e sincronização indisponíveis.</aside>}
     <main>
       <section className="cover" aria-labelledby="promise">
         <div className="cover-copy">
-          <h1 id="promise"><span>Sua voz,</span> <span>em texto.</span></h1>
-          <p>Transcreva áudio e vídeo no seu dispositivo. Transforme a conversa em resumo, mapa mental ou relatório.</p>
+          <h1 id="promise"><span>Sua voz,</span> <span>em <em>texto.</em></span></h1>
+          <p>Transcreva áudio e vídeo no seu dispositivo.<br/>Crie resumos, mapas mentais e relatórios.</p>
           <div className="cover-actions">
-            <a className="try-recall" href="/?signin=register">Criar conta <ArrowRight size={18}/></a>
-            <a href="#recursos">Ver exemplo</a>
+            <a className="try-recall" href="/app?signin=register">Criar conta <ArrowRight size={18}/></a>
+            <a href="#recursos"><CirclePlay size={19} strokeWidth={1.6}/>Ver exemplo</a>
           </div>
         </div>
-        <VoiceForm/>
-        <a className="down" href="#recursos" aria-label="Ver como funciona"><ArrowDown size={19}/></a>
+        <VoiceForm sample={lines[0][1]}/>
+        <a className="down" href="#recursos" aria-label="Ver como funciona"><ArrowDown size={18}/></a>
       </section>
-      <Example/>
+      <Example step={step} choose={choose}/>
       <section id="privacidade" className="safety">
         <h2>Seu áudio fica<br/>com você.</h2>
         <div className="privacy-points">
@@ -137,23 +171,47 @@ export function Landing({ online }: { online: boolean }){
         <h2 id="faq-title">Dúvidas</h2>
         <div>{faq.map(([q,a])=><details name="questions" key={q}><summary>{q}<Plus size={20}/></summary><p>{a}</p></details>)}</div>
       </section>
-      <section className="closing" aria-labelledby="closing-title">
-        <h2 id="closing-title">Experimente com seu áudio.</h2>
-        <a className="try-recall" href="/?signin=methods">Abrir o Recall <ArrowRight size={18}/></a>
+      <section id="aplicativo" className="closing" aria-labelledby="closing-title">
+        <h2 id="closing-title">Use onde preferir.</h2>
+        <p>Abra no navegador ou instale no computador e no celular.</p>
+        <div className="cover-actions">
+          <a className="try-recall" href="/app">Abrir o Recall <ArrowRight size={18}/></a>
+          <InstallApp/>
+        </div>
       </section>
     </main>
     <footer className="public-footer">
-      <a className="recall-type" href="#inicio"><AudioLines size={24}/>Recall</a>
-      <div className="creator-credit">
-        <span>Criado pela <a href="https://cloudconnectweb.com.br/" target="_blank" rel="noopener noreferrer">Cloud Connect <ArrowUpRight size={14} aria-hidden="true"/></a></span>
-        <a href="https://www.instagram.com/cloudconnectweb/" target="_blank" rel="noopener noreferrer" aria-label="@cloudconnectweb no Instagram">
-          <Instagram size={17} aria-hidden="true"/>@cloudconnectweb
-        </a>
-        <a href="https://github.com/pedrowenz-a17y" target="_blank" rel="noopener noreferrer" aria-label="Pedro Wenz no GitHub">
-          <Github size={17} aria-hidden="true"/>Pedro Wenz
-        </a>
+      <div className="footer-menu">
+        <a className="recall-type" href="#inicio"><AudioLines size={30}/>Recall</a>
+        <div>
+          <h3>Aplicativo</h3>
+          <a href="/app">Acessar o Recall</a>
+          <a href="#aplicativo">Instalação</a>
+          <a href="#duvidas">Dúvidas frequentes</a>
+        </div>
+        <div>
+          <h3>Recursos</h3>
+          {modes.map(({label},index)=><a href="#recursos" key={label} onClick={()=>choose(index)}>{label}</a>)}
+        </div>
+        <div>
+          <h3>Informações</h3>
+          <SettingsMenu publicLinks/>
+        </div>
+        <div className="creator-credit">
+          <h3>Quem criou</h3>
+          <a href="https://cloudconnectweb.com.br/" target="_blank" rel="noopener noreferrer">Cloud Connect <ArrowUpRight size={14} aria-hidden="true"/></a>
+          <a href="https://www.instagram.com/cloudconnectweb/" target="_blank" rel="noopener noreferrer" aria-label="@cloudconnectweb no Instagram">
+            <Instagram size={16} aria-hidden="true"/>@cloudconnectweb
+          </a>
+          <a href="https://github.com/pedrowenz-a17y" target="_blank" rel="noopener noreferrer" aria-label="Pedro Wenz no GitHub">
+            <Github size={16} aria-hidden="true"/>Pedro Wenz
+          </a>
+        </div>
       </div>
-      <SettingsMenu/><InstallApp/>
+      <div className="footer-bottom">
+        <span>© {new Date().getFullYear()} Cloud Connect</span>
+        <a href="#inicio">Voltar ao topo <ArrowUp size={15}/></a>
+      </div>
     </footer>
   </div>
 }

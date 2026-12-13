@@ -1,10 +1,10 @@
 # Recall AI · avaliação de 12 de dezembro de 2026
 
-[Ver vídeo da versão anterior](Recall.mp4) · [Página inicial no computador](landing.png) · [Página inicial no celular](landing-mobile.png) · [Demonstração](demonstracao.png) · [Rodapé no celular](rodape.png) · [Rodapé no computador](rodape-desktop.png)
+[Vídeo da nova página](Recall-Landing.mp4) · [Comparação e testes](DESIGN.md) · [Vídeo anterior do aplicativo](Recall.mp4) · [Página inicial no computador](landing.png) · [Página inicial no celular](landing-mobile.png) · [Demonstração](demonstracao.png) · [Rodapé no celular](rodape.png) · [Rodapé no computador](rodape-desktop.png)
 
 ![Abertura do Recall com onda metálica](landing.png)
 
-A landing abre direto na apresentação com uma onda metálica 3D. A abertura animada aparece ao entrar no Recall, conforme as preferências. A seção Como funciona permite alternar entre transcrição, resumo, relatório e mapa mental com dados fictícios.
+O endereço `/` abre a apresentação. A onda metálica reage ao movimento do ponteiro e revela uma frase ao rolar. O PWA abre em `/app`. A abertura animada aparece ao entrar no Recall, conforme as preferências. A seção Como funciona permite alternar entre transcrição, resumo, relatório e mapa mental com dados fictícios.
 
 A gravação agora tem um botão próprio abaixo da onda. O símbolo mede 12 px. A área de toque mede 54 px de altura no celular e há 24 px de intervalo até a próxima ação. O menu de perfil mantém a saída da conta. O foco da tela inicial é gravar ou importar, revisar e copiar.
 
@@ -15,7 +15,7 @@ A gravação agora tem um botão próprio abaixo da onda. O símbolo mede 12 px.
 - [Exemplo Word](Exemplo.docx) · [PDF](Exemplo.pdf) · [Markdown](Exemplo.md) · [Texto](Exemplo.txt) · [Verificação SHA-256](SHA256SUMS)
 - [Arquivos alterados fora desta pasta](arquivos-alterados.txt) · [Arquitetura](../docs/architecture/ARCHITECTURE.md) · [Guia](../docs/USER_GUIDE.md) · [Privacidade](../PRIVACY.md) · [Changelog](../CHANGELOG.md)
 
-A branch de trabalho é **recall-transcricao-inteligente**. Na auditoria inicial, o arquivo principal de recall-806ea.web.app era index-J0mDXLO0.js, igual ao build da base 4ee5672 de recall-saas-pwa. Essa comparação identifica o frontend servido, sem atestar a configuração do projeto remoto. O ZIP atual contém index-jUUAo3sm.js. A publicação no Firebase fica a cargo de quem executar o comando com a conta autorizada.
+A branch de trabalho é **recall-transcricao-inteligente**. Na auditoria inicial, o arquivo principal de recall-806ea.web.app era index-J0mDXLO0.js, igual ao build da base 4ee5672 de recall-saas-pwa. Essa comparação identifica o frontend servido, sem atestar a configuração do projeto remoto. O ZIP atual contém index-BLoOUr3L.js. A publicação no Firebase fica a cargo de quem executar o comando com a conta autorizada.
 
 ## O que dá para usar
 
@@ -32,7 +32,9 @@ A branch de trabalho é **recall-transcricao-inteligente**. Na auditoria inicial
 
 As versões salvas de relatório são os arquivos baixados. A prévia e a posição dos nós são temporárias. Exporte antes de trocar de aba. A composição é extrativa. Confirme atribuições, contexto e compromissos no original. O modo comparativo mostra termos comuns. A ordem cronológica usa atualização e posição no texto, sem inferir data de atendimento.
 
-## Validação
+## Validação da versão anterior do aplicativo
+
+Para esta atualização, consulte os [resultados da nova página](DESIGN.md).
 
 Usamos exclusivamente exemplos e fala de teste, Chromium no Linux e bancos isolados. O vídeo é uma captura da interface no emulador com o som original da entrada adicionado na edição. Os downloads de exemplo usam material fictício.
 

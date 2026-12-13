@@ -1,4 +1,3 @@
-import { Landing } from './landing'
 import { AccountMenu } from './account-menu'
 import { SettingsMenu } from './settings'
 import { clearDraft } from './personal'
@@ -38,11 +37,9 @@ type View = keyof typeof titles
 export function WebApp({ app }: { app: FirebaseApp }) {
   const online = useOnline()
   const motion = useSignalMotion()
-  const [publicEntry] = useState(() => location.pathname === '/' && !new URLSearchParams(location.search).has('signin')
-    && !matchMedia('(display-mode: standalone)').matches && !(navigator as Navigator & {standalone?:boolean}).standalone)
   const [opening,setOpening] = useState(() => {
     const signin = new URLSearchParams(location.search).get('signin')
-    return location.pathname === '/' && (!signin || signin === 'methods')
+    return location.pathname === '/app' && (!signin || signin === 'methods')
   })
   const canShowOpening = opening && motion.intro && !['off','reduce'].includes(motion.mode)
     && !matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -59,6 +56,9 @@ export function WebApp({ app }: { app: FirebaseApp }) {
     let previous=auth.currentUser
     return onIdTokenChanged(auth,user=>{
       if (previous && previous.uid!==user?.uid) clearDraft(previous.isAnonymous?'guest':'user:'+previous.uid)
+      if (user && location.pathname === '/app' && new URLSearchParams(location.search).has('signin')) {
+        history.replaceState(null, '', '/app')
+      }
       previous=user
       setAccount(user ? {user,verified:user.emailVerified}:null)
     })
@@ -85,7 +85,6 @@ export function WebApp({ app }: { app: FirebaseApp }) {
   }
 
   if (account === undefined) return <main aria-busy="true" aria-label="Carregando o Recall"/>
-  if (publicEntry && account === null) return <Landing online={online}/>
   if (canShowOpening) return <Opening audible={motion.sound} finish={finish}/>
   return <>
     {(!account || (!account.verified && !account.user.isAnonymous)) && <header className="site-header">
