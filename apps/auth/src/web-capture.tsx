@@ -5,7 +5,8 @@ import { lazy, Suspense } from 'react'
 import { QuickReview } from './quick-review'
 const AudioDialog=lazy(()=>import('./audio-dialog').then(m=>({default:m.AudioDialog})))
 
-export function WebCapture({ guest,onBatch,onTranscript, onImport, onCreate, busy, quick, reviewNow, finishQuick }: {
+export function WebCapture({ recorderUser,guest,onBatch,onTranscript, onImport, onCreate, busy, quick, reviewNow, finishQuick }: {
+  recorderUser?:import('firebase/auth').User
   guest:boolean
   onBatch:(result:import("./audio-dialog").BatchResult)=>void
   reviewNow:()=>void
@@ -22,7 +23,7 @@ export function WebCapture({ guest,onBatch,onTranscript, onImport, onCreate, bus
   const [review,setReview]=useState<string>()
   const meetDialog = useRef<HTMLDialogElement>(null)
   return <>
-    <div className="studio-head"><h1>Nova transcrição</h1><span title="Whisper processa o áudio neste dispositivo"><ShieldCheck size={16}/>Áudio local</span></div>
+    <div className="studio-head"><h1>Nova transcrição</h1><span title="Whisper processa o áudio neste dispositivo"><ShieldCheck size={16}/>Local por padrão</span></div>
     <p className="studio-sub">Grave uma conversa, importe um arquivo ou capture uma reunião.</p>
     <section className="console-hero" data-depth={motion.depth} data-background={motion.background}>
       <Signal paused={audioOpen || quick || !!review}/>
@@ -47,7 +48,7 @@ export function WebCapture({ guest,onBatch,onTranscript, onImport, onCreate, bus
       <p>Escolha o microfone ou um arquivo. O Whisper roda no dispositivo e pode baixar um modelo no primeiro uso. Revise os trechos e abra Relatórios para gerar o documento.</p>
     </details>
     {(audioOpen || quick) && <Suspense fallback={<small role="status">Preparando áudio…</small>}>
-      <AudioDialog onBatch={onBatch} startFile={entry==='file'&&!quick} startMic={entry==='mic'&&!quick} quick={quick} onTranscript={(title,text,privateReview,media)=>{
+      <AudioDialog recorderUser={recorderUser} onBatch={onBatch} startFile={entry==='file'&&!quick} startMic={entry==='mic'&&!quick} quick={quick} onTranscript={(title,text,privateReview,media)=>{
         setAudioOpen(false);finishQuick()
         if (privateReview) setReview(text)
         else onTranscript(title,text,media)

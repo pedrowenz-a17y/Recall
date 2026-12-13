@@ -1,5 +1,11 @@
 # Estado da implementação
 
+## 13/12/2026 · Gravação com ElevenLabs
+
+O seletor de transcrição para contas verificadas oferece Whisper local e Scribe v2 opcional. O servidor exige autorização por UID e guarda a chave fora do cliente. Arquivos, visitantes e revisão temporária permanecem locais. [Guia de ativação e limites](docs/ELEVENLABS.md) · [Tela do gravador](entrega/premium/telas/elevenlabs.png).
+
+Passaram a compilação de produção e de emulador, 22 testes Node do projeto, cinco do serviço, 15 da web, dois da captura local e dois da integração emulada, incluindo erro 429 sem reenvio automático. Sem uso de chave real, deploy, habilitação de faturamento ou teste do CMD no Windows. A evidência do SDK usa transporte simulado.
+
 ## 13/12/2026 · Candidata Premium
 
 [Auditoria e progresso por fase](RECALL_PREMIUM_UPDATE_STATUS.md) · [Testes, medições e bloqueios](entrega/premium/README.md) · [Vídeo](entrega/Recall-Premium.mp4)

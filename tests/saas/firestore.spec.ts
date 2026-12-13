@@ -145,3 +145,91 @@ test('áudio opcional reabre só no navegador autorizado e não entra no documen
   await click('Remover áudio deste navegador')
   await expect(page.locator('.precision audio')).toHaveCount(0)
 })
+
+test('ElevenLabs exige autorização, mantém o áudio se falhar e só reenvia a pedido',async({page,request})=>{
+  const user=await account(request)
+  await login(page,user.email)
+  const button=(name:string)=>page.getByRole('button',{name,exact:true})
+  let checks=0,attempts=0
+  let previous:Buffer|undefined
+  await page.route('**/test-scribe/**',async route=>{
+    const req=route.request()
+    expect(req.method()).toBe('POST')
+    expect(req.headers().authorization?.startsWith('Bearer ')).toBe(true)
+    expect(req.headers()['x-recall-consent']).toBe('scribe-v1')
+    if(req.url().endsWith('/ready')){
+      checks++
+      expect(req.postDataBuffer()?.length??0).toBe(0)
+      return route.fulfill({json:{ready:true}})
+    }
+    attempts++
+    const pcm=req.postDataBuffer()!
+    expect(pcm.length).toBeGreaterThan(16000)
+    expect(pcm.length).toBeLessThanOrEqual(384000)
+    if(attempts===1){
+      previous=pcm
+      return route.fulfill({status:429,json:{error:true}})
+    }
+    expect(previous?.equals(pcm)).toBe(true)
+    return route.fulfill({json:{text:'Trecho fictício.',start:40,end:500}})
+  })
+  await page.evaluate(()=>{
+    Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{
+      const ctx=new AudioContext({sampleRate:16000})
+      const sink=ctx.createMediaStreamDestination()
+      const source=ctx.createOscillator()
+      source.connect(sink)
+      source.start()
+      return sink.stream
+    }})
+  })
+  await button('Iniciar gravação').click()
+  const engine=page.getByRole('combobox',{name:'Transcrição',exact:true})
+  await expect(engine).toHaveValue('whisper')
+  await page.getByLabel(/tenho autorização para transcrever/i).check()
+  await engine.selectOption('scribe')
+  const access=button('Verificar acesso ao ElevenLabs')
+  await expect(access).toBeDisabled()
+  await page.getByLabel(/Só revisar e copiar/).check()
+  await expect(engine).toHaveCount(0)
+  await page.getByLabel(/Só revisar e copiar/).uncheck()
+  await expect(engine).toHaveValue('whisper')
+  await engine.selectOption('scribe')
+  await page.getByLabel(/enviar o áudio à ElevenLabs/).check()
+  expect(checks).toBe(0)
+  if(process.env.RECALL_EVIDENCE)await page.screenshot({path:process.env.RECALL_EVIDENCE+'/elevenlabs.png'})
+  await access.click()
+  await button('Iniciar captura').click()
+  await expect(page.locator('.studio time')).toHaveText('00:01')
+  expect(checks).toBe(1)
+  expect(attempts).toBe(0)
+  await button('Parar captura').click()
+  await expect(page.getByText(/Limite de uso atingido/)).toBeVisible()
+  const save=page.waitForEvent('download')
+  await button('Baixar gravação').click()
+  expect((await save).suggestedFilename()).toBe('Recall-gravacao.wav')
+  expect(attempts).toBe(1)
+  await button('Reenviar trecho').click()
+  await button('Revisar transcrição').click()
+  expect(attempts).toBe(2)
+  await expect(page.getByRole('textbox',{name:'Transcrição',exact:true})).toHaveValue(/00:00.040–00:00.500\] Microfone: Trecho fictício\./)
+})
+
+test('ElevenLabs recusa acesso sem liberar o microfone e permite voltar ao Whisper',async({page,request})=>{
+  const user=await account(request)
+  await login(page,user.email)
+  await page.setViewportSize({width:375,height:812})
+  await page.route('**/test-scribe/**',route=>route.fulfill({status:403,json:{error:true}}))
+  await page.getByRole('button',{name:'Capturar reunião'}).click()
+  const engine=page.getByRole('combobox',{name:'Transcrição',exact:true})
+  await engine.selectOption('scribe')
+  await page.getByLabel(/enviar o áudio à ElevenLabs/).check()
+  const access=page.getByRole('button',{name:'Verificar acesso ao ElevenLabs'})
+  await access.click()
+  await expect(page.getByText(/não está liberado/)).toBeVisible()
+  await expect(access).toBeDisabled()
+  await expect(page.getByRole('button',{name:'Iniciar captura'})).toHaveCount(0)
+  expect(await page.locator('dialog.recorder').evaluate(d=>d.scrollWidth<=d.clientWidth)).toBe(true)
+  await engine.selectOption('whisper')
+  await expect(page.getByRole('button',{name:'Preparar Whisper'})).toBeDisabled()
+})

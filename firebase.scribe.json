@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "codebase": "recall-scribe",
+    "source": "apps/scribe",
+    "ignore": ["node_modules", ".env*", "*.log", "*.test.js", ".git", ".secret*"]
+  }
+}

@@ -185,12 +185,12 @@ export function Landing(){
       <Example step={step} choose={choose}/>
       <PaperScore/>
       <section id="privacidade" className="safety">
-        <h2>Seu áudio fica<br/>com você.</h2>
+        <h2>Você escolhe<br/>onde transcrever.</h2>
         <div className="privacy-points">
           <article>
             <LockKeyhole size={24} strokeWidth={1.5}/>
             <h3>Transcrição local</h3>
-            <p>O Whisper roda no aparelho e pode pedir um download inicial. O áudio não é sincronizado automaticamente. Em Revisar e copiar, o texto é temporário.</p>
+            <p>O Whisper roda no aparelho. Em contas habilitadas, você pode autorizar o envio da gravação à ElevenLabs. Revisar e copiar usa apenas o modo local.</p>
           </article>
           <article>
             <Cloud size={26} strokeWidth={1.5}/>
