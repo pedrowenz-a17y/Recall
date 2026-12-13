@@ -7,11 +7,13 @@ import { useSignalMotion } from './signal'
 import { VoiceForm } from './voice-form'
 import './landing.css'
 
+// Cue a little before the first phoneme so seeking never cuts off the article.
+const cajo=document.querySelector<HTMLMetaElement>('meta[name=recall-cajo]')?.content
 const lines=[
-  ['00:00','Vamos gravar o primeiro episódio na terça-feira.'],
-  ['00:04','A Júlia ficou de revisar o roteiro até segunda.'],
-  ['00:08','O Pedro vai testar os microfones antes da gravação.'],
-]
+  {at:0, text:'Vamos gravar o primeiro episódio na terça-feira.'},
+  {at:cajo?2.80:4, text:'A Júlia ficou de revisar o roteiro até segunda.'},
+  {at:cajo?5.76:8, text:'O Pedro vai testar os microfones antes da gravação.'},
+].map(line=>({...line,stamp:'00:'+String(Math.round(line.at)).padStart(2,'0')}))
 const modes=[
   {label:'Transcrição',icon:FileText,copy:'Encontre uma fala pelo horário e corrija o texto enquanto ouve.'},
   {label:'Resumo',icon:AlignLeft,copy:'Separe os pontos principais e volte à fala original com um clique.'},
@@ -30,9 +32,14 @@ function Example({step,choose}:{step:number;choose:(step:number)=>void}){
   const [focus,focusLine]=useState(-1)
   const [download,setDownload]=useState('')
   function revealLine(index: number) {
-    if(player.current)player.current.currentTime=index*4
+    if(player.current)player.current.currentTime=lines[index].at
     focusLine(index)
     choose(0)
+  }
+
+  function sync(audio: HTMLAudioElement) {
+    const next=lines.findIndex(line=>line.at>audio.currentTime)
+    focusLine(audio.ended?-1:(next<0?lines.length:next)-1)
   }
 
   async function pdf(){
@@ -40,7 +47,7 @@ function Example({step,choose}:{step:number;choose:(step:number)=>void}){
     try{
       const {renderReport}=await import('./reports')
       const file=await renderReport({title:sampleTitle,sources:['Reunião de pauta · Conversa fictícia'],theme:0,en:false,brand:true,cover:false,review:false,
-        sections:[{name:'Gravação',body:lines[0][1]},{name:'Tarefas',body:lines.slice(1).map(([stamp,line])=>'['+stamp+'] '+line).join('\n')}]},'pdf')
+        sections:[{name:'Gravação',body:lines[0].text},{name:'Tarefas',body:lines.slice(1).map(({stamp,text})=>'['+stamp+'] '+text).join('\n')}]},'pdf')
       const link=document.createElement('a')
       const url = URL.createObjectURL(file)
       link.href = url
@@ -59,9 +66,10 @@ function Example({step,choose}:{step:number;choose:(step:number)=>void}){
       <div className="example-window">
         <div className="paper-caption"><span><AudioLines size={18}/> Recall</span><span>Conversa fictícia</span></div>
         <h3>{sampleTitle}</h3>
-        <div className="listen"><audio controls preload="auto" ref={player} src={exampleAudio} aria-label="Primeiro episódio, voz sintética"
-          onTimeUpdate={e=>focusLine(Math.min(2,Math.floor(e.currentTarget.currentTime/4)))}/>
-          <small>Vozes sintéticas</small></div>
+        <div className="listen"><audio controls preload="auto" ref={player} src={cajo||exampleAudio} aria-label="Primeiro episódio, voz sintética"
+          onTimeUpdate={e=>sync(e.currentTarget)} onSeeked={e=>sync(e.currentTarget)}
+          onPlay={e=>sync(e.currentTarget)} onEnded={()=>focusLine(-1)}/>
+          <small>{cajo?'Voz sintética · ElevenLabs':'Vozes sintéticas'}</small></div>
         <div className="story-options" role="group" aria-label="Formatos de exemplo">
           {modes.map(({label,icon:Icon},i)=><button type="button" key={label}
             aria-pressed={step===i} onClick={()=>{choose(i);focusLine(-1)}}>
@@ -70,14 +78,14 @@ function Example({step,choose}:{step:number;choose:(step:number)=>void}){
         </div>
         <div className="paper" key={step}>
           <p className="example-guide" role="status">{modes[step].copy}</p>
-          {step === 0 && lines.map(([stamp,line],index) =>
-            <button className="sample-jump spoken" type="button" key={stamp} data-mark={index===focus} onClick={()=>revealLine(index)}><time>{stamp}</time><span>{line}</span></button>
+          {step === 0 && lines.map(({stamp,text},index) =>
+            <button className="sample-jump spoken" type="button" key={stamp} data-mark={index===focus} aria-current={index===focus?'true':undefined} onClick={()=>revealLine(index)}><time>{stamp}</time><span>{text}</span></button>
           )}
           {step === 1 && <>
             <p>Gravação marcada para terça-feira.</p>
             {['Júlia revisa o roteiro até segunda.','Pedro testa os microfones.'].map((text,index) =>
               <button key={text} className="sample-jump" onClick={()=>revealLine(index+1)}>
-                {text}<time>{lines[index+1][0]} <ArrowUpRight size={14}/></time>
+                {text}<time>{lines[index+1].stamp} <ArrowUpRight size={14}/></time>
               </button>
             )}
           </>}
@@ -176,7 +184,7 @@ export function Landing(){
               <a href="#recursos"><CirclePlay size={19} strokeWidth={1.6}/>Ver exemplo</a>
             </div>
           </div>
-          <VoiceForm sample={lines[0][1]}/>
+          <VoiceForm sample={lines[0].text}/>
           <a className="down" href="#recursos" aria-label="Ver como funciona"><ArrowDown size={18}/></a>
         </section>
       </div>

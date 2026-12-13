@@ -1,5 +1,10 @@
 # Changelog
 
+## 13/12/2026 · Exemplo da landing
+
+- A tomada de voz da página pública pode ser adicionada ao pacote web no computador. A transcrição real segue com Whisper local.
+- A seleção de uma frase, o resumo, o mapa mental e o PDF usam a mesma referência de tempo. O destaque termina junto com a reprodução.
+
 ## 13/12/2026 · Recall Premium em avaliação
 
 - A barra lateral reúne nova transcrição, pesquisa, pastas e histórico. Os dados antigos de produtividade podem ser exportados pela busca.

@@ -1,5 +1,13 @@
 # Estado da implementação
 
+## 13/12/2026 · Voz do exemplo da landing
+
+A integração de transcrição por servidor foi retirada. O gravador voltou ao Whisper local e o vídeo permaneceu intacto. A tomada brasileira Cajó da ElevenLabs é para o exemplo Primeiro episódio. O áudio original da ElevenLabs não pôde ser baixado no ambiente de desenvolvimento. A entrega inclui o áudio antigo e suporte à instalação local da nova tomada.
+
+A landing usa marcações específicas por gravação na transcrição, no resumo, no mapa e no PDF. Os tempos para Cajó são 0, 2,80 e 5,76 segundos, com pequena antecipação para a busca. O comando do pacote valida a duração de um MP3 selecionado, adiciona um arquivo com hash à pasta pública e regenera a integridade do cache. O usuário deve conferir se selecionou a gravação fictícia correta antes de publicar.
+
+A compilação de produção, os 22 testes Node e os 15 testes de interface web passaram. A inclusão local foi exercitada no ZIP extraído com um sinal de teste de 8,8 segundos. Dois testes adicionais cobriram navegação pelos trechos e reprodução offline com RECALL_TEST_CAJO=1. O MP3 de duração incorreta foi recusado. O CMD não foi executado no Windows e a locução real ainda precisa de conferência. Sem deploy no Firebase.
+
 ## 13/12/2026 · Candidata Premium
 
 [Auditoria e progresso por fase](RECALL_PREMIUM_UPDATE_STATUS.md) · [Testes, medições e bloqueios](entrega/premium/README.md) · [Vídeo](entrega/Recall-Premium.mp4)
