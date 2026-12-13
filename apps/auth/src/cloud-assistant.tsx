@@ -38,9 +38,10 @@ export function CloudAssistant({app,current,others,scope,visit,close,skills,prom
   const prior=chat.turns.filter(t=>t.sourceIds.join('|')===keys.join('|')&&t.refs.every(r=>validReference(sources,r))).slice(-3)
   useEffect(()=>()=>active.current?.abort(),[])
   useEffect(()=>{if(feed.current)feed.current.scrollTop=feed.current.scrollHeight},[chat.turns.length,draft])
-  useEffect(()=>{authorize(false)},[current.text,ids,remote,chat.name])
+  const consentScope=JSON.stringify(sources.map(s=>[s.id,s.title,s.text]))
+  useEffect(()=>{authorize(false)},[consentScope,remote,chat.name])
   useEffect(()=>{ask(prompt);if(prompt&&app)cloud(true)},[prompt,app])
-  function stop(){active.current?.abort();active.current=null;show('');set(false);say('Resposta interrompida.')}
+  function stop(){authorize(false);active.current?.abort();active.current=null;show('');set(false);say('Resposta interrompida.')}
   async function run(q:string){
     q=q.trim()
     if(!q||q.length>questionLimit||running||!current.text.trim())return
@@ -67,7 +68,7 @@ export function CloudAssistant({app,current,others,scope,visit,close,skills,prom
       patch({chats:[{name:chat.name==='Nova consulta'?q.slice(0,48):chat.name,turns:[...chat.turns,turn]},...chats.slice(1)]})
       ask('')
     }catch(e){if(!ctrl.signal.aborted)say(cloudAIError(e))}
-    finally{if(active.current===ctrl){active.current=null;show('');set(false)}}
+    finally{if(active.current===ctrl){active.current=null;show('');set(false);authorize(false)}}
   }
   return <aside className="premium-dock" style={{'--chat-size':width+'px'} as React.CSSProperties} aria-label="Recall Assistant" aria-busy={running}>
     <header><AudioLines size={20}/><strong>Recall Assistant</strong>

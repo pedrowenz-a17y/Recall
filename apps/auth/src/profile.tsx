@@ -36,7 +36,7 @@ export function Profile({ db, user, prefs }: { db: Firestore; user: User; prefs:
       <label className="check"><input type="checkbox" name="notices" defaultChecked={prefs.notices} /> Mostrar avisos de atualização</label>
       <button>Salvar perfil</button>
     </fieldset></form>
-    <h2>Meus dados</h2><p>O backup reúne perfil, preferências, conversas, tarefas e dados deste navegador (agenda, pastas, foco, favoritos, etiquetas e estudo). Guarde o arquivo em local seguro.</p>
+    <h2>Meus dados</h2><p>O backup inclui perfil, preferências, conversas, originais, notas, mapas, chats, relatórios e dados antigos deste navegador. O áudio fica de fora. Proteja o arquivo, que não é criptografado.</p>
     <div className="workspace-actions"><button className="secondary" disabled={busy} onClick={() => void action(async () => { await exportAccount(db, user); return 'Exportação pronta para salvar.' })}>Exportar meus dados</button>
     <label className="secondary import-file">Recuperar conversas do backup<input type="file" accept=".json" disabled={busy} onChange={event => {
       const file = event.target.files?.[0]; event.target.value = ''

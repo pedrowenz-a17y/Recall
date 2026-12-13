@@ -33,16 +33,17 @@ test('sincronização entre duas sessões, backup e exclusão da conta', async (
     await page.getByRole('button',{name:'Nova conversa'}).click()
     await page.getByLabel('Título',{exact:true}).fill('Conversa de teste')
     await page.getByLabel('Transcrição',{exact:true}).fill('Texto fictício para sincronização.')
-    await page.getByLabel(/Tenho autorização/).check()
+    await page.getByLabel(/tenho autorização/i).check()
     await page.getByRole('button',{name:'Salvar conversa'}).click()
     await expect(other.locator('.conversation-list').getByRole('button',{name:/Conversa de teste/})).toBeVisible()
     const list = await request.get(store+'/accounts/'+a.uid+'/transcripts',{headers:a.headers})
     expect(list.ok()).toBeTruthy()
     const path = (await list.json()).documents[0].name.split('/documents/')[1]
-    await page.getByRole('button',{name:'Organizar',exact:true}).click()
-    await page.getByLabel('Título da reunião').fill('Agenda de teste')
-    await page.getByRole('button',{name:'Agendar reunião'}).click()
-    await page.keyboard.press('Escape')
+    // Backup from the retired planner must still round-trip.
+    await page.evaluate(uid=>localStorage.setItem('recall:user:'+uid+':organizer-v1',JSON.stringify({
+      folders:[],assignments:{},sessions:[],active:[],clock:{minutes:25,remaining:1500,end:0},
+      meetings:[{id:'test',title:'Agenda de teste',date:'2026-12-13',time:'10:00',minutes:30}]
+    })),a.uid)
     await page.goto('/perfil')
     await page.getByLabel('Nome',{exact:true}).fill('Nome de teste')
     await page.getByRole('combobox',{name:'Tema',exact:true}).selectOption('dark')
@@ -134,7 +135,7 @@ test('áudio opcional reabre só no navegador autorizado e não entra no documen
   await expect(retain).toBeVisible({timeout:70000})
   await expect(retain).not.toBeChecked()
   await retain.check()
-  await page.getByLabel(/Tenho autorização/).check()
+  await page.getByLabel(/tenho autorização/i).check()
   await click('Salvar conversa')
   await page.locator('.conversation-list button').filter({hasText:'ensaio'}).click()
   await expect(page.locator('.precision audio')).toBeVisible()

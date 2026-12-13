@@ -7,8 +7,8 @@ import {deviceMedia,type Media} from './media'
 import {searchKey} from './search'
 import {Split,Scissors,Star} from 'lucide-react'
 
-export function Playback({reading,media,scope,id,retain,onRetain,text,change}:{
-  reading:boolean;media?:Media;scope:string;id?:string;retain:boolean;onRetain:(next:boolean)=>void
+export function Playback({cue,reading,media,scope,id,retain,onRetain,text,change}:{
+  cue:{current:number|undefined};reading:boolean;media?:Media;scope:string;id?:string;retain:boolean;onRetain:(next:boolean)=>void
   text:string;change:(value:string)=>void
 }){
   const [saved,setSaved]=useState<Media>()
@@ -69,14 +69,18 @@ export function Playback({reading,media,scope,id,retain,onRetain,text,change}:{
     if(play)void player.current.play().catch(()=>report('Não foi possível reproduzir o áudio.'))
   }
   useEffect(()=>{
-    function seek(e:Event){
-      const offset=(e as CustomEvent<number>).detail
+    if(!url)return
+    function seek(e?:Event){
+      const offset=e?(e as CustomEvent<number>).detail:cue.current
+      if(offset===undefined)return
       const row=lines.find(r=>r.offset<=offset&&r.offset+r.line.length>offset)
       if(row&&row.sec>=0&&player.current){repeat(undefined);player.current.currentTime=row.sec}
+      cue.current=undefined
     }
+    seek()
     window.addEventListener('recall-seek',seek)
     return ()=>window.removeEventListener('recall-seek',seek)
-  },[lines])
+  },[lines,url,cue])
   function patch(i:number,value:string,count=1){
     const next=text.split('\n')
     next.splice(i,count,value)

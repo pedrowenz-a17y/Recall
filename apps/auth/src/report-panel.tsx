@@ -61,6 +61,8 @@ export function ReportPanel({current,others,id,app,visit,navigate}:{id?:string;a
   const excerpt=chosen?current.text.slice(chosen.offset,chapters[chapters.indexOf(chosen)+1]?.offset):
     range==='marked'?rows.filter(r=>book.notes[r.key]?.label||book.notes[r.key]?.note).map(r=>r.line).join('\n'):current.text
   const sources=[{...current,text:excerpt,id:id||''},...others.filter(s=>ids.includes(s.id))]
+  const requestedSources=JSON.stringify(sources.map(s=>[s.id,s.text]))
+  useEffect(()=>authorize(false),[requestedSources])
   async function build(){
     fail('')
     if(!excerpt.trim()||!title.trim()){fail('Informe o título e a transcrição.');return}

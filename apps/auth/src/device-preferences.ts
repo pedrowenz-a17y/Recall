@@ -6,3 +6,7 @@ export function speechDefault(){
   }catch{}
   return 'pt'
 }
+
+export function shortcutsEnabled(){
+  try{return localStorage.getItem('recall:shortcuts:v1')!=='off'}catch{return true}
+}

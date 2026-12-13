@@ -62,6 +62,7 @@ function Connections({scope,current,id,others,visit}:Props){
 }
 
 type Filter={name:string;query:string}
+const categories=['Pesquisa','Pesquisa','Pesquisa','Revisão','Análise','Análise','Análise','Análise','Exportação','Revisão','Revisão']
 const local=['Buscar citações','Assuntos frequentes','Palavras no contexto','Limpar repetições','Por participante','Perguntas da conversa','Decisões e tarefas','Resumo breve','Legendas','Mascarar dados','Glossário pessoal']
 const skillInfo=[
   [Quote,'Localizar uma fala e conferir sua origem.'],[Highlighter,'Termos recorrentes na conversa.'],
@@ -80,6 +81,7 @@ function Catalog({current,navigate,scope,id,reveal,others,visit,app,ask:send}:Pr
   const [copy,revise]=useState('')
   const [checked,check]=useState(false)
   const lines=useMemo(()=>segments(current.text),[current.text])
+  const [category,filterBy]=useState('Todas')
   const [action,select]=useState(0)
   const [query,ask]=useState('')
   const [other,choose]=useState('')
@@ -92,15 +94,14 @@ function Catalog({current,navigate,scope,id,reveal,others,visit,app,ask:send}:Pr
   const matches=action===5?parts.filter(p=>p.body.endsWith('?')):action===6?parts.filter(p=>p.action):action===7?highlights(parts).slice(0,3):hits(parts)
   const second=action===0&&extra?hits(passages(extra.text)):[]
   const cleaned=current.text.replace(/\b([\p{L}]+)(?:[ \t]+\1\b)+/giu,'$1').replace(/[ \t]+([.,?!])/g,'$1')
-  const rows=current.text.split('\n')
-  const people=[...new Set(rows.flatMap(line=>line.match(/^(?:\[[\d:.]+\]\s*)?([\p{L} .'-]{2,40}):/u)?.slice(1)??[]))]
+  const people=[...new Set(lines.flatMap(row=>row.speaker?[row.speaker]:[]))]
   const replace=()=>glossary.split('\n').reduce((t,rule)=>{
     const [from,to]=rule.split('=>').map(v=>v.trim())
     if(!from||!to||!t.includes(from))return t
     const pieces=t.split(from)
     return t.length+(pieces.length-1)*(to.length-from.length)>100000?t:pieces.join(to)
   },current.text)
-  const output=action===10?replace():action===1?terms.slice(0,20).join(' · '):action===3?cleaned:action===4?rows.filter(l=>query&&l.includes(query+':')).join('\n'):undefined
+  const output=action===10?replace():action===1?terms.slice(0,20).join(' · '):action===3?cleaned:action===4?lines.filter(l=>query&&l.speaker===query).map(l=>l.line).join('\n'):undefined
   const result=output??[...matches,...second].map(p=>(p.time?'['+p.time+'] ':'')+p.body).join('\n')
   const [message,notify]=useState('')
   function run(i:number,q=''){
@@ -112,14 +113,21 @@ function Catalog({current,navigate,scope,id,reveal,others,visit,app,ask:send}:Pr
   return <section className="precision">
     <h2>Skills do Recall</h2>
     <p>{current.title||'Transcrição atual'} · Ferramentas locais</p>
+    <label className="row-tools">Categoria
+      <select value={category} onChange={e=>filterBy(e.target.value)}>
+        <option>Todas</option>
+        {Array.from(new Set(categories)).map(name=><option key={name}>{name}</option>)}
+      </select>
+    </label>
     <div className="skill-grid">
       {local.map((name,i)=>{
+        if(category!=='Todas'&&categories[i]!==category)return null
         const [Icon,hint]=skillInfo[i]
         return <button type="button" className="secondary" key={i} aria-pressed={action===i} onClick={()=>run(i)}>
           <Icon size={18}/><span>{name}<small>{hint}</small></span>
         </button>
       })}
-      <button type="button" className="secondary" onClick={()=>navigate('reports')}><FileDown size={18}/>Gerar relatório</button>
+      {(category==='Todas'||category==='Exportação')&&<button type="button" className="secondary" onClick={()=>navigate('reports')}><FileDown size={18}/>Gerar relatório</button>}
     </div>
     <div className="row-tools">
       {([['map','Mapa interativo'],['report','Criar ata'],['links','Comparar conversas']] as const).map(([v,t])=><button className="secondary" type="button" key={v} onClick={()=>navigate(v)}>{t}</button>)}

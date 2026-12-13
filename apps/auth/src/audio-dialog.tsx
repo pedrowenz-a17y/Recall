@@ -77,7 +77,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
   const isFile = mode === 'file'
   const listening = phase === 'listening'
   const busy = listening || phase === 'requesting' || phase === 'loading' || pending > 0
-  const result = segments.map(part => '[' + clock(part.start) + '] ' + part.source + ': ' + part.text).join('\n\n')
+  const result = segments.map(part => '[' + (part.end===undefined?clock(part.start):stamp(part.start)+'–'+stamp(part.end)) + '] ' + part.source + ': ' + part.text).join('\n\n')
 
   function release() {
     micTest.current?.close();micTest.current=null
@@ -111,7 +111,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
   }, [segments])
 
   function close() {
-    if ((listening || segments.length || pending) && !window.confirm('Descartar os trechos desta transcrição?')) return
+    if ((busy || segments.length) && !window.confirm('Descartar os trechos desta transcrição?')) return
     release()
     onClose()
   }
@@ -204,7 +204,10 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
     }
     engine.onmessage = async ({ data }) => {
       if (worker.current !== engine) return
-      if (data.error) { fail(data.error); return }
+      if (data.error) {
+        if(isFile&&files.length>1&&jobs.current.length){jobs.current=[];await next('Falha na transcrição.');return}
+        fail(data.error);return
+      }
       if (data.status) { setStatus(data.status); return }
       if (data.ready) {
         if (!audio || !isFile) { setPhase('ready'); setStatus(''); return }
@@ -222,7 +225,8 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
       }
       if (data.text) {
         const { source, start } = finished
-        setSegments(items => [...items, { source, start, text: data.text }].sort((a,b) => a.start - b.start))
+        const received:Segment[]=data.parts?.length?data.parts.map((part:Segment)=>({source,start:start+part.start,end:start+part.end!,text:part.text})):[{source,start,text:data.text}]
+        setSegments(items => [...items,...received].sort((a,b) => a.start - b.start))
       }
       setStatus('')
       sendNext()
@@ -368,7 +372,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
     {!privateReview&&meter.elapsed>1800000&&<p role="status">Acima de 30 min, só o texto fica disponível na revisão.</p>}
     {result.length > 100000 && <p role="alert">A transcrição excede o limite do editor. Copie o texto em partes.</p>}
     {error && <p role="alert">{error}</p>}
-    {files.some(v=>v.status==='Concluído')&&<button className="secondary" onClick={close}>Ver arquivos prontos</button>}
+    {phase==='setup'&&isFile&&files.some(v=>v.status==='Concluído')&&<button className="secondary" onClick={close}>Ver arquivos prontos</button>}
     <p className="privacy">Whisper neste dispositivo · O áudio fica aqui.{!privateReview && ' Salvar na conta envia o texto à nuvem.'}</p>
   </dialog>
 }

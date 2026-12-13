@@ -18,7 +18,7 @@ function Diagram({title,branches,editable}:{editable?:boolean;title:string;branc
   })
   const {book,patch}=useBook()
   const signature=JSON.stringify(branches.map(b=>[b.label,b.detail]))
-  const [origin,setOrigin]=useState(book.mapSource??signature)
+  const [origin,setOrigin]=useState(editable?(book.mapSource??signature):signature)
   const saved=editable&&book.map?.[0]?.id==='root'?book.map:undefined
   const [nodes,set,onChange]=useNodesState<Node>(saved?.map(({id,label,x,y,parent})=>({id,data:{label,parent},position:{x,y}}))??start)
   const parent=(n:Node)=>String(n.data.parent??(n.id==='root'?'':n.id.startsWith('d')?'b'+n.id.slice(1):'root'))

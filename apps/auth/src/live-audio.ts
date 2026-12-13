@@ -3,7 +3,7 @@ const workletUrl = new URL('../../browser-extension/public/audio-worklet.js?no-i
 
 export type InputMode = 'system' | 'mic' | 'file'
 export type Meter = { elapsed: number; levels: number[] }
-export type Segment = { start: number; source: string; text: string }
+export type Segment = { end?:number; start: number; source: string; text: string }
 
 export function clock(ms: number) {
   const seconds = Math.floor(ms / 1000)

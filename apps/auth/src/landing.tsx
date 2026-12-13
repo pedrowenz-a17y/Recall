@@ -59,7 +59,7 @@ function Example({step,choose}:{step:number;choose:(step:number)=>void}){
       <div className="example-window">
         <div className="paper-caption"><span><AudioLines size={18}/> Recall</span><span>Conversa fictícia</span></div>
         <h3>{sampleTitle}</h3>
-        <div className="listen"><audio controls preload="metadata" ref={player} src={exampleAudio} aria-label="Primeiro episódio, voz sintética"
+        <div className="listen"><audio controls preload="auto" ref={player} src={exampleAudio} aria-label="Primeiro episódio, voz sintética"
           onTimeUpdate={e=>focusLine(Math.min(2,Math.floor(e.currentTarget.currentTime/4)))}/>
           <small>Vozes sintéticas</small></div>
         <div className="story-options" role="group" aria-label="Formatos de exemplo">

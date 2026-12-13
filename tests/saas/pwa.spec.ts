@@ -29,6 +29,18 @@ test('manifesto, instalação opcional, largura móvel e abertura offline', asyn
     for (const name of await caches.keys()) for (const r of await (await caches.open(name)).keys()) urls.push(new URL(r.url).pathname)
     return urls
   })
+  await page.goto('/#recursos')
+  const player=page.locator('.listen audio')
+  await expect.poll(()=>player.evaluate((a:HTMLAudioElement)=>a.duration)).toBeGreaterThan(10)
+  await page.locator('.spoken').last().click()
+  expect(await player.evaluate((a:HTMLAudioElement)=>a.currentTime)).toBeCloseTo(8,1)
+  await player.evaluate((a:HTMLAudioElement)=>{void a.play()})
+  await expect.poll(()=>player.evaluate((a:HTMLAudioElement)=>a.currentTime)).toBeGreaterThan(8.1)
+  await player.evaluate((a:HTMLAudioElement)=>a.pause())
+  expect(await player.evaluate(async(a:HTMLAudioElement)=>{
+    const res=await fetch(a.src,{headers:{Range:'bytes=64-127'}})
+    return [res.status,(await res.arrayBuffer()).byteLength]
+  })).toEqual([206,64])
   expect(entries.length).toBeGreaterThan(5)
   expect(entries.every(p => /^\/(?:index\.html$|manifest\.webmanifest$|icons\/|assets\/)/.test(p))).toBeTruthy()
 })
@@ -175,7 +187,8 @@ test('página pública abre direto, apresenta formatos, PDF e acesso ao aplicati
   await page.getByRole('button',{name:'Teste de microfones'}).click()
   await expect(page.locator('[data-mark=true]')).toContainText('00:08')
   await page.locator('.spoken').first().click()
-  await demo.evaluate((a:HTMLAudioElement)=>a.play())
+  await expect.poll(()=>demo.evaluate((a:HTMLAudioElement)=>a.readyState)).toBeGreaterThanOrEqual(3)
+  await demo.evaluate((a:HTMLAudioElement)=>{void a.play()})
   await expect.poll(()=>demo.evaluate((a:HTMLAudioElement)=>a.currentTime)).toBeGreaterThan(.1)
   await demo.evaluate((a:HTMLAudioElement)=>a.pause())
   await page.getByRole('button',{name:'Relatório'}).click()

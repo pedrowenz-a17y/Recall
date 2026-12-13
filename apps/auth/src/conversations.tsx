@@ -1,3 +1,4 @@
+import {shortcutsEnabled} from './device-preferences'
 import { Notebook,storeBook,type Book } from './notebook'
 import {displayTime} from './segments'
 import {Library,useShelf} from './library'
@@ -96,16 +97,26 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
   const searchInput = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLUListElement>(null)
   useEffect(() => {
-    if (!navigation || busy) return
+    if (!navigation || busy || hidden) return
     function shortcut(event: KeyboardEvent) {
-      if (!document.querySelector('dialog[open]') && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      if(document.querySelector('dialog[open]')||event.isComposing||event.repeat||!shortcutsEnabled())return
+      const key=event.key.toLowerCase()
+      if(key==='escape'&&assistant){showAssistant(false);return}
+      if(event.altKey&&!event.ctrlKey&&!event.metaKey&&draft&&!(event.target as HTMLElement)?.closest?.('input,textarea,select,[contenteditable]')){
+        if(key==='a'){event.preventDefault();showAssistant(v=>!v)}
+        if(key==='p'){
+          const player=document.querySelector<HTMLAudioElement>('.conversation-editor audio')
+          if(player){event.preventDefault();if(player.paused)void player.play().catch(()=>setError('Áudio indisponível.'));else player.pause()}
+        }
+      }
+      if ((event.metaKey || event.ctrlKey) && key === 'k') {
         event.preventDefault()
         setPanel(true)
       }
     }
     document.addEventListener('keydown',shortcut)
     return () => document.removeEventListener('keydown',shortcut)
-  },[!!navigation,busy])
+  },[!!navigation,busy,assistant,!!draft,hidden])
   useEffect(() => { if (draft && navigation) window.scrollTo(0,0) },[!!draft])
   const unsaved = !onLocalCopy && (queue.length>0 || edited || (guest && conversations.length > 0))
   useEffect(() => {
@@ -143,11 +154,14 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
     return true
   }
 
+  const cue=useRef<number|undefined>(undefined)
   function reveal(start: number, end: number) {
+    cue.current=start
     setView('text')
     requestAnimationFrame(() => {
       const area = editor.current
       if (!area) return
+      window.dispatchEvent(new CustomEvent('recall-seek',{detail:start}))
       area.focus()
       area.setSelectionRange(end,end)
       area.setSelectionRange(start,end)
@@ -156,6 +170,7 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
   }
 
   function open(conversation?: Conversation<Version | null>, match=view==='text'?term:'') {
+    cue.current=undefined;instruct('')
     expandTools(false)
     if (!conversation) setView('text')
     setConsent(false)
@@ -345,7 +360,7 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
     {draft ? <Notebook key={draft.conversation?.id??'draft'} scope={scope} id={draft.conversation?.id} text={draft.text} initial={draft.original} holder={holder} change={text=>setDraft({...draft,text})}>
       <div className="edit-layout" data-chat={assistant&&!confirmDelete}>
       <form className="conversation-editor"  onSubmit={save} onKeyDown={e=>{
-          if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(!busy&&!confirmDelete)e.currentTarget.requestSubmit()}
+          if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&shortcutsEnabled()){e.preventDefault();if(!busy&&!confirmDelete)e.currentTarget.requestSubmit()}
         }} data-web={!!navigation}>
         {navigation && <div className="editor-tools">
           <button type="button" className="text-button" onClick={() => select('text','/conversas')}>‹ Conversas</button>
@@ -358,7 +373,7 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
         <label className="title-input"><span>Título</span><input placeholder="Título da conversa" required value={draft.title} maxLength={maxTitle} disabled={busy}
           onChange={event => setDraft({ ...draft, title: event.target.value })} /></label>
         {navigation&&<Suspense fallback={null}><div className="precision">
-          <Playback key={draft.conversation?.id??'draft'} reading={view==='text'} scope={scope} id={draft.conversation?.id} media={draft.media} retain={!!draft.retain} onRetain={retain=>setDraft({...draft,retain})} text={draft.text} change={text=>setDraft({...draft,text})}/>
+          <Playback cue={cue} key={draft.conversation?.id??'draft'} reading={view==='text'} scope={scope} id={draft.conversation?.id} media={draft.media} retain={!!draft.retain} onRetain={retain=>setDraft({...draft,retain})} text={draft.text} change={text=>setDraft({...draft,text})}/>
         </div></Suspense>}
         {navigation && <div className="reading-tabs" role="group" aria-label="Visualização">
           <button type="button" className="secondary" aria-pressed={view === 'text'} onClick={() => setView('text')}><FileText size={16}/> Transcrição</button>
@@ -420,9 +435,8 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
             if(!item||busy||edited&&!confirm('Descartar a edição e abrir outra fonte?'))return
             open(item,'')
           }
-          if(window.innerWidth<1100)showAssistant(false)
+          if(window.innerWidth<1100||r.id!=='current')showAssistant(false)
           reveal(r.start,r.start+r.body.length)
-          requestAnimationFrame(()=>window.dispatchEvent(new CustomEvent('recall-seek',{detail:r.start})))
         }}/></Suspense>}
       </div>
     </Notebook> : <>

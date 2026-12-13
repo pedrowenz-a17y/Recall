@@ -30,6 +30,16 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(cacheName)
     const asset = await cache.match(navigation ? '/index.html' : url.pathname)
+    // Seeking the public demo offline requires partial responses in WebKit.
+    const bytes=request.headers.get('range')?.match(/^bytes=(\d+)-(\d*)$/)
+    if(asset&&bytes&&url.pathname.endsWith('.mp3')){
+      const audio=await asset.blob()
+      const start=Number(bytes[1]),end=Math.min(Number(bytes[2]||audio.size-1),audio.size-1)
+      if(start>end)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+audio.size}})
+      const headers=new Headers({'Content-Range':'bytes '+start+'-'+end+'/'+audio.size,'Content-Type':'audio/mpeg',
+        'Accept-Ranges':'bytes','Content-Length':String(end-start+1)})
+      return new Response(audio.slice(start,end+1),{status:206,headers})
+    }
     return asset || fetch(request)
   })())
 })

@@ -70,3 +70,21 @@
 .reports .pages .row-tools{gap:4px;margin:0 0 12px}
 .reports .pages button:hover{background:#dedbd8}
 @media print{.edit-layout:has(.report){display:block!important}}
+
+@media(prefers-reduced-motion:no-preference){
+ :root:not([data-panels=false],[data-motion-mode=reduce],[data-motion-mode=off]){
+   & .account-nav .rail-new{position:relative;overflow:hidden}
+   & .account-nav .rail-new:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 36%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 64%);transform:translateX(-110%)}
+   & .account-nav .rail-new:is(:hover,:focus-visible):after{transform:translateX(105%);transition:transform .62s var(--flow)}
+   & :is(.skill-grid button,.quote,.cut,.batch>div){transition:background .2s,border-color .2s,transform .25s var(--flow)}
+   & .skill-grid button:hover{transform:translateY(-2px)}
+   & .premium-dock .quote:hover{background:var(--selected)}
+   & .recorder .studio-bar strong:before{display:inline-block;margin-right:9px;content:"";width:8px;height:8px;border-radius:100%;background:currentColor}
+   & .recorder .studio:has(canvas) .studio-bar strong:before{background:var(--accent);animation:listen-pulse 1.6s ease-out infinite}
+   & :is(.batch>div,.reading-tabs+fieldset,.revision-pair,.score.in-view li){animation:recall-in var(--glide) var(--flow) backwards}
+   & .score.in-view li:nth-child(2){animation-delay:1s}
+   & .score.in-view li:nth-child(3){animation-delay:2s}
+   & .score.in-view li:nth-child(4){animation-delay:3s}
+ }
+ @keyframes listen-pulse{from{box-shadow:0 0 0 0 var(--selected)}to{box-shadow:0 0 0 10px transparent}}
+}

@@ -1,4 +1,4 @@
-import {speechDefault,speechOptions} from './device-preferences'
+import {speechDefault,speechOptions,shortcutsEnabled} from './device-preferences'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AudioLines, BookOpen, FileText, Info, Orbit, Settings, ShieldCheck, UserRound, X } from 'lucide-react'
@@ -6,6 +6,7 @@ import { MotionSettings } from './signal'
 import type { Navigation } from './sidebar'
 
 function DeviceSettings(){
+  const [shortcuts,toggle]=useState(shortcutsEnabled)
   const [language,set]=useState(speechDefault)
   const [notice,warn]=useState('')
   const [usage,size]=useState('')
@@ -20,6 +21,12 @@ function DeviceSettings(){
       catch{warn('O navegador bloqueou esta preferência.')}
     }}>{speechOptions.map(([key,label])=><option value={key} key={key}>{label}</option>)}</select></label>
     {notice&&<p role="alert">{notice}</p>}
+    <h4>Atalhos</h4>
+    <label className="check"><input type="checkbox" checked={shortcuts} onChange={e=>{
+      try{localStorage.setItem('recall:shortcuts:v1',e.target.checked?'on':'off');toggle(e.target.checked)}
+      catch{warn('Não foi possível guardar o ajuste.')}
+    }}/>Ativar atalhos do Recall</label>
+    <p>Ctrl K abre a busca. Ctrl S salva a conversa. No Mac, use ⌘. Esc fecha a consulta. Fora dos campos de texto, Alt A abre o assistente e Alt P reproduz ou pausa o áudio.</p>
     <h4>Neste navegador</h4>
     <p>{usage} O espaço para texto pode acabar antes desse limite.</p>
     <p>Originais, notas, mapas, relatórios e chats ficam neste navegador sem criptografia própria. No perfil, o backup da conta inclui o histórico local deste aparelho. Proteja o arquivo.</p>
