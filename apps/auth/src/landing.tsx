@@ -8,11 +8,10 @@ import { VoiceForm } from './voice-form'
 import './landing.css'
 
 // Cue a little before the first phoneme so seeking never cuts off the article.
-const cajo=document.querySelector<HTMLMetaElement>('meta[name=recall-cajo]')?.content
 const lines=[
   {at:0, text:'Vamos gravar o primeiro episódio na terça-feira.'},
-  {at:cajo?2.80:4, text:'A Júlia ficou de revisar o roteiro até segunda.'},
-  {at:cajo?5.76:8, text:'O Pedro vai testar os microfones antes da gravação.'},
+  {at:2.80, text:'A Júlia ficou de revisar o roteiro até segunda.'},
+  {at:5.76, text:'O Pedro vai testar os microfones antes da gravação.'},
 ].map(line=>({...line,stamp:'00:'+String(Math.round(line.at)).padStart(2,'0')}))
 const modes=[
   {label:'Transcrição',icon:FileText,copy:'Encontre uma fala pelo horário e corrija o texto enquanto ouve.'},
@@ -66,10 +65,10 @@ function Example({step,choose}:{step:number;choose:(step:number)=>void}){
       <div className="example-window">
         <div className="paper-caption"><span><AudioLines size={18}/> Recall</span><span>Conversa fictícia</span></div>
         <h3>{sampleTitle}</h3>
-        <div className="listen"><audio controls preload="auto" ref={player} src={cajo||exampleAudio} aria-label="Primeiro episódio, voz sintética"
+        <div className="listen"><audio controls preload="auto" ref={player} src={exampleAudio} aria-label="Primeiro episódio, voz sintética"
           onTimeUpdate={e=>sync(e.currentTarget)} onSeeked={e=>sync(e.currentTarget)}
           onPlay={e=>sync(e.currentTarget)} onEnded={()=>focusLine(-1)}/>
-          <small>{cajo?'Voz sintética · ElevenLabs':'Vozes sintéticas'}</small></div>
+          <small>Voz sintética · ElevenLabs</small></div>
         <div className="story-options" role="group" aria-label="Formatos de exemplo">
           {modes.map(({label,icon:Icon},i)=><button type="button" key={label}
             aria-pressed={step===i} onClick={()=>{choose(i);focusLine(-1)}}>

@@ -2,11 +2,11 @@
 
 ## 13/12/2026 · Voz do exemplo da landing
 
-A integração de transcrição por servidor foi retirada. O gravador voltou ao Whisper local e o vídeo permaneceu intacto. A tomada brasileira Cajó da ElevenLabs é para o exemplo Primeiro episódio. O áudio original da ElevenLabs não pôde ser baixado no ambiente de desenvolvimento. A entrega inclui o áudio antigo e suporte à instalação local da nova tomada.
+O exemplo fictício **Primeiro episódio**, em `/#recursos`, usa a gravação de 8,8 segundos da voz Cajó da ElevenLabs. O MP3 está incluído no site e no cache do PWA. A reprodução começa por ação do visitante. O gravador do aplicativo continua usando o Whisper local. O vídeo de apresentação permanece igual.
 
-A landing usa marcações específicas por gravação na transcrição, no resumo, no mapa e no PDF. Os tempos para Cajó são 0, 2,80 e 5,76 segundos, com pequena antecipação para a busca. O comando do pacote valida a duração de um MP3 selecionado, adiciona um arquivo com hash à pasta pública e regenera a integridade do cache. O usuário deve conferir se selecionou a gravação fictícia correta antes de publicar.
+As três falas começam nos pontos de reprodução 0, 2,80 e 5,76 segundos. Os dois últimos ficam nas pausas medidas do arquivo, antes da primeira sílaba de cada frase. A transcrição, o resumo, o mapa e o PDF usam a mesma referência. As três frases recebem destaque durante a reprodução. Ao final, o destaque desaparece.
 
-A compilação de produção, os 22 testes Node e os 15 testes de interface web passaram. A inclusão local foi exercitada no ZIP extraído com um sinal de teste de 8,8 segundos. Dois testes adicionais cobriram navegação pelos trechos e reprodução offline com RECALL_TEST_CAJO=1. O MP3 de duração incorreta foi recusado. O CMD não foi executado no Windows e a locução real ainda precisa de conferência. Sem deploy no Firebase.
+A compilação de produção, os 22 testes Node e os 15 testes web passaram. No ZIP extraído, dois testes do Playwright passaram novamente, incluindo a navegação pelos trechos, o PDF e a reprodução offline após o primeiro acesso. O arquivo recebido, o MP3 do pacote e a cópia lida offline no Chromium têm o mesmo SHA-256, `f4b7a9bee7f5d1735dcdf2ec794161205669a8e09a8dd2243afae70d2546a83e`. O comando de publicação não foi executado no Windows. O Firebase permanece sem atualização nesta etapa.
 
 ## 13/12/2026 · Candidata Premium
 
