@@ -142,7 +142,7 @@ progress::-moz-progress-bar { background:var(--accent); }
 @media print {
   body:has(.report) { background:white; color:black; }
   body:has(.report) #root { padding:0; display:block; }
-  body:has(.report) #root > :not(.workspace:has(.report)),.workspace:has(.report) > :not(form),form:has(.report) > :not(fieldset),.report > :not(article) { display:none !important; }
+  body:has(.report) #root > :not(.workspace:has(.report)),.workspace:has(.report) > :not(.edit-layout),.edit-layout:has(.report) > :not(form),form:has(.report) > :not(fieldset),.report > :not(article) { display:none !important; }
   .workspace:has(.report),form:has(.report),.report { width:100%; padding:0; margin:0; border:0; background:white; color:black; display:block; animation:none; }
   .report article { font:12pt/1.5 system-ui; }
 }

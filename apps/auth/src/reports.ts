@@ -1,11 +1,11 @@
 import {passages,highlights,type Passage} from './passages.ts'
 
-export const templates=['Geral','Executivo','Detalhado','Reunião','Entrevista','Técnico','Atendimento profissional','Comparativo','Cronológico','Personalizado']
+export const templates=['Geral','Executivo','Detalhado','Reunião','Entrevista','Técnico','Atendimento profissional','Comparativo','Cronológico','Personalizado','Ata de reunião','Por participante','Por assunto']
 export const groups=['Síntese','Assuntos','Encaminhamentos','Perguntas','Termos em comum','Trechos','Anexo']
-export const presets=[[0,1,2],[0,2],[0,1,2,3,5,6],[0,2,3],[3,5],[1,2,5],[5,3],[4,0,2],[5],[0]]
+export const presets=[[0,1,2],[0,2],[0,1,2,3,5,6],[0,2,3],[3,5],[1,2,5],[5,3],[4,0,2],[5],[0],[0,2,3,5],[5],[5]]
 export type Source={title:string;text:string;updated?:number}
 export type Section={name:string;body:string}
-export type ReportData={title:string;en:boolean;cover:boolean;brand:boolean;theme:number;sources:string[];sections:Section[];review:boolean}
+export type ReportData={organization?:string;generated?:boolean;title:string;en:boolean;cover:boolean;brand:boolean;theme:number;sources:string[];sections:Section[];review:boolean}
 export type Format='docx'|'pdf'|'md'|'txt'
 export const formats:Format[]=['docx','pdf','md','txt']
 const enGroups=['Highlights','Topics','Follow-up','Questions','Shared terms','Excerpts','Appendix']
@@ -31,6 +31,22 @@ export function assemble(input:Source[],template:number,detail:number,sections:n
       if(sources.length>1)result.push({name:heading,body:common.slice(0,20).join(' · ')||(en?'No matching terms.':'Sem termos em comum.')})
       continue
     }
+    if(index===5&&template>=11){
+      const buckets=new Map<string,string[]>()
+      const main=topics(sources.flatMap(s=>s.parts)).slice(0,[3,6,12][detail])
+      for(const [i,{parts}] of sources.entries()){
+        for(const p of parts){
+          const who=p.body.match(/^([\p{L} .'-]{2,45}):\s+/u)?.[1]
+          const key=template===11?who||(en?'Unidentified':'Sem identificação'):
+            main.find(t=>p.terms.includes(t))||(en?'Other':'Outros')
+          const rows=buckets.get(key)??[]
+          if(rows.length<[2,5,Infinity][detail])rows.push('['+(i+1)+'] '+(p.time?'['+p.time+'] ':'')+p.body)
+          buckets.set(key,rows)
+        }
+      }
+      for(const [name,rows] of buckets)result.push({name,body:rows.join('\n')})
+      continue
+    }
     const lines=sources.map(({parts,text},i)=>{
       const max=[2,5,Infinity][detail]
       const subset=index===0?highlights(parts).slice(0,max).sort((a,b)=>a.start-b.start):
@@ -47,12 +63,12 @@ export function assemble(input:Source[],template:number,detail:number,sections:n
 
 export const safety=(r:ReportData)=>r.review?(r.en?'Draft for professional review. No clinical assessment.':'Rascunho para revisão profissional. Sem avaliação clínica.'):''
 const label=(r:ReportData)=>r.en?'Sources':'Fontes'
-const header=(r:ReportData)=>(r.brand?'RECALL    /    ':'')+(r.en?'TRANSCRIPT REPORT':'RELATÓRIO DE TRANSCRIÇÃO')
+const header=(r:ReportData)=>(r.organization?r.organization+'    /    ':'')+(r.brand?'RECALL    /    ':'')+(r.en?'TRANSCRIPT REPORT':'RELATÓRIO DE TRANSCRIÇÃO')
 const accent=['202229','164A66','523C2D']
 function textFile(r:ReportData,md:boolean){
   const clean=(value:string)=>md?value.replace(/([\\<>\[\]*_#\x60])/g,'\\$1'):value
   const title=(s:string)=>(md?'## ':'')+clean(s)
-  const content=[(md?'# ':'')+clean(r.title),safety(r),title(label(r)),r.sources.map((s,i)=>'['+(i+1)+'] '+clean(s)).join('\n\n'),...r.sections.flatMap(s=>[title(s.name),clean(s.body)])]
+  const content=[(md?'# ':'')+clean(r.title),clean(r.organization||''),safety(r),title(label(r)),r.sources.map((s,i)=>'['+(i+1)+'] '+clean(s)).join('\n\n'),...r.sections.flatMap(s=>[title(s.name),clean(s.body)])]
   return new Blob([content.filter(Boolean).join('\n\n')],{type:md?'text/markdown;charset=utf-8':'text/plain;charset=utf-8'})
 }
 
@@ -138,4 +154,18 @@ export async function renderReport(data:ReportData,format:Format){
   if(!data.title.trim()||!data.sources.length||!data.sections.length||data.sections.some(s=>!s.name.trim()||!s.body.trim()))throw Error('Preencha o título e pelo menos uma seção com conteúdo.')
   if(format==='pdf'&&/[^\x09\x0a\x0d\x20-\x7e\xa0-\xff\u2010-\u2022\u2026\u20ac]/.test(JSON.stringify(data)))throw Error('Há caracteres fora da fonte do PDF. Use Word para preservar o texto.')
   return format==='pdf'?pdf(data):format==='docx'?word(data):textFile(data,format==='md')
+}
+
+// The model chooses evidence numbers. Only the app can render references.
+export function validatedNarrative(raw:string,limit:number):Section[]{
+  const error=new Error('O modelo não trouxe seções com fontes válidas. Revise ou use o modo local.')
+  let data:unknown
+  try{data=JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/gi,''))}catch{throw error}
+  if(!Array.isArray(data)||!data.length||data.length>32)throw error
+  return data.map(v=>{
+    if(!v||typeof v.name!=='string'||!v.name.trim()||v.name.length>100||
+      typeof v.body!=='string'||!v.body.trim()||v.body.length>10000||/\[(?:R?\d+|[0-9:.,–]+)\]/i.test(v.name+v.body)||
+      !Array.isArray(v.refs)||!v.refs.length||v.refs.some((i:unknown)=>typeof i!=='number'||!Number.isInteger(i)||i<1||i>limit))throw error
+    return {name:v.name,body:v.body+'\n'+[...new Set(v.refs)].map(i=>'['+i+']').join(' ')}
+  })
 }

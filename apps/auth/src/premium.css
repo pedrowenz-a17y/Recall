@@ -64,3 +64,9 @@
 .skill-grid small{display:block;font-weight:430;line-height:1.4;margin-top:5px}
 .skill-grid button[aria-pressed=true]{border-color:var(--accent);background:var(--selected)}
 .skill-results{margin:20px 0;border-top:1px solid var(--edge);padding-top:17px}
+
+.reports .report-config{padding:0;min-width:0;border:0}
+.reports .pages button{color:#272726;background:#f1efec;padding:8px 11px;font-size:13px;min-height:38px}
+.reports .pages .row-tools{gap:4px;margin:0 0 12px}
+.reports .pages button:hover{background:#dedbd8}
+@media print{.edit-layout:has(.report){display:block!important}}
