@@ -10,7 +10,7 @@ export function read(scope:string,key:string,tab=false) {
   catch { return null }
 }
 
-type Copy = {title:string;text:string;tasks:Task[]}
+type Copy = {original?:string;title:string;text:string;tasks:Task[]}
 export function clearDraft(scope:string) {
   try { for (const key of Object.keys(sessionStorage)) if(key.startsWith('recall:'+scope+':draft:')) sessionStorage.removeItem(key) } catch { /* Storage disabled */ }
 }
@@ -21,7 +21,7 @@ export function useRecovery(scope:string,draft?:Copy) {
     const id=key.split(':').pop()!
     if (!scope) return []
     const d = read(scope,'draft:'+id,true)
-    if (typeof d?.title === 'string' && d.title.length<=140 && typeof d.text === 'string' && d.text.length<=100000 &&
+    if ((d?.original===undefined||typeof d.original==='string'&&d.original.length<=100000)&&typeof d?.title === 'string' && d.title.length<=140 && typeof d.text === 'string' && d.text.length<=100000 &&
       Array.isArray(d.tasks) && d.tasks.length<=maxTasks && d.tasks.every((t:Task)=>typeof t?.label==='string' &&
       typeof t.owner==='string' && typeof t.due==='string' && typeof t.done==='boolean')) return [{id,copy:d as Copy}]
     return []

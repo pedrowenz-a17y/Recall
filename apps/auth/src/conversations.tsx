@@ -1,3 +1,5 @@
+import { Notebook,storeBook,type Book } from './notebook'
+import {displayTime} from './segments'
 import {Library,useShelf} from './library'
 import './precision.css'
 import './focus.css'
@@ -27,7 +29,7 @@ export type ConversationSource<Version> = {
   subscribe: (onData: (items: Conversation<Version>[]) => void, onError: (message: string) => void) => () => void
   write: (previous: Conversation<Version | null> | undefined, value: Transcript | null) => Promise<void|string>
 }
-type Draft<Version> = Transcript & { media?:import('./media').Media;retain?:boolean;conversation?: Conversation<Version>; tasks?:Task[]; example?:Transcript }
+type Draft<Version> = Transcript & { original?:string; media?:import('./media').Media;retain?:boolean;conversation?: Conversation<Version>; tasks?:Task[]; example?:Transcript }
 
 function exportText({title,text}:Transcript) {
   downloadFile(title,text,'txt')
@@ -46,6 +48,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
   renderAssistant?: (text: string) => ReactNode
 }) {
   const [moreTools,expandTools]=useState(false)
+  const holder=useRef<Book|undefined>(undefined)
   const [view, setView] = useState<View>('text')
   const editor = useRef<HTMLTextAreaElement>(null)
   const classicHome = navigation?.route === '/app' && view === 'text'
@@ -65,7 +68,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
   const initial = draft?.conversation ?? draft?.example
   const edited = !!draft && (draft.title !== (initial?.title ?? '') || withPlan(draft.text,draft.tasks ?? []) !== (initial?.text ?? ''))
   const scope = !navigation ? '' : navigation.user.isAnonymous ? 'guest' : 'user:'+navigation.user.uid
-  const recovery = useRecovery(scope,edited && draft ? {title:draft.title,text:draft.text,tasks:draft.tasks??[]} : undefined)
+  const recovery = useRecovery(scope,edited && draft ? {title:draft.title,text:draft.text,original:holder.current?.original??draft.original??draft.text,tasks:draft.tasks??[]} : undefined)
   const marks = useMarks(scope)
   const shelf=useShelf(scope)
   const active=useMemo(()=>conversations.filter(i=>!['trash','archive'].includes(shelf.state[i.id])),[conversations,shelf.state])
@@ -169,9 +172,10 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
     setError('')
     try {
       const segments = await readTranscript(file)
-      const text = segments.map(({ text, speaker, start_ms }) => {
+      const text = segments.map(({ text, speaker, start_ms,end_ms }) => {
         const body = speaker ? `${speaker}: ${text}` : text
         if (!navigation || start_ms == null) return body
+        if(end_ms!=null||start_ms%1000)return '['+displayTime(start_ms)+(end_ms==null?'':'–'+displayTime(end_ms))+'] '+body
         const seconds = Math.floor(start_ms / 1000)
         const time = [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2,'0')).join(':')
         return `[${time}] ${body}`
@@ -204,6 +208,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
       let savedId=previous?.id
       if (!source) {
         const id = previous?.id ?? crypto.randomUUID()
+        savedId=id
         setConversations(items => {
           const rest = items.filter(item => item.id !== id)
           return remove ? rest : [{ id, title, text, version: null, updated: Date.now() }, ...rest]
@@ -216,9 +221,16 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
           catch{alert(remove?'Texto excluído. Limpe os dados do site para remover o áudio local.':'Texto salvo, mas o navegador não guardou a cópia de áudio.')}
         }
       }
+      if(scope&&!remove&&savedId&&holder.current){
+        try{storeBook(scope,savedId,{...holder.current,original:holder.current.original||draft.text})}
+        catch{alert('Texto salvo. Não foi possível guardar o original e as revisões neste navegador. Exporte uma cópia antes de fechar.')}
+      }
       if (scope && remove && previous) {
         marks.update(previous.id)
         try{
+          storage(scope).removeItem('recall:'+scope+':studio-v1:'+previous.id)
+          const folders=read(scope,'organizer-v1')
+          if(folders?.assignments){delete folders.assignments[previous.id];storage(scope).setItem('recall:'+scope+':organizer-v1',JSON.stringify(folders))}
           const links=read(scope,'links')
           if(Array.isArray(links))storage(scope).setItem('recall:'+scope+':links',JSON.stringify(links.filter(l=>l.a!==previous.id&&l.b!==previous.id)))
           storage(scope).removeItem('recall:'+scope+':history:'+previous.id)
@@ -323,7 +335,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
       <p role="alert">{connectionError}</p>
       <button className="button secondary" onClick={() => setRetry(value => value + 1)}>Tentar novamente</button>
     </div>}
-    {draft ? <>
+    {draft ? <Notebook key={draft.conversation?.id??'draft'} scope={scope} id={draft.conversation?.id} text={draft.text} initial={draft.original} holder={holder} change={text=>setDraft({...draft,text})}>
       <form className="conversation-editor" onSubmit={save} onKeyDown={e=>{
           if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(!busy&&!confirmDelete)e.currentTarget.requestSubmit()}
         }} data-web={!!navigation}>
@@ -336,8 +348,8 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
         {onLocalCopy && <h2>{editTitle}</h2>}
         <label className="title-input"><span>Título</span><input placeholder="Título da conversa" required value={draft.title} maxLength={maxTitle} disabled={busy}
           onChange={event => setDraft({ ...draft, title: event.target.value })} /></label>
-        {navigation&&view==='text'&&<Suspense fallback={null}><div className="precision">
-          <Playback key={draft.conversation?.id??'draft'} scope={scope} id={draft.conversation?.id} media={draft.media} retain={!!draft.retain} onRetain={retain=>setDraft({...draft,retain})} text={draft.text} change={text=>setDraft({...draft,text})}/>
+        {navigation&&<Suspense fallback={null}><div className="precision">
+          <Playback key={draft.conversation?.id??'draft'} reading={view==='text'} scope={scope} id={draft.conversation?.id} media={draft.media} retain={!!draft.retain} onRetain={retain=>setDraft({...draft,retain})} text={draft.text} change={text=>setDraft({...draft,text})}/>
         </div></Suspense>}
         {navigation && <div className="reading-tabs" role="group" aria-label="Visualização">
           <button type="button" className="secondary" aria-pressed={view === 'text'} onClick={() => setView('text')}><FileText size={16}/> Transcrição</button>
@@ -358,6 +370,13 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
         </div>}
         <label hidden={view !== 'text'}>{!navigation && 'Transcrição'}<textarea className={navigation && reading.large ? "large-transcript" : undefined} ref={editor} aria-label="Transcrição" required={view === 'text'} value={draft.text} maxLength={maxText} rows={12} disabled={busy}
           onChange={event => setDraft({ ...draft, text: event.target.value })} /></label>
+        {navigation&&<small className="storage-note">{guest?'Visitante · Histórico só nesta sessão.':'Original, notas, mapas, relatórios e chats ficam neste navegador, sem criptografia própria.'}</small>}
+        {navigation&&draft.conversation&&conversations.some(c=>c.id===draft.conversation?.id&&c.text!==draft.conversation.text)&&<div className="conflict">
+          <strong>A versão da conta mudou</strong>
+          <details><summary>Comparar com a conta</summary><pre>{conversations.find(c=>c.id===draft.conversation?.id)?.text}</pre></details>
+          <button type="button" className="secondary" onClick={()=>{setDraft({...draft,conversation:undefined,title:('Cópia de '+draft.title).slice(0,maxTitle)});setConsent(false)}}>Manter edição como cópia</button>
+          <button type="button" className="secondary" onClick={()=>{if(confirm('Descartar a edição e abrir a versão da conta?'))open(conversations.find(c=>c.id===draft.conversation?.id))}}>Usar versão da conta</button>
+        </div>}
         {requireConsent && !confirmDelete && <label className="check"><input type="checkbox" required checked={consent} onChange={event => setConsent(event.target.checked)}/>Tenho autorização para salvar esta conversa na nuvem.</label>}
         {confirmDelete ? <div className="workspace-message" role="group" aria-label="Confirmação de exclusão">
           <p>Excluir esta conversa permanentemente?</p>
@@ -382,7 +401,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
         </div>}
       </form>
       {!confirmDelete && renderAssistant && <details className="assistant-details"><summary>Assistente</summary>{renderAssistant(draft.text)}</details>}
-    </> : <>
+    </Notebook> : <>
       {!classicHome && searchBox}
       {navigation && !home && (!!conversations.length || marks.filtered) && marks.filters}
       {loading ? <p role="status">Carregando conversas…</p> : visible.length ? <ul className="conversation-list" ref={list} onKeyDown={event=>{

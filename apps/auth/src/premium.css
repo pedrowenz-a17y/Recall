@@ -20,3 +20,13 @@
  :root:not([data-panels=false],[data-motion-mode=reduce],[data-motion-mode=off]) .account-nav button:active{transform:scale(.975)}
  @keyframes recall-in{from{opacity:0;transform:translateY(6px)}}
 }
+.storage-note,.premium-dock small,.precision small{font-size:13px;line-height:1.5;color:var(--muted)}
+.revision-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(265px,100%),1fr));gap:14px}
+.revision-pair>div,.conflict{background:var(--panel);padding:16px;border-radius:var(--radius);min-width:0}
+.revision-pair pre,.conflict pre{font:inherit;white-space:pre-wrap;max-height:40vh;overflow:auto;overflow-wrap:anywhere}
+.revision-pair del{color:var(--alert)}.revision-pair ins{color:var(--accent)}
+.precision .cut .line-copy{flex:1 1 200px;text-align:left;line-height:1.5;justify-content:flex-start;font-size:15px;white-space:normal;overflow-wrap:anywhere}
+.cut input{margin-block:4px}
+.org-panel input{width:100%}
+.review-tools>.row-tools{margin-block:2px}
+.review-tools>.row-tools button{background:transparent;border-color:transparent;color:var(--muted)}

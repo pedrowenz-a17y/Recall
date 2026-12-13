@@ -17,7 +17,7 @@ async function localModel(file) {
         language, audioCtx: 'auto', maxThreads: 1, temperatureInc: 0, bestOf: 1,
         onProgress: percent => self.postMessage({ status: 'Transcrevendo · ' + percent + '%' }),
       }).promise
-      const parts=response.segments?.map(s=>({start:s.t0*10,end:s.t1*10,text:s.text?.trim()}))
+      const parts=response.segments?.map(s=>({start:s.t0,end:s.t1,text:s.text?.trim()}))
       return {text:response.result,parts}
     }
   } finally { URL.revokeObjectURL(url) }
