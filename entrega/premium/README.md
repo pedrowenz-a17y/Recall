@@ -10,7 +10,7 @@ A página pública permanece em `/`. A primeira rolagem abre a fita do centro pa
 
 ## Avaliar em três minutos
 
-1. Em **Ver exemplo**, dê play e selecione uma frase. O áudio de demonstração foi sintetizado em português com eSpeak NG. Use os formatos disponíveis para acompanhar a mesma conversa em texto, resumo, mapa e relatório.
+1. Em **Ver exemplo**, dê play e selecione uma frase. O áudio padrão usa eSpeak NG. O ZIP permite adicionar a tomada Cajó da ElevenLabs com o comando indicado na [entrega](../README.md). O vídeo original permanece igual. Use os formatos disponíveis para acompanhar a mesma conversa em texto, resumo, mapa e relatório.
 2. No aplicativo, escolha **Nova transcrição**. Teste o microfone ou importe arquivos de exemplo. Confirme a autorização dos participantes antes de captar. Para trabalhar sem guardar o resultado, use **Revisar e copiar**.
 3. Abra **Revisar trechos**, confira os tempos e compare o texto com o original. Salve a conversa. Use o **Recall Assistant** para procurar uma decisão e abra a citação. Em **Relatórios**, edite a prévia, marque uma versão e exporte.
 4. Abra outra conversa e use **Conexões** para comparar os termos e guardar o motivo da relação. Use Ctrl K para buscar e Ctrl S para salvar. Consulte [o guia](../../docs/USER_GUIDE.md) e [os resultados por fase](../../RECALL_PREMIUM_UPDATE_STATUS.md).
@@ -133,7 +133,7 @@ npx --yes firebase-tools@15.38.1 hosting:channel:deploy premium --expires 1d --p
 npx --yes firebase-tools@15.38.1 deploy --only hosting --project recall-806ea
 ```
 
-4. Confirme o término no terminal. Confira [a raiz](https://recall-806ea.web.app/) e [o app](https://recall-806ea.web.app/app) em janela privativa. O pacote atual usa `index-w5rhmHr_.js`. O HTML observado antes usava `index-SrQj5Rk_.js`. No PWA, salve o trabalho e feche todas as janelas antes de reabrir. Evite apagar os dados do site.
+4. Confirme o término no terminal. Confira [a raiz](https://recall-806ea.web.app/) e [o app](https://recall-806ea.web.app/app) em janela privativa. O pacote atual usa `index-AdSpU1TO.js`. O HTML observado antes usava `index-SrQj5Rk_.js`. No PWA, salve o trabalho e feche todas as janelas antes de reabrir. Evite apagar os dados do site.
 5. Para reverter, use o histórico de versões do Firebase Hosting e restaure a versão identificada no passo 1. Revalide as duas rotas e a atualização do PWA. Reverter o frontend não restaura documentos apagados. Preserve os backups locais, pois a versão antiga pode ignorar campos novos.
 
 **Custos potenciais.** Hosting e tráfego de mídia, leituras, gravações e armazenamento do Firestore, provedores de autenticação, App Check e tokens da IA conforme plano e volume. O modelo local consome CPU, memória, energia e banda na primeira obtenção. Um instalador Windows assinado envolve certificado e ambiente de empacotamento. Nenhum valor foi estimado sem volume de uso.
