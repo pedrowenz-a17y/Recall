@@ -18,6 +18,7 @@ import { Examples } from './examples'
 import { WebCapture } from './web-capture'
 import { readTranscript } from '../../desktop/src/import'
 
+const Assistant=lazy(()=>import('./cloud-assistant').then(m=>({default:m.CloudAssistant})))
 const Studio=lazy(()=>import('./studio-tools'))
 const Playback=lazy(()=>import('./playback').then(m=>({default:m.Playback})))
 const Insights=lazy(()=>import('./insights').then(m=>({default:m.Insights})))
@@ -37,7 +38,7 @@ function exportText({title,text}:Transcript) {
 
 const dateLabel = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 
-export function Conversations<Version>({ source, renderAssistant, onLocalCopy, requireConsent, navigation, hidden, loadMore, paging }: {
+export function Conversations<Version>({ source, aiApp, onLocalCopy, requireConsent, navigation, hidden, loadMore, paging }: {
   loadMore?:()=>void
   paging?:boolean
   navigation?: Navigation
@@ -45,8 +46,10 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
   requireConsent?: boolean
   onLocalCopy?: (value: Transcript) => Promise<void>
   source?: ConversationSource<Version>
-  renderAssistant?: (text: string) => ReactNode
+  aiApp?:import('firebase/app').FirebaseApp
 }) {
+  const [assistant,showAssistant]=useState(false)
+  const [instruction,instruct]=useState('')
   const [moreTools,expandTools]=useState(false)
   const holder=useRef<Book|undefined>(undefined)
   const [view, setView] = useState<View>('text')
@@ -65,6 +68,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
   const [connectionError, setConnectionError] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
 
+  useEffect(()=>{if(!draft){showAssistant(false);instruct('')}},[!!draft])
   const initial = draft?.conversation ?? draft?.example
   const edited = !!draft && (draft.title !== (initial?.title ?? '') || withPlan(draft.text,draft.tasks ?? []) !== (initial?.text ?? ''))
   const scope = !navigation ? '' : navigation.user.isAnonymous ? 'guest' : 'user:'+navigation.user.uid
@@ -336,11 +340,13 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
       <button className="button secondary" onClick={() => setRetry(value => value + 1)}>Tentar novamente</button>
     </div>}
     {draft ? <Notebook key={draft.conversation?.id??'draft'} scope={scope} id={draft.conversation?.id} text={draft.text} initial={draft.original} holder={holder} change={text=>setDraft({...draft,text})}>
-      <form className="conversation-editor" onSubmit={save} onKeyDown={e=>{
+      <div className="edit-layout" data-chat={assistant&&!confirmDelete}>
+      <form className="conversation-editor"  onSubmit={save} onKeyDown={e=>{
           if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(!busy&&!confirmDelete)e.currentTarget.requestSubmit()}
         }} data-web={!!navigation}>
         {navigation && <div className="editor-tools">
           <button type="button" className="text-button" onClick={() => select('text','/conversas')}>‹ Conversas</button>
+          <button type="button" className="secondary ask-recall" aria-expanded={assistant} onClick={()=>{instruct('');showAssistant(!assistant)}}>Recall Assistant</button>
           <span>{draft.example ? 'Exemplo' : guest ? 'Sessão temporária' : editTitle}{edited ? recovery.failed?' · Falha ao guardar rascunho':' · Rascunho nesta aba' : ''}</span>
         </div>}
 
@@ -360,6 +366,7 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
         {view==='reports'||view==='skills'||view==='links'?<fieldset disabled={busy}><Suspense fallback={<small role="status">Carregando…</small>}>
           <Studio key={draft.conversation?.id??'draft'} scope={scope} id={draft.conversation?.id} current={{title:draft.title,text:draft.text,updated:draft.conversation?.updated}} view={view}
             others={active.filter(s=>s.id!==draft.conversation?.id).map(s=>({...s,text:separatePlan(s.text).text}))}
+            app={aiApp} ask={prompt=>{instruct(prompt);showAssistant(true)}}
             visit={id=>{const item=active.find(s=>s.id===id);if(item)libraryOpen(item)}} reveal={reveal} navigate={setView}/>
         </Suspense></fieldset>:view !== 'text' && <fieldset disabled={busy}><Suspense fallback={<p role="status">Carregando…</p>}><Insights scope={scope} key={view==='study'?view+restoreVersion:view} view={view} title={draft.title} text={draft.text} reveal={reveal} plan={draft.tasks ?? []} change={tasks => setDraft({...draft,tasks})}
           download={text => exportText({title: draft.title + ' - ' + selectedTool?.label, text})}/></Suspense></fieldset>}
@@ -400,7 +407,21 @@ export function Conversations<Version>({ source, renderAssistant, onLocalCopy, r
           {draft.conversation && <button type="button" className="text-button" disabled={busy} onClick={() => setConfirmDelete(true)}>{!onLocalCopy && <Trash2 size={16}/>}Excluir conversa</button>}
         </div>}
       </form>
-      {!confirmDelete && renderAssistant && <details className="assistant-details"><summary>Assistente</summary>{renderAssistant(draft.text)}</details>}
+      {navigation&&!confirmDelete&&assistant&&<Suspense fallback={<small>Carregando consulta…</small>}><Assistant
+        scope={scope} prompt={instruction} app={aiApp} current={{id:'current',title:draft.title,text:draft.text}}
+        others={active.filter(i=>i.id!==draft.conversation?.id).map(c=>({id:c.id,title:c.title,text:separatePlan(c.text).text}))}
+        close={()=>showAssistant(false)} skills={()=>{setView('skills');showAssistant(false)}}
+        visit={r=>{
+          if(r.id!=='current'){
+            const item=active.find(c=>c.id===r.id)
+            if(!item||busy||edited&&!confirm('Descartar a edição e abrir outra fonte?'))return
+            open(item,'')
+          }
+          if(window.innerWidth<1100)showAssistant(false)
+          reveal(r.start,r.start+r.body.length)
+          requestAnimationFrame(()=>window.dispatchEvent(new CustomEvent('recall-seek',{detail:r.start})))
+        }}/></Suspense>}
+      </div>
     </Notebook> : <>
       {!classicHome && searchBox}
       {navigation && !home && (!!conversations.length || marks.filtered) && marks.filters}

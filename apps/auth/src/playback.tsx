@@ -68,6 +68,15 @@ export function Playback({reading,media,scope,id,retain,onRetain,text,change}:{
     player.current.currentTime=Math.min(duration,Math.max(0,sec))
     if(play)void player.current.play().catch(()=>report('Não foi possível reproduzir o áudio.'))
   }
+  useEffect(()=>{
+    function seek(e:Event){
+      const offset=(e as CustomEvent<number>).detail
+      const row=lines.find(r=>r.offset<=offset&&r.offset+r.line.length>offset)
+      if(row&&row.sec>=0&&player.current){repeat(undefined);player.current.currentTime=row.sec}
+    }
+    window.addEventListener('recall-seek',seek)
+    return ()=>window.removeEventListener('recall-seek',seek)
+  },[lines])
   function patch(i:number,value:string,count=1){
     const next=text.split('\n')
     next.splice(i,count,value)

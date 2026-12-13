@@ -8,7 +8,7 @@ import type {View} from './views'
 import {downloadFile} from './plan'
 const Graph=lazy(()=>import('./graph'))
 type Row=Source&{id:string}
-type Props={scope:string;id?:string;current:Source;others:Row[];view:View;navigate:(v:View)=>void;visit:(id:string)=>void;reveal:(a:number,b:number)=>void}
+type Props={app?:import('firebase/app').FirebaseApp;ask:(prompt:string)=>void;scope:string;id?:string;current:Source;others:Row[];view:View;navigate:(v:View)=>void;visit:(id:string)=>void;reveal:(a:number,b:number)=>void}
 type Link={a:string;b:string;reason:string}
 function store(scope:string,key:string,value:unknown){
   try{storage(scope).setItem('recall:'+scope+':'+key,JSON.stringify(value));return true}

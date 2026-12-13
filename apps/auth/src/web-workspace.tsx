@@ -4,12 +4,10 @@ import {
   addDoc, collection, doc, getFirestore, onSnapshot, limit, orderBy, query, runTransaction, serverTimestamp,
   startAfter, type QueryDocumentSnapshot, type Timestamp,
 } from 'firebase/firestore'
-import { lazy, Suspense, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { cloudAIConfigured } from './cloud-ai'
 import { livePages } from './live-pages'
 import { Conversations, type ConversationSource, type Transcript } from './conversations'
-
-const CloudAssistant=lazy(()=>import('./cloud-assistant').then(m=>({default:m.CloudAssistant})))
 
 export default function Workspace({ app, navigation, hidden }: { navigation: Navigation & { user: import('firebase/auth').User }; hidden: boolean; app: FirebaseApp }) {
   const user = navigation.user
@@ -67,7 +65,7 @@ export default function Workspace({ app, navigation, hidden }: { navigation: Nav
   }, [app, isAnonymous, uid])
 
   const loadMore=more?()=>advance.current():undefined
-  return <><Conversations paging={paging} loadMore={loadMore} navigation={navigation} hidden={hidden} requireConsent={!!source} source={source} renderAssistant={source && cloudAIConfigured ? text => <Suspense fallback={<p>Carregando assistente…</p>}><CloudAssistant app={app} transcript={text} /></Suspense> : undefined} />
+  return <><Conversations paging={paging} loadMore={loadMore} navigation={navigation} hidden={hidden} requireConsent={!!source} source={source} aiApp={source && cloudAIConfigured ? app : undefined} />
     {!hidden && source && (sync || more) && <footer className="sync-footer"><span role="status">{sync}</span>{more && <button className="secondary" disabled={paging} onClick={loadMore}>{paging?'Carregando…':'Carregar mais conversas'}</button>}</footer>}
   </>
 }
