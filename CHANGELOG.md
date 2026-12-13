@@ -1,5 +1,15 @@
 # Changelog
 
+## 13/12/2026 · Recall Premium em avaliação
+
+- A barra lateral reúne nova transcrição, pesquisa, pastas e histórico. Os dados antigos de produtividade podem ser exportados pela busca.
+- A captura sinaliza silêncio e fila acumulada. A importação em série permite revisar os arquivos válidos mesmo se um deles falhar.
+- A revisão conserva horários, texto de origem, anotações e histórico de edição. O player permite repetir um intervalo.
+- O assistente local encontra trechos nas fontes selecionadas. Chats, relatórios e mapas editados entram no backup local da conta.
+- O catálogo ganhou categorias e glossário. O estúdio oferece 13 modelos, prévia editável e quatro formatos.
+- A página pública ganha áudio sincronizado e transição de onda para documento. A reprodução de intervalos pelo PWA funciona offline após preparar o cache.
+- [Validação e limites](entrega/premium/README.md). Sem migração do Firestore ou publicação em produção.
+
 ## 12/12/2026 · Apresentação e navegação
 
 - Página pública com onda metálica 3D, entrada de visitante, criação de conta e demonstração interativa com PDF.

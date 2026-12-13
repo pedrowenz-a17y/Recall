@@ -6,15 +6,15 @@ Veja o [estado da implementação](IMPLEMENTATION_STATUS.md), a [arquitetura](do
 
 ## Recall no navegador
 
-**Candidata em avaliação, 12/12/2026** · [Vídeo da apresentação](entrega/Recall-Landing.mp4) · [Antes e depois](entrega/DESIGN.md) · [Telas, builds e testes](entrega/README.md)
+**Candidata Premium em avaliação, 13/12/2026** · [Vídeo](entrega/Recall-Premium.mp4) · [Telas, builds, testes e limitações](entrega/premium/README.md) · [Andamento](RECALL_PREMIUM_UPDATE_STATUS.md)
 
 A apresentação pública fica em `/` e o aplicativo em `/app`. Escolha **Criar conta** ou **Entrar** na página inicial. **Ver exemplo** abre a demonstração interativa. Use **Explorar exemplos** para abrir uma conversa fictícia. Abra **Configurações** para escolher o movimento, a paleta e o som. No início, **Iniciar gravação** seleciona o microfone. **Capturar reunião** seleciona o áudio compartilhado onde houver suporte. **Importar áudio ou vídeo** usa o Whisper no aparelho. **Mais opções → Importar texto** recebe transcrições prontas.
 
 Em uma conversa, abra **Revisar trechos** para corrigir o texto ou **Relatórios** para escolher fontes, editar e exportar. A conta verificada sincroniza o texto salvo. As cópias de áudio são opcionais e locais. Para usar outro sistema sem criar histórico, escolha **Revisar e copiar**.
 
-Abra uma conversa ou escolha uma ferramenta na barra lateral. **Resumo** seleciona frases e filtra decisões e tarefas por palavras-chave. **Mapa mental** liga até seis trechos ao título e permite baixar uma imagem PNG. **Linha do tempo** mantém a ordem do texto e mostra os horários disponíveis. Selecione um trecho para localizá-lo na transcrição.
+Em uma conversa, use **Resumo** para selecionar frases e extrair decisões. No **Mapa mental**, edite os tópicos e baixe PNG ou PDF. Na linha do tempo, selecione um trecho para consultar a transcrição. O áudio só é reproduzido quando há mídia disponível neste aparelho.
 
-**Tarefas** cria uma lista com responsáveis e prazos. Clique em **Salvar conversa** para guardá-la no mesmo texto da transcrição. A lista também aparece em exportações e backups. **Estudar** monta cartões de revisão e **Documentos** prepara uma ata, um rascunho de e-mail ou Markdown. Consulte a [auditoria do site e PWA](docs/AUDITORIA_RECALL_WEB.md) para ver as referências e os limites.
+**Skills** permite pesquisar citações, identificar decisões e revisar uma cópia do texto. **Relatórios** oferece 13 modelos. Salve a conversa para manter o histórico local deste navegador. Na busca, **Exportar dados antigos** recupera dados de organização quando eles existirem.
 
 Essas ferramentas rodam no navegador. O assistente opcional usa Firebase AI Logic quando configurado. O projeto usa Firebase Hosting, Authentication e Cloud Firestore. [Configurar e publicar a versão web](docs/FIREBASE_AUTH.md)
 

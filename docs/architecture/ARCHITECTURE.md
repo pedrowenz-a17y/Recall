@@ -1,5 +1,11 @@
 # Arquitetura do Recall AI
 
+## Histórico da edição Premium
+
+Conversations mantém o texto em edição. Notebook associa cada conversa a um registro local versionado. book-schema.ts valida esse registro na abertura e na restauração. O desfazer de texto vive em memória. A mídia opcional fica separada no IndexedDB. A consulta local em consultation.ts confere a posição e o texto da citação na fonte atual. O mapa, as notas e o editor de relatórios usam o mesmo contexto. O cache do service worker atende intervalos do MP3 público. Não há novo caminho de escrita no Firestore.
+
+[Limites, segurança e recuperação](../../entrega/premium/README.md)
+
 ## Estúdio web e PWA em avaliação
 
 A entrada mantém a ponte autenticada de retorno ao Windows. WebApp e Workspace identificam a conta, e Conversations mantém rascunho, autorização e versão para a gravação transacional. A leitura continua paginada em lotes de 40. O Firestore mantém o modelo anterior de título, texto e datas. Para documentos grandes, uma futura migração precisará de fragmentos por conversa e regras próprias antes de ativar escrita.

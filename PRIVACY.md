@@ -1,5 +1,11 @@
 # Privacidade
 
+## Atualização de 13/12/2026
+
+O histórico do estúdio inclui a versão inicial da transcrição, notas, conversas com o assistente, trechos citados de outras fontes, versões de relatórios e mapa. Esses dados podem continuar no navegador após sair de uma conta. As chaves por usuário separam perfis na interface, sem criptografar o armazenamento local. O backup JSON também contém esses dados. Ao excluir uma fonte, verifique as citações, relatórios, links compartilhados e exportações que contenham cópias. Mascarar uma cópia não apaga o original.
+
+O compartilhamento por link exige a chave separada. A cópia pode ser reenviada e não tem expiração ou revogação. O responsável pelo serviço deve informar o contato em privacidade.json e avaliar finalidade, base legal, consentimento aplicável, retenção e eventual transferência internacional antes de usar dados pessoais sensíveis. Para avaliação, use exemplos fictícios.
+
 ## Cópias locais na nova versão web
 
 O processamento de fala ocorre no aparelho. O modelo automático pode exigir download. Na revisão normal, o áudio de captura fica temporariamente em memória por até 30 minutos de gravação. Se a pessoa optar por guardar a mídia ao salvar na conta, o IndexedDB guarda uma cópia neste perfil de navegador. Em importações de vídeo essa cópia inclui a imagem original. A cópia não integra o backup JSON nem é cifrada pelo Recall. Use **Remover áudio deste navegador** antes de sair de um dispositivo compartilhado. Limpar dados do site também elimina preferências e cópias locais.
@@ -10,7 +16,7 @@ Ao usar o cofre do aplicativo instalado, conversas, legendas, autorização oper
 
 No espaço de conversas online, no site ou no aplicativo instalado, o Firebase Authentication processa o login. O Cloud Firestore recebe os títulos e o texto das conversas que o usuário autenticado salva. As regras de acesso limitam cada conversa ao ID da conta verificada. Os textos no Firestore não têm criptografia de ponta a ponta pelo Recall. No modo visitante, os dados ficam na memória da sessão. O cofre do desktop não é enviado automaticamente.
 
-O resumo por seleção de frases, as buscas e os relatórios são locais. Apenas no assistente em nuvem configurado, após autorização e pedido explícito, o Recall envia o texto aberto e a pergunta ao Gemini. Interromper a resposta pode não cancelar o processamento ou o custo no servidor. A transcrição por áudio no instalador usa o Whisper no próprio dispositivo. Em usos profissionais, o responsável pelo tratamento deve verificar se o envio à nuvem é permitido para aquele conteúdo.
+A consulta extrativa e as exportações locais funcionam sem Gemini. Quando habilitados, o assistente e a geração de relatórios na nuvem podem transmitir a pergunta, os trechos de fontes escolhidas e o contexto de interações anteriores ao provedor após autorização. Confira o conteúdo antes de enviar. Interromper a resposta pode não cancelar o processamento ou o custo no servidor.
 
 Informe os participantes e obtenha a autorização aplicável antes de captar. O registro do aplicativo guarda a data da confirmação, o tipo de captura e a versão do texto aceito pelo operador. Dados fictícios podem ser descartados encerrando a demonstração.
 

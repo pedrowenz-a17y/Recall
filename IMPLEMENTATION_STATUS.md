@@ -1,5 +1,11 @@
 # Estado da implementação
 
+## 13/12/2026 · Candidata Premium
+
+[Auditoria e progresso por fase](RECALL_PREMIUM_UPDATE_STATUS.md) · [Testes, medições e bloqueios](entrega/premium/README.md) · [Vídeo](entrega/Recall-Premium.mp4)
+
+A versão de desenvolvimento inclui a revisão local, a consulta com citações, o estúdio de documentos e mapas persistentes no navegador. A sincronização continua limitada aos dados do esquema existente. A homologação remota e o instalador Windows seguem pendentes. Os registros seguintes são históricos.
+
 ## 13/12/2026 · Abertura da fita ao rolar
 
 Na página pública, o cabeçalho e a primeira tela ficam fixos enquanto a fita se divide ao meio. Depois da abertura, a frase permanece visível por mais um trecho da rolagem antes de a próxima seção entrar. Ao voltar para o topo, o movimento se inverte. Quem prefere movimento reduzido pode rolar diretamente. Veja o [vídeo da interação](entrega/Recall-Fita.mp4).
