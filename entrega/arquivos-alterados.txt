@@ -52,8 +52,6 @@ apps/auth/src/workbench.tsx
 docs/USER_GUIDE.md
 docs/architecture/ARCHITECTURE.md
 firebase.json
-scripts/landing-voice.cmd
-scripts/landing-voice.mjs
 tests/consultation.test.ts
 tests/local-backup.test.ts
 tests/reports.test.ts
