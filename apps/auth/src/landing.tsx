@@ -145,9 +145,9 @@ export function Landing({ online }: { online: boolean }){
     <footer className="public-footer">
       <a className="recall-type" href="#inicio"><AudioLines size={24}/>Recall</a>
       <div className="creator-credit">
-        <span>Criado pela <strong>Cloud Connect</strong></span>
-        <a href="https://www.instagram.com/cloudconnect/" target="_blank" rel="noopener noreferrer" aria-label="@cloudconnect no Instagram">
-          <Instagram size={17} aria-hidden="true"/>@cloudconnect
+        <span>Criado pela <a href="https://cloudconnectweb.com.br/" target="_blank" rel="noopener noreferrer">Cloud Connect <ArrowUpRight size={14} aria-hidden="true"/></a></span>
+        <a href="https://www.instagram.com/cloudconnectweb/" target="_blank" rel="noopener noreferrer" aria-label="@cloudconnectweb no Instagram">
+          <Instagram size={17} aria-hidden="true"/>@cloudconnectweb
         </a>
         <a href="https://github.com/pedrowenz-a17y" target="_blank" rel="noopener noreferrer" aria-label="Pedro Wenz no GitHub">
           <Github size={17} aria-hidden="true"/>Pedro Wenz

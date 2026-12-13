@@ -2,9 +2,9 @@
 
 ## 12/12/2026 · Cloud Connect e perfis no rodapé
 
-A página pública credita a Cloud Connect. Os links com ícones levam ao Instagram @cloudconnect e ao GitHub de Pedro Wenz. Eles abrem em outra aba, sem enviar o endereço da página de origem.
+O crédito da Cloud Connect leva diretamente a https://cloudconnectweb.com.br/ sem o redirecionamento do Instagram. Os links com ícones levam ao Instagram @cloudconnectweb e ao GitHub de Pedro Wenz. Eles abrem em outra aba, sem enviar o endereço da página de origem.
 
-O build web, 16 testes unitários e 10 testes de PWA e captura passaram. A verificação do rodapé com axe em nove larguras de 320 a 1440 px nos temas claro e escuro não detectou violações nem conteúdo fora da tela. Os testes conferem os endereços dos links, sem validar as contas externas. A atualização do Firebase Hosting depende da publicação do ZIP.
+O build web, 16 testes unitários e 10 testes de PWA e captura passaram. A verificação do rodapé com axe em nove larguras de 320 a 1440 px nos temas claro e escuro não detectou violações nem conteúdo fora da tela. Os testes conferem os três endereços e o texto do Instagram. O proxy do ambiente bloqueou a consulta ao domínio da Cloud Connect com erro 403, por isso a disponibilidade externa não foi confirmada. A atualização do Firebase Hosting depende da publicação do ZIP.
 
 ## 12/12/2026 · Cadastro e autoria na página pública
 

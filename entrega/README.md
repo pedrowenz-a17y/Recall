@@ -15,7 +15,7 @@ A gravação agora tem um botão próprio abaixo da onda. O símbolo mede 12 px.
 - [Exemplo Word](Exemplo.docx) · [PDF](Exemplo.pdf) · [Markdown](Exemplo.md) · [Texto](Exemplo.txt) · [Verificação SHA-256](SHA256SUMS)
 - [Arquivos alterados fora desta pasta](arquivos-alterados.txt) · [Arquitetura](../docs/architecture/ARCHITECTURE.md) · [Guia](../docs/USER_GUIDE.md) · [Privacidade](../PRIVACY.md) · [Changelog](../CHANGELOG.md)
 
-A branch de trabalho é **recall-transcricao-inteligente**. Na auditoria inicial, o arquivo principal de recall-806ea.web.app era index-J0mDXLO0.js, igual ao build da base 4ee5672 de recall-saas-pwa. Essa comparação identifica o frontend servido, sem atestar a configuração do projeto remoto. O ZIP atual contém index-BzFP4pPn.js. A publicação no Firebase fica a cargo de quem executar o comando com a conta autorizada.
+A branch de trabalho é **recall-transcricao-inteligente**. Na auditoria inicial, o arquivo principal de recall-806ea.web.app era index-J0mDXLO0.js, igual ao build da base 4ee5672 de recall-saas-pwa. Essa comparação identifica o frontend servido, sem atestar a configuração do projeto remoto. O ZIP atual contém index-jUUAo3sm.js. A publicação no Firebase fica a cargo de quem executar o comando com a conta autorizada.
 
 ## O que dá para usar
 

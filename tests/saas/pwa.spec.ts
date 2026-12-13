@@ -144,9 +144,10 @@ test('página pública abre direto, apresenta formatos, PDF e acesso ao aplicati
   await expect(page.locator('.sign-in')).toHaveCount(0)
   await expect(page.getByText(/Testar sem conta|Entre como visitante/)).toHaveCount(0)
   const footer = page.getByRole('contentinfo')
-  await expect(footer.getByText('Criado pela Cloud Connect')).toBeVisible()
+  await expect(footer.getByText('@cloudconnectweb', { exact: true })).toBeVisible()
   for (const [name, href] of [
-    ['@cloudconnect no Instagram', 'https://www.instagram.com/cloudconnect/'],
+    ['Cloud Connect', 'https://cloudconnectweb.com.br/'],
+    ['@cloudconnectweb no Instagram', 'https://www.instagram.com/cloudconnectweb/'],
     ['Pedro Wenz no GitHub', 'https://github.com/pedrowenz-a17y'],
   ]) {
     const link = footer.getByRole('link', { name })
