@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowUpRight, ArrowRight, AudioLines, FileDown, LockKeyhole, Plus, FileText, AlignLeft, FileCheck2, Network, Cloud } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, ArrowRight, AudioLines, FileDown, LockKeyhole, Plus, FileText, AlignLeft, FileCheck2, Network, Cloud, Instagram, Github } from 'lucide-react'
 import { InstallApp,ReleaseNotice } from './pwa'
 import { SettingsMenu } from './settings'
 import { VoiceForm } from './voice-form'
@@ -144,11 +144,15 @@ export function Landing({ online }: { online: boolean }){
     </main>
     <footer className="public-footer">
       <a className="recall-type" href="#inicio"><AudioLines size={24}/>Recall</a>
-      <span className="creator-credit">
-        Criado por <a href="https://github.com/pedrowenz-a17y" target="_blank" rel="noreferrer">
-          Pedro Wenz <ArrowUpRight size={14} aria-hidden="true"/>
+      <div className="creator-credit">
+        <span>Criado pela <strong>Cloud Connect</strong></span>
+        <a href="https://www.instagram.com/cloudconnect/" target="_blank" rel="noopener noreferrer" aria-label="@cloudconnect no Instagram">
+          <Instagram size={17} aria-hidden="true"/>@cloudconnect
         </a>
-      </span>
+        <a href="https://github.com/pedrowenz-a17y" target="_blank" rel="noopener noreferrer" aria-label="Pedro Wenz no GitHub">
+          <Github size={17} aria-hidden="true"/>Pedro Wenz
+        </a>
+      </div>
       <SettingsMenu/><InstallApp/>
     </footer>
   </div>

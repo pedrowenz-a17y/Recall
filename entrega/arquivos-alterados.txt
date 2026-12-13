@@ -1,8 +1,4 @@
 IMPLEMENTATION_STATUS.md
-README.md
 apps/auth/src/landing.css
 apps/auth/src/landing.tsx
-apps/auth/src/web-app.tsx
-docs/USER_GUIDE.md
-tests/saas/account.spec.ts
 tests/saas/pwa.spec.ts

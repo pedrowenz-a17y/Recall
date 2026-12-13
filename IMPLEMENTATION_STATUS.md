@@ -1,5 +1,11 @@
 # Estado da implementação
 
+## 12/12/2026 · Cloud Connect e perfis no rodapé
+
+A página pública credita a Cloud Connect. Os links com ícones levam ao Instagram @cloudconnect e ao GitHub de Pedro Wenz. Eles abrem em outra aba, sem enviar o endereço da página de origem.
+
+O build web, 16 testes unitários e 10 testes de PWA e captura passaram. A verificação do rodapé com axe em nove larguras de 320 a 1440 px nos temas claro e escuro não detectou violações nem conteúdo fora da tela. Os testes conferem os endereços dos links, sem validar as contas externas. A atualização do Firebase Hosting depende da publicação do ZIP.
+
 ## 12/12/2026 · Cadastro e autoria na página pública
 
 A página inicial destaca **Criar conta** e **Ver exemplo**. O exemplo usa conteúdo fictício e abre sem autenticar. O rodapé identifica Pedro Wenz e leva ao seu perfil público no GitHub. A página deixou de oferecer o teste sem conta, mas a tela de login mantém **Continuar como visitante**.

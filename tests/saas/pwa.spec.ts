@@ -143,6 +143,18 @@ test('página pública abre direto, apresenta formatos, PDF e acesso ao aplicati
   await expect(page.getByRole('heading',{name:/Sua voz/})).toBeVisible()
   await expect(page.locator('.sign-in')).toHaveCount(0)
   await expect(page.getByText(/Testar sem conta|Entre como visitante/)).toHaveCount(0)
+  const footer = page.getByRole('contentinfo')
+  await expect(footer.getByText('Criado pela Cloud Connect')).toBeVisible()
+  for (const [name, href] of [
+    ['@cloudconnect no Instagram', 'https://www.instagram.com/cloudconnect/'],
+    ['Pedro Wenz no GitHub', 'https://github.com/pedrowenz-a17y'],
+  ]) {
+    const link = footer.getByRole('link', { name })
+    await expect(link).toBeVisible()
+    await expect(link).toHaveAttribute('href', href)
+    await expect(link).toHaveAttribute('target', '_blank')
+    await expect(link).toHaveAttribute('rel', /noreferrer/)
+  }
   await page.getByRole('link',{name:'Ver exemplo'}).click()
   await expect(page).toHaveURL(/#recursos$/)
   await expect(page.locator('html')).not.toHaveAttribute('data-intro-was-shown','true')
