@@ -1,5 +1,11 @@
 # Estado da implementação
 
+## 13/12/2026 · Abertura da fita ao rolar
+
+Na página pública, o cabeçalho e a primeira tela ficam fixos enquanto a fita se divide ao meio. Depois da abertura, a frase permanece visível por mais um trecho da rolagem antes de a próxima seção entrar. Ao voltar para o topo, o movimento se inverte. Quem prefere movimento reduzido pode rolar diretamente. Veja o [vídeo da interação](entrega/Recall-Fita.mp4).
+
+Passaram a checagem TypeScript, a compilação web, 16 testes unitários e 15 testes de PWA e captura. Em 13 tamanhos de janela do Chromium no Linux, de 320 a 1920 px de largura, a posição da primeira tela permaneceu estável durante a abertura. Em oito larguras, o axe não apontou violações nas regras selecionadas. Não houve teste em aparelhos físicos, Safari ou publicação no Firebase nesta etapa.
+
 ## 12/12/2026 · Página pública e acesso direto ao aplicativo
 
 A página pública em `/` abre sem vinheta. A onda revela uma fala do exemplo ao rolar. O aplicativo em `/app` mantém preferências, login e sessão. O manifesto preserva o identificador anterior. Veja o [vídeo](entrega/Recall-Landing.mp4), a [comparação e os testes](entrega/DESIGN.md) e os [arquivos](entrega/arquivos-alterados.txt).

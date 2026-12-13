@@ -21,7 +21,7 @@ A página anterior dividia a tela entre o título e um conjunto de barras metál
 Analisei as fichas, imagens, exemplos de código e os cinco protótipos locais do pacote Creative Web References, incluindo o exemplo separado de shader. As imagens do pacote são estudos autorais. A comparação usa esses estudos e as capturas fornecidas pelo responsável pelo Recall.
 
 - A referência principal foi o estudo de Lando Norris. O recorte que revela uma segunda camada inspirou a passagem do sinal de áudio à frase escrita. A tipografia Inter variável em escala grande e o laranja sobre grafite mantêm o foco na mensagem e na ação **Criar conta**.
-- Do estudo de Igloo veio a mudança de profundidade conforme a rolagem. As lâminas se alinham e se afastam sem travar a rolagem da página.
+- Do estudo de Igloo veio a mudança de profundidade conforme a rolagem. A primeira tela fica fixa enquanto as duas metades da fita se afastam. A frase aparece inteira antes da próxima seção. [Veja o movimento de ida e volta](Recall-Fita.mp4).
 - Do estudo de Lusion veio a resposta localizada ao ponteiro. A luz e a inclinação acompanham o movimento com suavização. No toque, o gesto continua disponível para navegar.
 - Os estudos de Tsitsipas e Arnav ajudaram a avaliar a escala do objeto e a quantidade de detalhes. A composição final preserva espaço livre em volta do texto. O [rodapé](rodape-desktop.png) separa aplicativo, recursos, informações e autoria.
 
@@ -31,7 +31,11 @@ Abra `/` no navegador para ver a apresentação sem vinheta. O botão **Entrar**
 
 A onda usa Canvas 2D, com menos barras em telas pequenas e limite de resolução. A animação busca cerca de 30 quadros por segundo e para fora da tela ou em uma aba oculta. Com movimento reduzido, a onda fica estática. Sem Canvas há uma alternativa em CSS. O título, os links e o exemplo permanecem em HTML. Sem JavaScript, a página oferece orientação básica.
 
-## Verificações desta versão
+## Atualização de 13 de dezembro
+
+A abertura foi verificada em 13 tamanhos de janela. Passaram 15 testes web, incluindo três novos casos que medem a posição da fita e o avanço da página no computador e no celular em ambas as orientações.
+
+## Verificações da versão de 12 de dezembro
 
 - Compilação web e desktop, checagem TypeScript e 16 testes unitários passaram.
 - Passaram 12 testes web de PWA, navegação e captura, além de três cenários de conta em ambiente de teste. Foram verificados teclado, menu móvel, PDF, preferências, instalação opcional e retorno às conversas.

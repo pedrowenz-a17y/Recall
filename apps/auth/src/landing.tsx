@@ -109,7 +109,7 @@ export function Landing(){
         observer.unobserve(entry.target)
       }
     },{rootMargin:'0px 0px -4% 0px'})
-    document.querySelectorAll('.landing main > section:not(.cover), .public-footer').forEach(el=>observer.observe(el))
+    document.querySelectorAll('.landing main > section, .public-footer').forEach(el=>observer.observe(el))
     return ()=>observer.disconnect()
   },[motion.panels])
   useEffect(()=>{
@@ -118,39 +118,43 @@ export function Landing(){
 
   return <div className="landing" id="inicio">
     <a className="skip-to" href="#recursos">Pular para o exemplo</a>
-    <header className="public-bar" onKeyDown={e=>{
-      if (e.key==='Escape' && menu) {
-        setMenu(false)
-        document.getElementById('menu-toggle')?.focus()
-      }
-    }} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setMenu(false)}}>
-      <a className="recall-type" href="#inicio" onClick={()=>setMenu(false)}><AudioLines size={32} strokeWidth={2}/>Recall</a>
-      <button type="button" id="menu-toggle" aria-label={menu?'Fechar menu':'Abrir menu'} aria-controls="public-menu" aria-expanded={menu} onClick={()=>setMenu(!menu)}>
-        {menu?<X size={21}/>:<Menu size={21}/>}
-      </button>
-      <nav id="public-menu" aria-label="Sobre o Recall" data-expanded={menu} onClick={()=>setMenu(false)}>
-        <a href="#recursos">Como funciona</a>
-        <a href="#privacidade">Privacidade</a>
-        <a href="#duvidas">Dúvidas</a>
-        <a href="#aplicativo">Aplicativo</a>
-      </nav>
-      <a className="public-login" href="/app">Entrar <ArrowUpRight size={16}/></a>
-    </header>
     <ReleaseNotice/>
-    {!online&&<aside className="offline-banner" role="status">Sem conexão. Login e sincronização indisponíveis.</aside>}
-    <main>
-      <section className="cover" aria-labelledby="promise">
-        <div className="cover-copy">
-          <h1 id="promise"><span>Sua voz,</span> <span>em <em>texto.</em></span></h1>
-          <p>Transcreva áudio e vídeo no seu dispositivo.<br/>Crie resumos, mapas mentais e relatórios.</p>
-          <div className="cover-actions">
-            <a className="try-recall" href="/app?signin=register">Criar conta <ArrowRight size={18}/></a>
-            <a href="#recursos"><CirclePlay size={19} strokeWidth={1.6}/>Ver exemplo</a>
+    <div className="cover-track">
+      <div className="cover-frame">
+        <header className="public-bar" onKeyDown={e=>{
+          if (e.key==='Escape' && menu) {
+            setMenu(false)
+            document.getElementById('menu-toggle')?.focus()
+          }
+        }} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setMenu(false)}}>
+          <a className="recall-type" href="#inicio" onClick={()=>setMenu(false)}><AudioLines size={32} strokeWidth={2}/>Recall</a>
+          <button type="button" id="menu-toggle" aria-label={menu?'Fechar menu':'Abrir menu'} aria-controls="public-menu" aria-expanded={menu} onClick={()=>setMenu(!menu)}>
+            {menu?<X size={21}/>:<Menu size={21}/>}
+          </button>
+          <nav id="public-menu" aria-label="Sobre o Recall" data-expanded={menu} onClick={()=>setMenu(false)}>
+            <a href="#recursos">Como funciona</a>
+            <a href="#privacidade">Privacidade</a>
+            <a href="#duvidas">Dúvidas</a>
+            <a href="#aplicativo">Aplicativo</a>
+          </nav>
+          <a className="public-login" href="/app">Entrar <ArrowUpRight size={16}/></a>
+        </header>
+        {!online&&<aside className="offline-banner" role="status">Sem conexão. Login e sincronização indisponíveis.</aside>}
+        <section className="cover" aria-labelledby="promise">
+          <div className="cover-copy">
+            <h1 id="promise"><span>Sua voz,</span> <span>em <em>texto.</em></span></h1>
+            <p>Transcreva áudio e vídeo no seu dispositivo.<br/>Crie resumos, mapas mentais e relatórios.</p>
+            <div className="cover-actions">
+              <a className="try-recall" href="/app?signin=register">Criar conta <ArrowRight size={18}/></a>
+              <a href="#recursos"><CirclePlay size={19} strokeWidth={1.6}/>Ver exemplo</a>
+            </div>
           </div>
-        </div>
-        <VoiceForm sample={lines[0][1]}/>
-        <a className="down" href="#recursos" aria-label="Ver como funciona"><ArrowDown size={18}/></a>
-      </section>
+          <VoiceForm sample={lines[0][1]}/>
+          <a className="down" href="#recursos" aria-label="Ver como funciona"><ArrowDown size={18}/></a>
+        </section>
+      </div>
+    </div>
+    <main>
       <Example step={step} choose={choose}/>
       <section id="privacidade" className="safety">
         <h2>Seu áudio fica<br/>com você.</h2>

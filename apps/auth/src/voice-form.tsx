@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { useSignalMotion } from './signal'
 
 const unitInterval = (value:number) => Math.min(1, Math.max(0,value))
@@ -7,7 +7,7 @@ const pulse = (d:number) => Math.exp(-d*d)
 
 // Orthographic slices through a twisting sound wave. Lighting follows the
 // orientation of each slice and the pointer, independently of the page scroll.
-function sculpt(ctx:CanvasRenderingContext2D, w:number, h:number, t:number, x:number, y:number, scroll:number, reveal:number) {
+function sculpt(ctx:CanvasRenderingContext2D, w:number, h:number, t:number, x:number, y:number, reveal:number) {
   const count = Math.min(159, Math.max(51, Math.floor(w/12) | 1))
   const unit = w / (count - 1)
   const radius = Math.min(h * .445, w * .237)
@@ -27,30 +27,33 @@ function sculpt(ctx:CanvasRenderingContext2D, w:number, h:number, t:number, x:nu
   ctx.restore()
 
   // The centre opens from the inside out, leaving the quote in the DOM.
-  const gap = reveal*(w<680?.36:.31)
+  const gap = reveal * (w <= 800 ? .36 : .31)
   for(let i=0;i<count;i++){
     const u=i/(count-1)
     const d=u-.5
-    const opacity=unitInterval(1+(Math.abs(d)-gap)*14)
+    // Move each half outward, leaving the word mask inside the opening.
+    const position = u + Math.sign(d) * gap
+    if (position < -.06 || position > 1.06) continue
+    const opacity = d === 0 ? unitInterval(1 - gap * count) : 1
     if (!opacity) continue
-    const v=u*16.6-t*.67+scroll*3.8
+    const v=u*16.6-t*.67+reveal*3.8
     const tilt=v*.9 + .53*Math.cos(v*1.26+t) + y*.77
     const crest = Math.sin(v-.82)*.19+Math.sin(2*v+1.4+t*.55)*.084
     const strength = .41+.59*pulse(d*3.9)
     const envelope = (.16+.6*Math.abs(Math.cos(tilt))**1.8 + .17*Math.cos(v*2.75+.3)) * strength
     const beat = .07+.72*(.5+.5*Math.cos(57*u+1))**2 * (.25+.75*Math.abs(Math.cos(14*u)))
     const lift = .14*pulse((u-.5-x)*12)*Math.min(1,Math.abs(x)*5)
-    const length = Math.max(unit*.66, radius*(mix(.12+envelope*.85+lift,beat,scroll))*(.1+.9*opacity))
-    const hot = Math.max(pulse((u-cursor)*10.4),.52*pulse((u-.2-.04*Math.sin(t))*16),reveal*pulse((Math.abs(d)-gap-.05)*15))
+    const length = Math.max(unit*.66, radius*(mix(.12+envelope*.85+lift,beat,reveal))*(.1+.9*opacity))
+    const hot = Math.max(pulse((position-cursor)*10.4),.52*pulse((u-.2-.04*Math.sin(t))*16),reveal*pulse((Math.abs(d)-.04)*15))
     const light = .5+.5*Math.cos(tilt*1.1-.8)
-    const angle = (.25*Math.cos(v+.8+t*.42) + .14*Math.sin(tilt*1.5) + x*.13)*(1-scroll)
+    const angle = (.25*Math.cos(v+.8+t*.42) + .14*Math.sin(tilt*1.5) + x*.13)*(1-reveal)
     const top = -length
     const width=unit*(.58+.19*light)
     const edge=unit*(.18+.14*(1-light))
     const shift = (.33+.66*light)*unit
     ctx.save()
     ctx.globalAlpha=opacity
-    ctx.translate(u*w, radius*(1-scroll)*(crest+ .07*Math.sin(tilt*2-t*.2)+ y*.18*pulse((u-cursor)*7)))
+    ctx.translate(position*w, radius*(1-reveal)*(crest+ .07*Math.sin(tilt*2-t*.2)+ y*.18*pulse((position-cursor)*7)))
     ctx.rotate(angle)
     // Polished side, front and bevel are separate surfaces.
     const side=ctx.createLinearGradient(0,top,0,length)
@@ -99,7 +102,7 @@ function sculpt(ctx:CanvasRenderingContext2D, w:number, h:number, t:number, x:nu
 export function VoiceForm({sample}:{sample:string}){
   const surface=useRef<HTMLCanvasElement>(null)
   const {mode,background,speed,depth,panels}=useSignalMotion()
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     const canvas=surface.current
     const ctx=canvas?.getContext('2d')
     if(!canvas||!background) return
@@ -108,7 +111,13 @@ export function VoiceForm({sample}:{sample:string}){
       stage.dataset.static='true'
       return
     }
-    function lost(){stage.dataset.static='true';cancelAnimationFrame(frame)}
+    const track = canvas.closest<HTMLElement>('.cover-track')!
+    const pinned = canvas.closest<HTMLElement>('.cover-frame')!
+    function lost(){
+      stage.dataset.static='true'
+      track.removeAttribute('data-pin')
+      cancelAnimationFrame(frame)
+    }
     function restored(){delete stage.dataset.static;sync()}
     canvas.addEventListener('contextlost',lost)
     canvas.addEventListener('contextrestored',restored)
@@ -116,37 +125,46 @@ export function VoiceForm({sample}:{sample:string}){
     const reduced=matchMedia('(prefers-reduced-motion: reduce)')
     const active=()=>panels&&!reduced.matches&&mode!=='off'&&mode!=='reduce'
     const rate=speed==='fast'?1.35:speed==='soft'?.56:1
-    let w=0,h=0,x=0,y=0,tx=0,ty=0,phase=0,scroll=0,frame=0,last=0
+    let w=0,h=0,x=0,y=0,tx=0,ty=0,phase=0,frame=0,last=0
     let visible=false
-    let previousReveal=-1
+    let previousReveal = -1
+    function ribbonProgress(){
+      const bounds = track.getBoundingClientRect()
+      const scene = pinned.getBoundingClientRect()
+      const distance = bounds.height - scene.height
+      if (distance <= 0) return 0
+      // Finish before the sticky boundary, including on a fast wheel or touch gesture.
+      const progress = unitInterval((scene.top - bounds.top) / (distance * .82))
+      return progress * progress * (3 - 2 * progress)
+    }
     function tick(time:number){
       frame=0
       if(!visible||document.hidden||!active()||stage.dataset.static) return
       const dt=Math.min(60,time-last)
-      if(dt>=1000/30-1){
+      const reveal = ribbonProgress()
+      if(dt>=1000/30-1 || reveal !== previousReveal){
         const easing=1-Math.exp(-dt/165)
         x+=(tx-x)*easing
         y+=(ty-y)*easing
-        scroll+=(unitInterval(-cover.getBoundingClientRect().top/(cover.offsetHeight*.78))-scroll)*easing
-        const reveal=unitInterval((scroll-.16)/.38)
-        if (Math.abs(previousReveal-reveal)>.001 || (reveal===0 && previousReveal!==0)){
+        if (reveal !== previousReveal){
           stage.style.setProperty('--reveal',String(reveal))
           previousReveal=reveal
         }
         phase+=dt*.00068*rate
-        if(w&&h) sculpt(ctx!,w,h,phase,x,y,scroll,reveal)
+        if(w&&h) sculpt(ctx!,w,h,phase,x,y,reveal)
         last=time
       }
       frame=requestAnimationFrame(tick)
     }
     function sync(){
       cancelAnimationFrame(frame)
+      track.toggleAttribute('data-pin',active() && !stage.dataset.static)
       if(!visible||document.hidden||!w||!h) return
       if(!active()){
         stage.style.removeProperty('--reveal')
         previousReveal=-1
-        x=y=tx=ty=scroll=0
-        sculpt(ctx!,w,h,0,0,0,0,0)
+        x=y=tx=ty=0
+        sculpt(ctx!,w,h,0,0,0,0)
         return
       }
       last=0
@@ -160,6 +178,7 @@ export function VoiceForm({sample}:{sample:string}){
     }
     function reset(){tx=ty=0}
     const resize=new ResizeObserver(()=>{
+      pinned.style.setProperty('--frame-height',pinned.getBoundingClientRect().height+'px')
       w=canvas.clientWidth;h=canvas.clientHeight
       const ratio=Math.min(devicePixelRatio||1,2,2800/Math.max(1,w))
       canvas.width=Math.round(w*ratio)
@@ -168,6 +187,8 @@ export function VoiceForm({sample}:{sample:string}){
       sync()
     })
     const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()})
+    sync()
+    resize.observe(pinned)
     resize.observe(canvas)
     observer.observe(canvas)
     cover.addEventListener('pointermove',move)
@@ -177,6 +198,8 @@ export function VoiceForm({sample}:{sample:string}){
     return ()=>{
       cancelAnimationFrame(frame)
       stage.style.removeProperty('--reveal')
+      track.removeAttribute('data-pin')
+      pinned.style.removeProperty('--frame-height')
       canvas.removeEventListener('contextlost',lost)
       canvas.removeEventListener('contextrestored',restored)
       resize.disconnect();observer.disconnect()
