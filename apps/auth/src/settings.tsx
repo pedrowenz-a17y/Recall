@@ -1,8 +1,32 @@
+import {speechDefault,speechOptions} from './device-preferences'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AudioLines, BookOpen, FileText, Info, Orbit, Settings, ShieldCheck, UserRound, X } from 'lucide-react'
 import { MotionSettings } from './signal'
 import type { Navigation } from './sidebar'
+
+function DeviceSettings(){
+  const [language,set]=useState(speechDefault)
+  const [notice,warn]=useState('')
+  const [usage,size]=useState('')
+  useEffect(()=>{
+    navigator.storage?.estimate?.().then(({usage,quota})=>{
+      if(usage!==undefined&&quota)size((usage/1048576).toFixed(1)+' MB usados de aproximadamente '+Math.round(quota/1048576)+' MB disponíveis para o site.')
+    }).catch(()=>{})
+  },[])
+  return <>
+    <label>Idioma padrão do Whisper<select value={language} onChange={e=>{
+      try{localStorage.setItem('recall:speech:v1',e.target.value);set(e.target.value);warn('')}
+      catch{warn('O navegador bloqueou esta preferência.')}
+    }}>{speechOptions.map(([key,label])=><option value={key} key={key}>{label}</option>)}</select></label>
+    {notice&&<p role="alert">{notice}</p>}
+    <h4>Neste navegador</h4>
+    <p>{usage} O espaço para texto pode acabar antes desse limite.</p>
+    <p>Originais, notas, mapas, relatórios e chats ficam neste navegador sem criptografia própria. No perfil, o backup da conta inclui o histórico local deste aparelho. Proteja o arquivo.</p>
+    <h4>Processamento</h4>
+    <p>O Whisper roda no aparelho. O download inicial do modelo exige internet. Quando disponível, o Gemini só recebe conteúdo após autorização. Revise o resultado.</p>
+  </>
+}
 
 function PrivacyContact() {
   const [info,setInfo]=useState<{responsavel:string;contato:string}>()
@@ -28,6 +52,7 @@ function PrivacyContact() {
 const sections = [
   ['reading','Leitura',BookOpen],
   ['motion','Animações',Orbit],
+  ['device','Áudio e dados',AudioLines],
   ['profile','Perfil',UserRound],
   ['privacy','Privacidade e LGPD',ShieldCheck],
   ['terms','Termos de uso',FileText],
@@ -117,6 +142,7 @@ export function SettingsMenu({navigation,onNavigate,beforeOpen,publicLinks}:{nav
         {selected && <section key={section} className="preferences-content">
           <h3>{selected[1]}</h3>
           {section==='reading' && <Reading/>}
+          {section==='device' && <DeviceSettings/>}
           {section==='motion' && <MotionSettings initial={navigation?'home':'entry'} close={close}/>}
           {section==='profile' && (profile ? <>
             <p>Edite o nome, o tema e os avisos. Exporte seus dados ou restaure um backup.</p>
@@ -129,7 +155,7 @@ export function SettingsMenu({navigation,onNavigate,beforeOpen,publicLinks}:{nav
             <PrivacyContact/>
             <h4>Conta e armazenamento</h4>
             <p>O Firebase autentica o acesso. Nome, e-mail, preferências da conta e conversas salvas permitem reconhecer você e sincronizar seus dados. As conversas ficam na conta até a exclusão.</p>
-            <p>Pastas, conexões, buscas salvas, arquivo, lixeira, favoritos, etiquetas, estudo e dados antigos de agenda e foco ficam neste navegador e entram no backup da conta. Rascunhos ficam na aba. Leitura e animações são preferências deste dispositivo.</p>
+            <p>Originais, chats, mapas, relatórios, notas, pastas, conexões, buscas salvas, arquivo, lixeira, favoritos, etiquetas, estudo e dados antigos de agenda e foco ficam neste navegador e entram no backup da conta. Rascunhos ficam na aba. Leitura e animações são preferências deste dispositivo.</p>
             <h4>Áudio e compartilhamento</h4>
             <p>O Whisper processa áudio neste dispositivo. Se escolher guardar o arquivo, ele fica no navegador, fora do backup e sem criptografia própria. A lixeira só oculta a conversa neste navegador. Para apagar, selecione a exclusão definitiva.</p><p> Em “Só revisar e copiar”, o Recall descarta o texto ao fechar, sem salvar rascunho ou histórico. A área de transferência pode ser sincronizada pelo sistema. Ao usar o assistente em nuvem, o texto relevante pode ser enviado ao serviço de IA. Quem tiver link e código de uma ata pode ler e repassar a cópia, mesmo após a exclusão do original.</p>
             <h4>Exclusão e cópias</h4>

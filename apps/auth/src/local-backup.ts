@@ -1,9 +1,10 @@
+import {validBook,type Book} from './book-schema.ts'
 import type { OrganizerData, Session } from './organization'
 import { validDate } from './plan.ts'
 
 type Marks=Record<string,{star:boolean;tags:string[]}>
 type Deck=Record<string,{step:number;due:number}>
-type Backup={shelf?:Record<string,string>;links?:{a:string;b:string;reason:string}[];filters?:{name:string;query:string}[];organizer:OrganizerData|null;marks:Marks;decks:Record<string,Deck>}
+type Backup={books?:Record<string,Book>;shelf?:Record<string,string>;links?:{a:string;b:string;reason:string}[];filters?:{name:string;query:string}[];organizer:OrganizerData|null;marks:Marks;decks:Record<string,Deck>}
 type Store=Pick<Storage,'getItem'|'setItem'|'removeItem'|'key'|'length'>
 const prefix=(uid:string)=>'recall:user:'+uid+':'
 function keys(store:Store) {
@@ -52,13 +53,16 @@ export function validateDevice(input:unknown):Backup {
     (b.filters!==undefined&&(!Array.isArray(b.filters)||!b.filters.every(f=>typeof f?.name==='string'&&f.name.length<=36&&typeof f.query==='string'&&f.query.length<=240)))){
     throw Error('Biblioteca inválida no backup.')
   }
+  if(b.books!==undefined&&(!object(b.books)||!Object.entries(b.books).every(([k,v])=>validId(k)&&validBook(v))))throw Error('Histórico local inválido no backup.')
   return b
 }
 export function exportDevice(uid:string,store:Store=localStorage):Backup {
   const start=prefix(uid)
   const read=(key:string)=>JSON.parse(store.getItem(start+key)??'null')
   const decks=Object.fromEntries(keys(store).filter(k=>k.startsWith(start+'deck:')).map(k=>k.slice(start.length)).map(k=>[k,read(k)]))
-  const b=validateDevice({organizer:read('organizer-v1'),marks:read('marks')??{},decks,...Object.fromEntries(['shelf','links','filters'].flatMap(k=>read(k)?[[k,read(k)]]:[]))})
+  const studio=start+'studio-v1:'
+  const books=Object.fromEntries(keys(store).filter(k=>k.startsWith(studio)).map(k=>[k.slice(studio.length),read(k.slice(start.length))]))
+  const b=validateDevice({...(Object.keys(books).length?{books}:{}),organizer:read('organizer-v1'),marks:read('marks')??{},decks,...Object.fromEntries(['shelf','links','filters'].flatMap(k=>read(k)?[[k,read(k)]]:[]))})
   const clock=b.organizer?.clock
   if (clock?.end) {
     clock.remaining=Math.max(1,Math.min(clock.minutes*60,Math.ceil((clock.end-Date.now())/1000)))
@@ -98,6 +102,9 @@ export function restoreDevice(uid:string,raw:unknown,store:Store=localStorage) {
       sessions:mergeSessions(a?.sessions??[],b.sessions),
       clock:a?.clock??{minutes:b.clock.minutes,remaining:b.clock.remaining||b.clock.minutes*60,end:0}
     })
+  }
+  for(const [id,book] of Object.entries(backup.books??{})){
+    if(!local.books?.[id])save('studio-v1:'+id,book)
   }
   if(backup.shelf)save('shelf',{...backup.shelf,...local.shelf})
   if(backup.links)save('links',[...new Map([...backup.links,...(local.links??[])].map(l=>[[l.a,l.b].sort().join('/'),l])).values()])

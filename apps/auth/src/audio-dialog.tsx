@@ -1,3 +1,4 @@
+import {speechDefault,speechOptions} from './device-preferences'
 import { useEffect, useRef, useState } from 'react'
 import { AudioLines, CircleStop, FileAudio, HardDrive, Mic, MonitorSpeaker, Play, X } from 'lucide-react'
 import { Signal } from './signal'
@@ -27,7 +28,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
   const dialog = useRef<HTMLDialogElement>(null)
   const worker = useRef<Worker | null>(null)
   const capture = useRef<LiveAudio | null>(null)
-  const [language,setLanguage]=useState('pt')
+  const [language,setLanguage]=useState(speechDefault)
   const [devices,setDevices]=useState<MediaDeviceInfo[]>([])
   const [device,setDevice]=useState('')
   const copy=useRef(new PlaybackCopy())
@@ -312,7 +313,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
         {!privateReview&&files.length>0&&<label className="check"><input type="checkbox" checked={keep} onChange={e=>setKeep(e.target.checked)}/>Manter o áudio para ouvir durante a revisão</label>}
       </>}
       <div className="audio-options"><label>Idioma<select value={language} onChange={e=>setLanguage(e.target.value)}>
-        <option value="pt">Português</option><option value="auto">Detectar</option><option value="en">Inglês</option><option value="es">Espanhol</option>
+        {speechOptions.map(([key,label])=><option key={key} value={key}>{label}</option>)}
       </select></label>
       {!isFile&&(mode==='mic'||microphone)&&devices.length>0&&<label>Entrada<select value={device} onChange={e=>setDevice(e.target.value)}>
         <option value="">Padrão</option>{devices.map((d,i)=><option key={d.deviceId} value={d.deviceId}>{d.label||'Microfone '+(i+1)}</option>)}

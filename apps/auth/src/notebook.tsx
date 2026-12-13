@@ -1,20 +1,19 @@
 import {createContext,useContext,useState,useRef,useEffect,type ReactNode} from 'react'
-import type {Annotation} from './segments'
-import type {ReportData} from './reports'
+import {validBook,type Book} from './book-schema'
 import {read,storage} from './personal'
-export type Reference={id:string;title:string;start:number;body:string;time:string}
-export type Turn={question:string;answer:string;refs:Reference[];engine:string;sourceIds:string[]}
-export type Chat={name:string;turns:Turn[]}
-export type DocumentVersion={key:string;at:number;data:ReportData;previous?:ReportData;sourceIds:string[]}
-export type MapItem={id:string;label:string;x:number;y:number;parent:string}
-export type Book={schema:1;original:string;notes:Record<string,Annotation>;chats:Chat[];reports:DocumentVersion[];map?:MapItem[];mapSource?:string}
+import {downloadFile} from './plan'
+export type {Reference,Turn,Chat,DocumentVersion,MapItem,Book} from './book-schema'
 export function blank(original:string):Book{return {schema:1,original,notes:{},chats:[],reports:[]}}
 export function existing(scope:string,id:string):Book|undefined{
   const book=read(scope,'studio-v1:'+id)
-  if(book?.schema===1&&typeof book.original==='string'&&book.notes&&Array.isArray(book.chats)&&Array.isArray(book.reports))return book
+  if(validBook(book))return book
 }
 export function storeBook(scope:string,id:string,book:Book){
-  storage(scope).setItem('recall:'+scope+':studio-v1:'+id,JSON.stringify(book))
+  const key='recall:'+scope+':studio-v1:'+id
+  const store=storage(scope)
+  const before=store.getItem(key)
+  if(!validBook(book)||before!==null&&!validBook(JSON.parse(before)))throw Error('Histórico incompatível.')
+  store.setItem(key,JSON.stringify(book))
 }
 const context=createContext<{book:Book;patch:(value:Partial<Book>)=>void;undo:()=>void;redo:()=>void;canUndo:boolean;canRedo:boolean}|null>(null)
 export const useBook=()=>useContext(context)!
@@ -37,7 +36,7 @@ export function Notebook({scope,id,text,initial,children,holder,change}:{scope:s
     set(next)
     if(!id||!scope)return
     try{storeBook(scope,id,next);notify('')}
-    catch{notify('Sem espaço para o histórico local. Exporte antes de fechar.')}
+    catch{notify('Não foi possível gravar o histórico local. Exporte antes de fechar.')}
   }
   const step=(reverse:boolean)=>{
     const from=reverse?redo:undo
@@ -48,6 +47,6 @@ export function Notebook({scope,id,text,initial,children,holder,change}:{scope:s
     change(from.at(-1)!)
   }
   return <context.Provider value={{book,patch,canUndo:!!undo.length,canRedo:!!redo.length,undo:()=>step(false),redo:()=>step(true)}}>
-    {notice&&<p role="alert">{notice}</p>}{children}
+    {notice&&<p role="alert">{notice} <button className="secondary" type="button" onClick={()=>downloadFile('Recall - histórico',JSON.stringify(book),'txt')}>Exportar histórico</button></p>}{children}
   </context.Provider>
 }

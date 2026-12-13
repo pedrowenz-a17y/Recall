@@ -79,3 +79,16 @@ test('conexões, filtros e lixeira são restaurados uma vez e isolados por conta
   assert.equal(exportDevice('b',store).links,undefined)
   assert.throws(()=>validateDevice({...archive,links:[{a:'../',b:'b',reason:'Inválido'}]}))
 })
+
+test('histórico local mantém a cópia atual, isola UIDs e rejeita relações inválidas',()=>{
+  const store=memory()
+  const book={schema:1,original:'Revisão',chats:[],notes:{},reports:[]}
+  restoreDevice('a',{...archive,books:{doc:book}},store)
+  restoreDevice('a',{...archive,books:{doc:{...book,original:'Anterior'}}},store)
+  assert.equal(exportDevice('a',store).books?.doc.original,'Revisão')
+  assert.equal(exportDevice('ab',store).books,undefined)
+  for(const patch of [{map:[{id:'root',x:0,y:0,label:'T',parent:'root'}],mapSource:'[]'},{reports:[{}]},{chats:[{name:'A',turns:[null]}]}])
+    assert.throws(()=>restoreDevice('a',{...archive,books:{doc:{...book,...patch}}},store))
+  eraseDevice('a',[store])
+  assert.equal(store.length,0)
+})

@@ -227,7 +227,10 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
       }
       if(scope&&!remove&&savedId&&holder.current){
         try{storeBook(scope,savedId,{...holder.current,original:holder.current.original||draft.text})}
-        catch{alert('Texto salvo. Não foi possível guardar o original e as revisões neste navegador. Exporte uma cópia antes de fechar.')}
+        catch{
+          if(confirm('Texto salvo. Não foi possível gravar o histórico local. Baixar agora um arquivo com o original, notas, mapas, relatórios e chats desta conversa?'))
+            exportText({title:'Recall - histórico',text:JSON.stringify(holder.current)})
+        }
       }
       if (scope && remove && previous) {
         marks.update(previous.id)
