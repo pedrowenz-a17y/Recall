@@ -65,7 +65,7 @@ export default function Workspace({ app, navigation, hidden }: { navigation: Nav
   }, [app, isAnonymous, uid])
 
   const loadMore=more?()=>advance.current():undefined
-  return <><Conversations recorderUser={source?user:undefined} paging={paging} loadMore={loadMore} navigation={navigation} hidden={hidden} requireConsent={!!source} source={source} aiApp={source && cloudAIConfigured ? app : undefined} />
+  return <><Conversations paging={paging} loadMore={loadMore} navigation={navigation} hidden={hidden} requireConsent={!!source} source={source} aiApp={source && cloudAIConfigured ? app : undefined} />
     {!hidden && source && (sync || more) && <footer className="sync-footer"><span role="status">{sync}</span>{more && <button className="secondary" disabled={paging} onClick={loadMore}>{paging?'Carregando…':'Carregar mais conversas'}</button>}</footer>}
   </>
 }

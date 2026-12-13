@@ -1,7 +1,5 @@
 # Recall AI
 
-[ElevenLabs na gravação](docs/ELEVENLABS.md) · [Baixar atualização](entrega/Recall-SaaS-PWA.zip) · [Ver tela](entrega/premium/telas/elevenlabs.png). A ativação do serviço é separada do Hosting.
-
 Transforme conversas em conhecimento consultável. O Recall AI reúne transcrições, referências, resumos, anotações e mapas em conversas independentes. A versão web usa o Firebase para contas e conversas. A edição desktop mantém o cofre SQLCipher, o Whisper e a integração com o Ollama.
 
 Veja o [estado da implementação](IMPLEMENTATION_STATUS.md), a [arquitetura](docs/architecture/ARCHITECTURE.md) e o [guia de uso](docs/USER_GUIDE.md).

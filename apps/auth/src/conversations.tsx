@@ -39,7 +39,7 @@ function exportText({title,text}:Transcript) {
 
 const dateLabel = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 
-export function Conversations<Version>({ source, recorderUser, aiApp, onLocalCopy, requireConsent, navigation, hidden, loadMore, paging }: {
+export function Conversations<Version>({ source, aiApp, onLocalCopy, requireConsent, navigation, hidden, loadMore, paging }: {
   loadMore?:()=>void
   paging?:boolean
   navigation?: Navigation
@@ -47,7 +47,6 @@ export function Conversations<Version>({ source, recorderUser, aiApp, onLocalCop
   requireConsent?: boolean
   onLocalCopy?: (value: Transcript) => Promise<void>
   source?: ConversationSource<Version>
-  recorderUser?:import('firebase/auth').User
   aiApp?:import('firebase/app').FirebaseApp
 }) {
   const [assistant,showAssistant]=useState(false)
@@ -325,7 +324,7 @@ export function Conversations<Version>({ source, recorderUser, aiApp, onLocalCop
         enqueue(q=>q.filter(v=>v.key!==item.key))
       }}>{item.title}</button><button className="text-button" onClick={()=>exportText(item)}>TXT</button></div>)}
     </section>}
-    {classicHome && !draft && <WebCapture recorderUser={recorderUser} guest={guest} onBatch={result=>enqueue(q=>[...q,result])} reviewNow={()=>setQuick(true)} quick={quick} finishQuick={()=>setQuick(false)} busy={busy} onCreate={() => open()} onImport={() => importInput.current?.click()} onTranscript={(title, text, media) => {
+    {classicHome && !draft && <WebCapture guest={guest} onBatch={result=>enqueue(q=>[...q,result])} reviewNow={()=>setQuick(true)} quick={quick} finishQuick={()=>setQuick(false)} busy={busy} onCreate={() => open()} onImport={() => importInput.current?.click()} onTranscript={(title, text, media) => {
       setConsent(false)
       setConfirmDelete(false)
       setError('')

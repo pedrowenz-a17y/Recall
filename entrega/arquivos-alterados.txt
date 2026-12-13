@@ -37,7 +37,6 @@ apps/auth/src/premium.css
 apps/auth/src/profile.tsx
 apps/auth/src/report-panel.tsx
 apps/auth/src/reports.ts
-apps/auth/src/scribe.ts
 apps/auth/src/search.tsx
 apps/auth/src/segments.ts
 apps/auth/src/settings.tsx
@@ -50,17 +49,9 @@ apps/auth/src/web-auth.ts
 apps/auth/src/web-capture.tsx
 apps/auth/src/web-workspace.tsx
 apps/auth/src/workbench.tsx
-apps/scribe/index.js
-apps/scribe/package-lock.json
-apps/scribe/package.json
-apps/scribe/service.js
-apps/scribe/service.test.js
-docs/ELEVENLABS.md
 docs/USER_GUIDE.md
 docs/architecture/ARCHITECTURE.md
 firebase.json
-firebase.scribe.json
-scripts/activate-scribe.cmd
 tests/consultation.test.ts
 tests/local-backup.test.ts
 tests/reports.test.ts

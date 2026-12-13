@@ -1,9 +1,5 @@
 # Privacidade
 
-## Gravação opcional com ElevenLabs
-
-Por padrão o áudio é processado pelo Whisper neste dispositivo. A opção adicional de gravação com Scribe v2 requer conta habilitada e autorização na sessão. Ao iniciar, blocos de áudio, idioma e credencial de autenticação da conta seguem para a função do Recall nos EUA. A função envia ao ElevenLabs áudio e parâmetros de transcrição, sem encaminhar o token da conta. O provedor pode reter dados conforme o contrato. O Recall não garante retenção zero. Avalie autorização, finalidade e transferências internacionais antes do uso. Arquivos e revisão temporária continuam no processamento local.
-
 ## Atualização de 13/12/2026
 
 O histórico do estúdio inclui a versão inicial da transcrição, notas, conversas com o assistente, trechos citados de outras fontes, versões de relatórios e mapa. Esses dados podem continuar no navegador após sair de uma conta. As chaves por usuário separam perfis na interface, sem criptografar o armazenamento local. O backup JSON também contém esses dados. Ao excluir uma fonte, verifique as citações, relatórios, links compartilhados e exportações que contenham cópias. Mascarar uma cópia não apaga o original.
@@ -12,7 +8,7 @@ O compartilhamento por link exige a chave separada. A cópia pode ser reenviada 
 
 ## Cópias locais na nova versão web
 
-No modo Whisper, o processamento de fala ocorre no aparelho. O modelo automático pode exigir download. Na revisão normal, o áudio de captura fica temporariamente em memória por até 30 minutos de gravação. Se a pessoa optar por guardar a mídia ao salvar na conta, o IndexedDB guarda uma cópia neste perfil de navegador. Em importações de vídeo essa cópia inclui a imagem original. A cópia não integra o backup JSON nem é cifrada pelo Recall. Use **Remover áudio deste navegador** antes de sair de um dispositivo compartilhado. Limpar dados do site também elimina preferências e cópias locais.
+O processamento de fala ocorre no aparelho. O modelo automático pode exigir download. Na revisão normal, o áudio de captura fica temporariamente em memória por até 30 minutos de gravação. Se a pessoa optar por guardar a mídia ao salvar na conta, o IndexedDB guarda uma cópia neste perfil de navegador. Em importações de vídeo essa cópia inclui a imagem original. A cópia não integra o backup JSON nem é cifrada pelo Recall. Use **Remover áudio deste navegador** antes de sair de um dispositivo compartilhado. Limpar dados do site também elimina preferências e cópias locais.
 
 A lixeira e o arquivo são locais. A exclusão definitiva do texto é uma operação separada. O backup inclui conversas arquivadas e na lixeira, motivos de conexão e filtros personalizados. Proteja cópias, exportações e área de transferência. O modo **Só revisar e copiar** não cria cópia persistente de áudio, rascunho nem histórico no Recall. A verificação regulatória e clínica continua pendente.
 

@@ -1,11 +1,5 @@
 # Changelog
 
-## 13/12/2026 · Gravação com Scribe v2
-
-- Opção de transcrever a voz do microfone e o som do PC com autorização por gravação e acesso restrito por conta.
-- Pausa em erro, recuperação de WAV quando disponível e reenvio manual.
-- [Serviço opcional](docs/ELEVENLABS.md) com dependências próprias em apps/scribe. O Whisper continua disponível sem ativação.
-
 ## 13/12/2026 · Recall Premium em avaliação
 
 - A barra lateral reúne nova transcrição, pesquisa, pastas e histórico. Os dados antigos de produtividade podem ser exportados pela busca.
