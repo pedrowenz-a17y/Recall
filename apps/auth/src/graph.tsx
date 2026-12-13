@@ -1,12 +1,13 @@
+import {useBook} from './notebook'
 import {useState} from 'react'
 import {Position,ReactFlow,ReactFlowProvider,useNodesState,useReactFlow,Background,Controls,type Node} from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 
 export type Branch={label:string;open:()=>void;detail?:string}
-export default function Graph(props:{title:string;branches:Branch[]}){
+export default function Graph(props:{editable?:boolean;title:string;branches:Branch[]}){
   return <ReactFlowProvider><Diagram {...props}/></ReactFlowProvider>
 }
-function Diagram({title,branches}:{title:string;branches:Branch[]}){
+function Diagram({title,branches,editable}:{editable?:boolean;title:string;branches:Branch[]}){
   const [expanded,expand]=useState(false)
   const [selected,select]=useState('root')
   const {fitView}=useReactFlow()
@@ -15,9 +16,39 @@ function Diagram({title,branches}:{title:string;branches:Branch[]}){
     start.push({id:'b'+i,data:{label:b.label},position:{x:310,y:i*120}})
     if(b.detail)start.push({id:'d'+i,data:{label:b.detail},position:{x:620,y:i*120}})
   })
-  const [nodes,set,onChange]=useNodesState(start)
-  const shown=nodes.filter(n=>expanded||!n.id.startsWith('d'))
-  const edges=shown.slice(1).map(n=>({source:n.id.startsWith('d')?'b'+n.id.slice(1):'root',target:n.id,id:'edge'+n.id}))
+  const {book,patch}=useBook()
+  const signature=JSON.stringify(branches.map(b=>[b.label,b.detail]))
+  const [origin,setOrigin]=useState(book.mapSource??signature)
+  const saved=editable&&book.map?.[0]?.id==='root'?book.map:undefined
+  const [nodes,set,onChange]=useNodesState<Node>(saved?.map(({id,label,x,y,parent})=>({id,data:{label,parent},position:{x,y}}))??start)
+  const parent=(n:Node)=>String(n.data.parent??(n.id==='root'?'':n.id.startsWith('d')?'b'+n.id.slice(1):'root'))
+  function save(list:Node[],source=origin){
+    set(list)
+    if(editable)patch({mapSource:source,map:list.map(n=>({id:n.id,label:String(n.data.label),x:n.position.x,y:n.position.y,parent:parent(n)}))})
+  }
+  const target=nodes.find(n=>n.id===selected)??nodes[0]
+  function add(){
+    const id='m'+crypto.randomUUID()
+    const y=Math.max(target.position.y-112,...nodes.filter(n=>n.position.x===target.position.x+310).map(n=>n.position.y))+112
+    save([...nodes,{id,data:{label:'Novo tópico',parent:target.id},position:{x:target.position.x+310,y}}])
+    select(id);expand(true);fit()
+  }
+  function layout(){
+    const level=new Map<string,number>(),counts=new Map<number,number>()
+    save(nodes.map(n=>{
+      const col=n.id==='root'?0:(level.get(parent(n))??0)+1
+      const row=counts.get(col)??0
+      level.set(n.id,col);counts.set(col,row+1)
+      return {...n,position:{x:310*col,y:n.id==='root'?Math.max(0,(nodes.filter(t=>parent(t)==='root').length-1)*60):120*row}}
+    }));fit()
+  }
+  const visible=new Set<string>()
+  const shown=nodes.filter(n=>{
+    if(!expanded&&(n.id.startsWith('d')||n.id!=='root'&&!visible.has(parent(n))))return false
+    visible.add(n.id);return true
+  })
+  const edges=shown.slice(1).map(n=>({source:parent(n),target:n.id,id:'edge'+n.id}))
+  const sourceNode=(id:string)=>origin===signature&&/^[bd]\d+$/.test(id)?branches[+id.slice(1)]:undefined
   const fit=()=>requestAnimationFrame(()=>void fitView({padding:.18}))
   async function download(pdf:boolean){
     const bounds={x:Math.min(...shown.map(n=>n.position.x)),y:Math.min(...shown.map(n=>n.position.y))}
@@ -51,18 +82,24 @@ function Diagram({title,branches}:{title:string;branches:Branch[]}){
   return <section className="precision">
     <div className="row-tools">
       <button type="button" className="secondary" onClick={()=>{expand(!expanded);select('root');fit()}}>{expanded?'Recolher nós':'Expandir nós'}</button>
-      <button type="button" className="secondary" onClick={()=>{set(ns=>ns.map(n=>({...n,position:start.find(b=>b.id===n.id)!.position})));fit()}}>Organizar mapa</button>
+      <button type="button" className="secondary" onClick={layout}>Organizar mapa</button>
       <button type="button" className="secondary" onClick={()=>void download(false)}>Imagem do mapa</button>
       <button type="button" className="secondary" onClick={()=>void download(true)}>PDF do mapa</button>
     </div>
+    {editable&&origin!==signature&&<p>As fontes mudaram. Este é o mapa anterior. <button className="secondary" type="button" onClick={()=>{if(confirm('Substituir as edições pelo mapa atualizado?')){setOrigin(signature);save(start,signature);select('root');fit()}}}>Refazer mapa</button></p>}
     <div className="diagram">
       <ReactFlow nodes={shown.map(n=>({...n,targetPosition:Position.Left,sourcePosition:Position.Right}))} edges={edges} onNodesChange={onChange} fitView minZoom={.07}
-        nodesConnectable={false} deleteKeyCode={null} onNodeClick={(_,n)=>select(n.id)} onNodeDoubleClick={(_,n)=>{if(n.id!=='root')branches[+n.id.slice(1)]?.open()}}>
+        onNodeDragStop={(_,node,moved)=>{const positions=new Map([...moved,node].map(n=>[n.id,n.position]));save(nodes.map(n=>({...n,position:positions.get(n.id)??n.position})))}}
+        nodesConnectable={false} deleteKeyCode={null} onNodeClick={(_,n)=>select(n.id)} onNodeDoubleClick={(_,n)=>{sourceNode(n.id)?.open()}}>
         <Background/><Controls showInteractive={false}/>
       </ReactFlow>
     </div>
-    <div className="row-tools"><input aria-label="Texto do nó selecionado" maxLength={110} value={String(nodes.find(n=>n.id===selected)?.data.label??'')} onChange={e=>set(ns=>ns.map(n=>n.id===selected?{...n,data:{label:e.target.value}}:n))}/>
-    {selected!=='root'&&<button type="button" className="secondary" onClick={()=>branches[+selected.slice(1)]?.open()}>Abrir origem</button>}</div>
-    <small>Selecione para editar. Exporte antes de sair para guardar o mapa.</small>
+    <div className="row-tools"><input aria-label="Texto do nó selecionado" maxLength={110} value={String(nodes.find(n=>n.id===selected)?.data.label??'')} onChange={e=>save(nodes.map(n=>n.id===selected?{...n,data:{...n.data,label:e.target.value}}:n))}/>
+    {sourceNode(selected)&&<button type="button" className="secondary" onClick={()=>sourceNode(selected)?.open()}>Abrir origem</button>}
+    {editable&&<>
+      <button type="button" className="secondary" onClick={add}>Adicionar nó</button>
+      {selected!=='root'&&<button type="button" className="secondary" disabled={nodes.some(n=>parent(n)===selected)} onClick={()=>{save(nodes.filter(n=>n.id!==selected));select('root');fit()}}>Excluir folha</button>}
+    </>}</div>
+    <small>{editable?'Arraste ou edite os tópicos. O mapa fica neste dispositivo ao salvar a conversa.':'O layout de conexões é temporário. Exporte para guardar.'}</small>
   </section>
 }

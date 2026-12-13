@@ -72,7 +72,7 @@ function MindMap({ title, parts, reveal }: { title: string; parts: Passage[]; re
   const selected = parts[active] ?? parts[0]
   return <>
     <button className="secondary" type="button" aria-expanded={interactive} onClick={()=>toggle(!interactive)}>{interactive?'Voltar à lista':'Explorar mapa'}</button>
-    {interactive?<Suspense fallback={<small>Montando mapa…</small>}><Graph title={title} branches={parts.map(p=>({label:branchName(p),detail:(p.time+' '+p.terms.slice(0,4).join(' · ')).trim(),open:()=>reveal(p)}))}/></Suspense>:<>
+    {interactive?<Suspense fallback={<small>Montando mapa…</small>}><Graph editable title={title} branches={parts.map(p=>({label:branchName(p),detail:(p.time+' '+p.terms.slice(0,4).join(' · ')).trim(),open:()=>reveal(p)}))}/></Suspense>:<>
     <div className="mind-graph">
       <strong className="mind-root">{title.trim() || 'Conversa'}</strong>
       <div className="branches">

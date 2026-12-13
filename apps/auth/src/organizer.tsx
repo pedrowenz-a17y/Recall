@@ -1,3 +1,4 @@
+import {existing} from './notebook'
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import type { Conversation } from './conversations'
@@ -37,6 +38,15 @@ export function CommandSearch<V>({scope,items,marks,hide,close,loadMore,paging,l
   for(const item of items){
     const folder=legacy?.folders.find(f=>f.id===legacy.assignments[item.id])
     const info=[folder?.title,...marks[item.id]?.tags??[],item.updated&&new Date(item.updated).toLocaleDateString('pt-BR')].filter(Boolean).join(' · ')
+    const book=term.length>=2?existing(scope,item.id):undefined
+    if(book){
+      for(const report of book.reports){
+        if(searchKey([report.data.title,...report.data.sections.flatMap(s=>[s.name,s.body])].join(' ')).includes(term))
+          results.push({key:'report:'+report.key,kind:'conversation',title:report.data.title,detail:'Relatório · '+item.title,select:()=>visit(item,'','reports')})
+      }
+      const note=Object.values(book.notes).find(n=>searchKey([n.chapter,n.note,n.label].join(' ')).includes(term))
+      if(note)results.push({key:'note:'+item.id,kind:'conversation',title:item.title,detail:hide?'Anotação':note.chapter||note.note||note.label,select:()=>visit(item,'','text')})
+    }
     const text=separatePlan(item.text).text
     const match=!!term&&searchKey(text).includes(term)
     if(!match&&!searchKey(item.title+' '+info).includes(term))continue
