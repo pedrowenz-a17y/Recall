@@ -2,7 +2,7 @@
 
 13/12/2026 · Cloud Connect · branch `recall-transcricao-inteligente` · base `8da8cd0` · código avaliado `7a70614`
 
-**[Baixar a atualização web](../Recall-SaaS-PWA.zip)** · [Vídeo de 57 segundos](../Recall-Premium.mp4) · [55 capturas](telas/) · [Auditoria e andamento](../../RECALL_PREMIUM_UPDATE_STATUS.md) · [Alterações](../../CHANGELOG.md)
+**[Baixar a atualização web](../Recall-SaaS-PWA.zip)** · [Vídeo de 56 segundos com a voz da ElevenLabs](../Recall-Premium-ElevenLabs.mp4) · [55 capturas](telas/) · [Auditoria e andamento](../../RECALL_PREMIUM_UPDATE_STATUS.md) · [Alterações](../../CHANGELOG.md)
 
 ![A abertura da página pública do Recall](telas/landing.png)
 
@@ -10,7 +10,7 @@ A página pública permanece em `/`. A primeira rolagem abre a fita do centro pa
 
 ## Avaliar em três minutos
 
-1. Em **Ver exemplo**, dê play e selecione uma frase. O ZIP inclui a [gravação de 8,8 segundos da voz Cajó](../../apps/auth/src/exemplo.mp3) da ElevenLabs. O vídeo de apresentação mantém o áudio anterior. Use os formatos disponíveis para acompanhar a mesma conversa em texto, resumo, mapa e relatório.
+1. Em **Ver exemplo**, dê play e selecione uma frase. O ZIP inclui a [gravação de 8,8 segundos da voz Cajó](../../apps/auth/src/exemplo.mp3) da ElevenLabs. O vídeo reproduz as três falas a partir de 00:08. Use os formatos disponíveis para acompanhar a mesma conversa em texto, resumo, mapa e relatório.
 2. No aplicativo, escolha **Nova transcrição**. Teste o microfone ou importe arquivos de exemplo. Confirme a autorização dos participantes antes de captar. Para trabalhar sem guardar o resultado, use **Revisar e copiar**.
 3. Abra **Revisar trechos**, confira os tempos e compare o texto com o original. Salve a conversa. Use o **Recall Assistant** para procurar uma decisão e abra a citação. Em **Relatórios**, edite a prévia, marque uma versão e exporte.
 4. Abra outra conversa e use **Conexões** para comparar os termos e guardar o motivo da relação. Use Ctrl K para buscar e Ctrl S para salvar. Consulte [o guia](../../docs/USER_GUIDE.md) e [os resultados por fase](../../RECALL_PREMIUM_UPDATE_STATUS.md).
@@ -28,7 +28,7 @@ A página pública permanece em `/`. A primeira rolagem abre a fita do centro pa
 | Documentos | [Relatório](telas/relatorio.png) · [Prévia](telas/previa.png) | [Prévia](telas/previa-mobile.png) | [Prévia](telas/previa-light.png) |
 | Dispositivo | [Configurações](telas/preferencias.png) | [Animações](telas/animacoes-mobile.png) | [Resumo](telas/resumo-light.png) |
 
-O vídeo combina a landing e uma sessão do app em Chromium com dados fictícios, fala sintética e som de abertura. Foi gravado antes dos últimos ajustes de categoria, conexões e fila. As capturas individuais registram a revisão final. Formato H.264 e AAC, 1440 × 900, 57,16 s.
+O vídeo mostra a landing e o aplicativo em Chromium com dados fictícios. A voz Cajó da ElevenLabs acompanha o destaque de cada fala no exemplo **Primeiro episódio**. Em seguida, o Recall abre com o som original do app. O arquivo tem 56,27 s, 1440 × 900 pixels, 30 quadros por segundo e codificação H.264 e AAC. A [gravação anterior](../Recall-Premium.mp4) permanece disponível.
 
 ## Arquitetura e limites de uso
 

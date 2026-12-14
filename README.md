@@ -6,7 +6,7 @@ Veja o [estado da implementação](IMPLEMENTATION_STATUS.md), a [arquitetura](do
 
 ## Recall no navegador
 
-**Candidata Premium em avaliação, 13/12/2026** · [Vídeo](entrega/Recall-Premium.mp4) · [Telas, builds, testes e limitações](entrega/premium/README.md) · [Andamento](RECALL_PREMIUM_UPDATE_STATUS.md)
+**Candidata Premium em avaliação, 13/12/2026** · [Vídeo com a voz da ElevenLabs](entrega/Recall-Premium-ElevenLabs.mp4) · [Telas, builds, testes e limitações](entrega/premium/README.md) · [Andamento](RECALL_PREMIUM_UPDATE_STATUS.md)
 
 A apresentação pública fica em `/` e o aplicativo em `/app`. Escolha **Criar conta** ou **Entrar** na página inicial. **Ver exemplo** abre a demonstração interativa. Use **Explorar exemplos** para abrir uma conversa fictícia. Abra **Configurações** para escolher o movimento, a paleta e o som. No início, **Iniciar gravação** seleciona o microfone. **Capturar reunião** seleciona o áudio compartilhado onde houver suporte. **Importar áudio ou vídeo** usa o Whisper no aparelho. **Mais opções → Importar texto** recebe transcrições prontas.
 

@@ -1,6 +1,6 @@
 # Recall AI · Entrega de 13/12/2026
 
-[Vídeo da landing e do app](Recall-Premium.mp4) · [Atualização web e PWA](Recall-SaaS-PWA.zip) · [Telas, documentação e testes](premium/README.md) · [Progresso](../RECALL_PREMIUM_UPDATE_STATUS.md)
+[Vídeo da landing e do app com a voz da ElevenLabs](Recall-Premium-ElevenLabs.mp4) · [Atualização web e PWA](Recall-SaaS-PWA.zip) · [Telas, documentação e testes](premium/README.md) · [Progresso](../RECALL_PREMIUM_UPDATE_STATUS.md)
 
 ![Nova transcrição](premium/telas/inicio.png)
 

@@ -1,5 +1,13 @@
 # Estado da implementação
 
+## Vídeo da landing e do aplicativo com a voz da ElevenLabs
+
+[Baixar o MP4](entrega/Recall-Premium-ElevenLabs.mp4) · 56,27 s · 1440 × 900 · 30 quadros por segundo
+
+Gravação do código da revisão `3fc1cd6` em Chromium com autenticação emulada e exemplos fictícios. A voz Cajó da ElevenLabs começa em 00:08 e o som de abertura do aplicativo em 00:30,67. O vídeo usa a gravação de 8,8 segundos incluída na landing.
+
+Conferimos os destaques das três frases e as telas do aplicativo. A decodificação integral passou sem erros. A comparação do áudio AAC com as duas fontes confirmou os tempos de reprodução observados no navegador. A gravação não testa autenticação em produção nem captura com microfone físico. O site e o pacote web não foram alterados nesta etapa.
+
 ## 13/12/2026 · Voz do exemplo da landing
 
 O exemplo fictício **Primeiro episódio**, em `/#recursos`, usa a gravação de 8,8 segundos da voz Cajó da ElevenLabs. O MP3 está incluído no site e no cache do PWA. A reprodução começa por ação do visitante. O gravador do aplicativo continua usando o Whisper local. O vídeo de apresentação permanece igual.
