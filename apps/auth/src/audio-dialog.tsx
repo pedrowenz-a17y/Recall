@@ -1,6 +1,7 @@
 import {speechDefault,speechOptions} from './device-preferences'
 import { useEffect, useRef, useState } from 'react'
 import { AudioLines, ChevronDown, CircleStop, FileAudio, Mic, MonitorSpeaker, Play, SlidersHorizontal, X } from 'lucide-react'
+import { supportsVoxtral } from './voxtral'
 import { Signal } from './signal'
 import { clock, LiveAudio, type InputMode, type Meter, type Segment } from './live-audio'
 
@@ -11,6 +12,15 @@ const sources = [
   { key: 'mic', label: 'Microfone', Icon: Mic },
   { key: 'file', label: 'Arquivo', Icon: FileAudio },
 ] as const
+
+type Recognizer = 'voxtral' | 'small' | 'tiny'
+const preference = 'recall:recognizer:v1'
+function preferredRecognizer(): Recognizer | undefined {
+  try {
+    const saved = localStorage.getItem(preference)
+    if (saved === 'voxtral' || saved === 'small' || saved === 'tiny') return saved
+  } catch {}
+}
 
 type Phase = 'setup' | 'loading' | 'ready' | 'requesting' | 'listening' | 'paused' | 'failed'
 type Job = { samples: Float32Array; source: string; start: number }
@@ -44,6 +54,12 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
   const [privateReview,setPrivateReview]=useState(quick)
   const [consent, setConsent] = useState(false)
   const [model, setModel] = useState<File>()
+  const [choice, setChoice] = useState(preferredRecognizer)
+  const [gpu, setGpu] = useState<boolean>()
+  useEffect(() => { void supportsVoxtral().then(setGpu) }, [])
+  const recognizer = choice ?? (gpu ? 'voxtral' : 'small')
+  const voxtral = recognizer === 'voxtral'
+  const engineName = voxtral ? 'Voxtral' : recognizer === 'small' ? 'Whisper Small' : 'Whisper Tiny'
   const [files,setFiles]=useState<Selection[]>([])
   const [keep,setKeep]=useState(true)
   const [activeFile,showFile]=useState('')
@@ -135,14 +151,18 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
     setError('')
     stopTest()
     const pendingFiles=files.filter(v=>v.status!=='Concluído')
-    setStatus(model ? 'Verificando o modelo do PC…' : 'Preparando o Whisper…')
+    setStatus(model ? 'Verificando o modelo do PC…' : 'Preparando ' + engineName + '…')
     setPhase('loading')
     let engine: Worker
-    try { engine = new Worker('/whisper/audio-v2.js', { type: 'module' }) }
-    catch { fail('Este navegador não conseguiu iniciar o Whisper.'); return }
+    const startupError = 'O navegador não conseguiu iniciar o ' + engineName + '.'
+    try {
+      engine = voxtral
+        ? new Worker(new URL('./voxtral.worker.ts', import.meta.url), { type: 'module' })
+        : new Worker('/whisper/audio-v2.js', { type: 'module' })
+    } catch { fail(startupError); return }
     worker.current = engine
     engine.onerror = () => {
-      if (worker.current === engine) fail('O navegador não conseguiu iniciar o Whisper.')
+      if (worker.current === engine) fail(startupError)
     }
     let lines:string[]=[], peaks:number[]=[],index=0
     let item=pendingFiles[index]
@@ -211,6 +231,9 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
       }
       if (data.status) { setStatus(data.status); return }
       if (data.ready) {
+        if (choice && !model) {
+          try { localStorage.setItem(preference, choice) } catch {}
+        }
         if (!audio || !isFile) { setPhase('ready'); setStatus(''); return }
         await begin()
         return
@@ -232,7 +255,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
       setStatus('')
       sendNext()
     }
-    engine.postMessage({ type: 'load', file: model,language })
+    engine.postMessage(voxtral ? { type: 'load' } : { type: 'load', file: model, language, recognizer })
   }
 
   async function start() {
@@ -323,13 +346,32 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
         </div>)}</div>}
         {!privateReview&&files.length>0&&<label className="check"><input type="checkbox" checked={keep} onChange={e=>setKeep(e.target.checked)}/>Manter o áudio para ouvir durante a revisão</label>}
       </>}
-      <details className="recorder-options" onToggle={event => { if (!event.currentTarget.open && micTest.current) stopTest() }}>
+      <div className="recognizer">
+        <label>Modelo de transcrição
+          <select value={recognizer} disabled={gpu === undefined} onChange={e => {
+            setChoice(e.target.value as Recognizer)
+            setModel(undefined)
+          }}>
+            <option value="voxtral" disabled={!gpu}>Mistral · Voxtral Mini 4B</option>
+            <option value="small">Whisper Small{model ? ' · PC' : ''}</option>
+            <option value="tiny">Whisper Tiny · Leve</option>
+          </select>
+        </label>
+        <p aria-live="polite">
+          {gpu === undefined ? 'Verificando compatibilidade…' : <>
+            {!gpu && 'Voxtral requer WebGPU. Ative a aceleração gráfica no Chrome ou Edge. '}
+            {voxtral ? gpu && 'Idioma automático. O primeiro download usa vários GB. Prefira Wi-Fi.'
+              : model ? model.name : recognizer === 'small' ? 'Download inicial de 190 MB. Requer mais memória que o Tiny.' : 'Mais leve, com menor precisão. Download no primeiro uso.'}
+          </>}
+        </p>
+      </div>
+      {(usesMicrophone || !voxtral) && <details className="recorder-options" onToggle={event => { if (!event.currentTarget.open && micTest.current) stopTest() }}>
         <summary><SlidersHorizontal size={16} aria-hidden="true"/> Configurações de áudio <ChevronDown className="disclosure" size={16} aria-hidden="true"/></summary>
         <div className="recorder-options-body">
           <div className="audio-options">
-            <label>Idioma<select value={language} onChange={e=>setLanguage(e.target.value)}>
+            {!voxtral && <label>Idioma<select value={language} onChange={e=>setLanguage(e.target.value)}>
               {speechOptions.map(([key,label])=><option key={key} value={key}>{label}</option>)}
-            </select></label>
+            </select></label>}
             {usesMicrophone && devices.length > 0 && <label>Entrada<select value={device} onChange={e=>setDevice(e.target.value)}>
               <option value="">Padrão</option>{devices.map((d,i)=><option key={d.deviceId} value={d.deviceId}>{d.label||'Microfone '+(i+1)}</option>)}
             </select></label>}
@@ -338,15 +380,13 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
             <button className="secondary" onClick={()=>void testMic()}>{test===undefined?'Testar microfone':'Encerrar teste'}</button>
             {test!==undefined&&<meter aria-label="Nível do teste" value={test} min={0} max={100}/>}
           </div>}
-          <div className="model-row">
-            <div><strong>{model ? 'Whisper Small · PC' : 'Whisper Tiny · Automático'}</strong>
-              <small>{model ? model.name+' · '+(model.size/1048576).toFixed(1)+' MB' : 'Download no primeiro uso.'}</small></div>
-            {model ? <button className="text-button" onClick={() => setModel(undefined)}>Usar automático</button> :
+          {recognizer === 'small' && <div className="model-row">
+            <div><strong>Whisper Small</strong><small>Se já tiver o arquivo ggml-small-q5_1.bin, use a cópia local.</small></div>
+            {model ? <button className="text-button" onClick={() => setModel(undefined)}>Usar download</button> :
             <label className="import-file secondary">Usar modelo do PC<input type="file" accept=".bin" onChange={event => setModel(event.target.files?.[0])}/></label>}
-          </div>
-          <p>O Small usa mais memória e pode melhorar o reconhecimento. Você pode usar o arquivo ggml-small-q5_1.bin da pasta whisper do Recall para Windows.</p>
+          </div>}
         </div>
-      </details>
+      </details>}
       <div className="recorder-permissions">
         <label className="check">
           <input type="checkbox" disabled={files.length>1} checked={privateReview} onChange={event=>setPrivateReview(event.target.checked)}/>
@@ -354,7 +394,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
         </label>
         {!isFile && <label className="check"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)}/> Tenho autorização dos participantes para transcrever.</label>}
       </div>
-      <button className="prepare" disabled={isFile ? !files.some(v=>v.status!=='Concluído') || files.some(v=>!v.title.trim()) || !!error : !consent} onClick={() => void prepare()}>
+      <button className="prepare" disabled={gpu === undefined || (voxtral && !gpu) || (isFile ? !files.some(v=>v.status!=='Concluído') || files.some(v=>!v.title.trim()) || !!error : !consent)} onClick={() => void prepare()}>
         <AudioLines size={18}/>{isFile ? files.length>1?'Transcrever lote':'Transcrever arquivo' : 'Preparar transcrição'}
       </button>
     </div> : <>
@@ -362,7 +402,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
       {phase === 'loading' && <p role="status">{status}</p>}
       {phase === 'requesting' && <p role="status">Aguardando permissão do navegador…</p>}
       {!isFile && phase !== 'loading' && <div className="studio">
-        <div className="studio-bar"><strong>{listening ? 'Capturando' : phase === 'paused' ? 'Pausado' : phase === 'ready' ? 'Whisper pronto' : 'Captura parada'}</strong>
+        <div className="studio-bar"><strong>{listening ? 'Capturando' : phase === 'paused' ? 'Pausado' : phase === 'ready' ? engineName + ' pronto' : 'Captura parada'}</strong>
           <time>{clock(meter.elapsed)}</time></div>
         {listening && <><Signal level={Math.max(0,...meter.levels)}/><small>{mode==='mic'||microphone?devices.find(d=>d.deviceId===device)?.label||'Microfone padrão':'Som compartilhado'}</small>
           {quiet&&<p role="status">Sem sinal há 5 segundos. Confira a entrada.</p>}</>}

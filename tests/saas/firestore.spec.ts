@@ -129,6 +129,7 @@ test('áudio opcional reabre só no navegador autorizado e não entra no documen
   header.writeUInt32LE(16000,24);header.writeUInt32LE(32000,28);header.writeUInt16LE(2,32)
   header.writeUInt16LE(16,34);header.write('data',36);header.writeUInt32LE(pcm.length,40)
   await page.locator('.audio-picker input').setInputFiles({name:'ensaio.wav',mimeType:'audio/wav',buffer:Buffer.concat([header,pcm])})
+  await page.getByLabel('Modelo de transcrição').selectOption('small')
   await page.getByLabel('Usar modelo do PC').setInputFiles(model!)
   await click('Transcrever arquivo')
   const retain=page.getByLabel(/Guardar o arquivo/)

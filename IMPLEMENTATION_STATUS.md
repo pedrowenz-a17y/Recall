@@ -1,5 +1,13 @@
 # Estado da implementação
 
+## Transcrição no navegador e pacote para Mistral Apps
+
+O Recall web oferece o Voxtral Mini 4B Realtime da Mistral, com processamento local em WebGPU e download de vários GB no primeiro uso. A escolha inicial considera a disponibilidade do adaptador. O modelo recebe blocos de áudio mono a 16 kHz, reconhece o idioma e mantém a referência de início de cada bloco. Erros deixam a escolha de outro modelo com a pessoa. Sem WebGPU, o Recall oferece o Whisper Small com download validado de 190 MB ou arquivo local. Tiny continua disponível por escolha explícita. O instalador nativo e a extensão não mudaram nesta etapa.
+
+A compilação web, a verificação de tipos, 24 testes Node, 13 testes de PWA, 3 testes de captura web e 5 testes com autenticação emulada passaram. Os testes do Voxtral cobrem o processamento de áudio sintético com o extrator real, a detecção de compatibilidade simulada e a interrupção sem troca de modelo. A rede do ambiente bloqueou o Hugging Face e a máquina não tem GPU WebGPU habilitada. A execução completa do Voxtral, o tempo de resposta e a precisão em português aguardam validação. O Whisper Small reconheceu a amostra sintética em português na captura compartilhada, revisão temporária, lote e leitura do cache.
+
+O [pacote para Mistral Apps](deploy/mistral/README.md) usa o build do PWA e os cabeçalhos do Firebase. A CLI 0.26.0 reconheceu o módulo web, e o servidor em modo de desenvolvimento sem gateway respondeu em /app na porta 5173. O ZIP extraído passou em install-all e check. O ambiente bloqueou os serviços de login e API da Mistral e não ofereceu armazenamento seguro de credenciais para a CLI. Nenhuma chave da Mistral foi usada. O deploy e a confirmação de preço da hospedagem permanecem pendentes.
+
 ## Ícone do Recall e tela de transcrição
 
 O ícone preto com balão e onda laranja aparece na aba do navegador, na instalação web, na extensão Chrome e no executável Windows. O manifesto mantém o mesmo identificador da instalação web.

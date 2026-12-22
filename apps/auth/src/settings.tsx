@@ -31,7 +31,7 @@ function DeviceSettings(){
     <p>{usage} O espaço para texto pode acabar antes desse limite.</p>
     <p>Originais, notas, mapas, relatórios e chats ficam neste navegador sem criptografia própria. No perfil, o backup da conta inclui o histórico local deste aparelho. Proteja o arquivo.</p>
     <h4>Processamento</h4>
-    <p>O Whisper roda no aparelho. O download inicial do modelo exige internet. Quando disponível, o Gemini só recebe conteúdo após autorização. Revise o resultado.</p>
+    <p>Voxtral e Whisper rodam no aparelho. O download inicial do modelo exige internet. Quando disponível, o Gemini só recebe conteúdo após autorização. Revise o resultado.</p>
   </>
 }
 
@@ -164,7 +164,7 @@ export function SettingsMenu({navigation,onNavigate,beforeOpen,publicLinks}:{nav
             <p>O Firebase autentica o acesso. Nome, e-mail, preferências da conta e conversas salvas permitem reconhecer você e sincronizar seus dados. As conversas ficam na conta até a exclusão.</p>
             <p>Originais, chats, mapas, relatórios, notas, pastas, conexões, buscas salvas, arquivo, lixeira, favoritos, etiquetas, estudo e dados antigos de agenda e foco ficam neste navegador e entram no backup da conta. Rascunhos ficam na aba. Leitura e animações são preferências deste dispositivo.</p>
             <h4>Áudio e compartilhamento</h4>
-            <p>O Whisper processa áudio neste dispositivo. Se escolher guardar o arquivo, ele fica no navegador, fora do backup e sem criptografia própria. A lixeira só oculta a conversa neste navegador. Para apagar, selecione a exclusão definitiva.</p><p> Em “Só revisar e copiar”, o Recall descarta o texto ao fechar, sem salvar rascunho ou histórico. A área de transferência pode ser sincronizada pelo sistema. Ao usar o assistente em nuvem, o texto relevante pode ser enviado ao serviço de IA. Quem tiver link e código de uma ata pode ler e repassar a cópia, mesmo após a exclusão do original.</p>
+            <p>A transcrição acontece neste dispositivo. Se escolher guardar o arquivo, ele fica no navegador, fora do backup e sem criptografia própria. A lixeira só oculta a conversa neste navegador. Para apagar, selecione a exclusão definitiva.</p><p> Em “Só revisar e copiar”, o Recall descarta o texto ao fechar, sem salvar rascunho ou histórico. A área de transferência pode ser sincronizada pelo sistema. Ao usar o assistente em nuvem, o texto relevante pode ser enviado ao serviço de IA. Quem tiver link e código de uma ata pode ler e repassar a cópia, mesmo após a exclusão do original.</p>
             <h4>Exclusão e cópias</h4>
             <p>Ao excluir a conta, o Recall remove as conversas e preferências na nuvem e os dados locais da conta neste navegador. Fica um registro técnico de exclusão para bloquear novas gravações. Apague arquivos exportados e cópias em outros dispositivos separadamente.</p>
             <h4>Seus direitos</h4>
@@ -182,7 +182,7 @@ export function SettingsMenu({navigation,onNavigate,beforeOpen,publicLinks}:{nav
           {section==='about' && <>
             <h4 className="about-recall"><AudioLines size={26}/> Recall</h4>
             <p>Transforme conversas em transcrições, mapas mentais, cartões de estudo e atas.</p>
-            <p>Use no navegador ou instale pelo menu. Para transcrever com Whisper, carregue o modelo no dispositivo.</p>
+            <p>Use no navegador ou instale pelo menu. Escolha o modelo ao iniciar a transcrição.</p>
             <button className="secondary" onClick={()=>choose('privacy')}>Ver privacidade</button>
           </>}
         </section>}

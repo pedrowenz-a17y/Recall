@@ -183,6 +183,10 @@ dialog .close { position:absolute; top:18px; right:18px; min-height:36px; paddin
 .recorder .check { align-items:flex-start; font-size:14px; }
 .recorder .check input { margin-top:2px; }
 .recorder .check small { display:block; margin-top:3px; color:var(--muted); font-size:12px; }
+.recognizer { display:grid; gap:7px; min-width:0; overflow-wrap:anywhere; }
+.recognizer label { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; font-size:13px; }
+.recognizer select { width:auto; max-width:100%; min-height:38px; font-size:14px; }
+.recognizer p { font-size:12px; }
 .recorder-options { border-block:1px solid var(--line); }
 .recorder-options summary {
   display:flex; align-items:center; gap:9px; min-height:44px;

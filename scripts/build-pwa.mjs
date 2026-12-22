@@ -5,7 +5,11 @@ import { join } from 'node:path'
 const dist = 'apps/auth/dist'
 const files = ['/index.html', '/manifest.webmanifest']
 for (const folder of ['assets', 'icons']) {
-  for (const name of await readdir(join(dist, folder))) files.push('/' + folder + '/' + name)
+  for (const name of await readdir(join(dist, folder))) {
+    // Load WebGPU only on demand. Avoid a large runtime download on every PWA install.
+    if (/^(voxtral\.worker-|ort-wasm-)/.test(name)) continue
+    files.push('/' + folder + '/' + name)
+  }
 }
 const template = await readFile('apps/auth/service-worker.js', 'utf8')
 const hash = createHash('sha256').update(template)

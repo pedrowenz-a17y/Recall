@@ -8,7 +8,7 @@ Veja o [estado da implementação](IMPLEMENTATION_STATUS.md), a [arquitetura](do
 
 **Candidata Premium em avaliação, 13/12/2026** · [Vídeo com a voz da ElevenLabs](entrega/Recall-Premium-ElevenLabs.mp4) · [Telas, builds, testes e limitações](entrega/premium/README.md) · [Andamento](RECALL_PREMIUM_UPDATE_STATUS.md)
 
-A apresentação pública fica em `/` e o aplicativo em `/app`. Escolha **Criar conta** ou **Entrar** na página inicial. **Ver exemplo** abre a demonstração interativa. Use **Explorar exemplos** para abrir uma conversa fictícia. Abra **Configurações** para escolher o movimento, a paleta e o som. No início, **Iniciar gravação** seleciona o microfone. **Capturar reunião** seleciona o áudio compartilhado onde houver suporte. **Importar áudio ou vídeo** usa o Whisper no aparelho. **Mais opções → Importar texto** recebe transcrições prontas.
+A apresentação pública fica em `/` e o aplicativo em `/app`. Escolha **Criar conta** ou **Entrar** na página inicial. **Ver exemplo** abre a demonstração interativa. Use **Explorar exemplos** para abrir uma conversa fictícia. Abra **Configurações** para escolher o movimento, a paleta e o som. No início, **Iniciar gravação** seleciona o microfone. **Capturar reunião** seleciona o áudio compartilhado onde houver suporte. **Importar áudio ou vídeo** transcreve no aparelho. Em **Modelo de transcrição**, o Recall oferece Voxtral Mini 4B da Mistral em máquinas com WebGPU e Whisper Small ou Tiny. O Voxtral detecta o idioma e baixa vários GB no primeiro uso. Sem WebGPU, a seleção inicial é o Small, de 190 MB. Uma falha de processamento permite escolher outro modelo manualmente. **Mais opções → Importar texto** recebe transcrições prontas.
 
 Em uma conversa, abra **Revisar trechos** para corrigir o texto ou **Relatórios** para escolher fontes, editar e exportar. A conta verificada sincroniza o texto salvo. As cópias de áudio são opcionais e locais. Para usar outro sistema sem criar histórico, escolha **Revisar e copiar**.
 
@@ -17,6 +17,8 @@ Em uma conversa, use **Resumo** para selecionar frases e extrair decisões. No *
 **Skills** permite pesquisar citações, identificar decisões e revisar uma cópia do texto. **Relatórios** oferece 13 modelos. Salve a conversa para manter o histórico local deste navegador. Na busca, **Exportar dados antigos** recupera dados de organização quando eles existirem.
 
 Essas ferramentas rodam no navegador. O assistente opcional usa Firebase AI Logic quando configurado. O projeto usa Firebase Hosting, Authentication e Cloud Firestore. [Configurar e publicar a versão web](docs/FIREBASE_AUTH.md)
+
+[Preparar o Recall para Mistral Apps](deploy/mistral/README.md)
 
 ### Instalar o PWA e mover transcrições
 

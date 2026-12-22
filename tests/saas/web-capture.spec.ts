@@ -33,3 +33,23 @@ test('worker Whisper inicia e solicita os arquivos do modelo sob a política do 
   expect(requested).toBeTruthy()
   expect(result).toContain('modelo')
 })
+
+test('Whisper Small rejeita um download incompleto sem armazená-lo nem baixar o Tiny', async ({page,context}) => {
+  const urls: string[] = []
+  await context.route('https://huggingface.co/**', route => {
+    urls.push(route.request().url())
+    return route.fulfill({status:200, headers:{'Access-Control-Allow-Origin':'*'},body:'incompleto'})
+  })
+  await page.goto('/')
+  const error = await page.evaluate(() => new Promise<string>((resolve,reject) => {
+    const worker = new Worker('/whisper/audio-v2.js',{type:'module'})
+    worker.onerror = () => {worker.terminate();reject(Error('Worker'))}
+    worker.onmessage = e => {
+      if (e.data.error) {worker.terminate();resolve(e.data.error)}
+    }
+    worker.postMessage({type:'load',recognizer:'small',language:'pt'})
+  }))
+  expect(error).toContain('modelo')
+  expect(urls).toEqual(['https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin'])
+  expect(await page.evaluate(async () => (await (await caches.open('recall-whisper-small-v1')).keys()).length)).toBe(0)
+})

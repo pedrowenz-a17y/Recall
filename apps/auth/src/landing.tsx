@@ -197,7 +197,7 @@ export function Landing(){
           <article>
             <LockKeyhole size={24} strokeWidth={1.5}/>
             <h3>Transcrição local</h3>
-            <p>O Whisper roda no aparelho e pode pedir um download inicial. O áudio não é sincronizado automaticamente. Em Revisar e copiar, o texto é temporário.</p>
+            <p>Voxtral e Whisper rodam no aparelho e podem pedir um download inicial. O áudio não é sincronizado automaticamente. Em Revisar e copiar, o texto é temporário.</p>
           </article>
           <article>
             <Cloud size={26} strokeWidth={1.5}/>

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 2,
+  "kind": "app",
+  "name": "my-app",
+  "modules": [
+    {
+      "name": "web",
+      "type": "app",
+      "serve": "server",
+      "path": "apps/web",
+      "routes": [
+        {
+          "path": "/"
+        }
+      ],
+      "runtime": "node",
+      "deploy": {
+        "startCommand": "node server.mjs"
+      },
+      "port": 5173
+    }
+  ]
+}
