@@ -1,5 +1,7 @@
 // The model stays inside this dedicated worker until the recording is closed.
-let recognize, language='pt'
+import { transcribeSpeech } from './voice.js'
+import { configureWasm, initWhisper, initWhisperVad } from './local/index.js'
+let recognize, detector, language='pt'
 
 const smallSize = 190085487
 const smallUrl = 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin'
@@ -44,17 +46,15 @@ async function localModel(file, buffer) {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
   const hash = Array.from(digest, part => part.toString(16).padStart(2, '0')).join('')
   if (hash !== 'ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb') throw new Error('model')
-  const { initWhisper, configureWasm } = await import('./local/index.js')
-  configureWasm({ worker: false, threads: false })
   const url = URL.createObjectURL(file)
   try {
     const model = await initWhisper({ filePath: url, worker: false, cacheModel: false, useGpu: false })
     return async samples => {
       const response = await model.transcribeData(samples, {
-        language, audioCtx: 'auto', maxThreads: 1, temperatureInc: 0, bestOf: 1,
+        language, audioCtx: 'auto', maxThreads: 1, temperature: 0, temperatureInc: 0, bestOf: 1, suppressBlank: true, suppressNst: true,
         onProgress: percent => self.postMessage({ status: 'Transcrevendo · ' + percent + '%' }),
       }).promise
-      const parts=response.segments?.map(s=>({start:s.t0,end:s.t1,text:s.text?.trim()}))
+      const parts=response.segments?.map(s=>({start:s.t0,end:s.t1,text:s.text?.trim(),avgLogprob:s.avgLogprob,noSpeechProb:s.noSpeechProb}))
       return {text:response.result,parts}
     }
   } finally { URL.revokeObjectURL(url) }
@@ -81,14 +81,16 @@ async function automaticModel() {
 self.onmessage = async ({ data }) => {
   try {
     if (data.type === 'load') {
+      configureWasm({worker:false,threads:false})
       language=data.language || "pt"
       recognize = await (data.file ? localModel(data.file) : data.recognizer === 'small' ? downloadSmall() : automaticModel())
+      detector = await initWhisperVad({
+        filePath: new URL('./local/silero-v6.2.0-ggml.bin',import.meta.url).href,
+        worker:false, cacheModel:false, nThreads:1,
+      })
       self.postMessage({ ready: true })
     } else {
-      if (!data.samples.some(sample=>sample!==0)) { self.postMessage({text:''}); return }
-      const {text,parts}=await recognize(data.samples)
-      const valid=parts?.length && parts.every(p=>Number.isFinite(p.start)&&p.start>=0&&p.end>p.start&&p.end<=data.samples.length/16+20&&p.text)
-      self.postMessage({text:text.trim(),parts:valid?parts:undefined})
+      self.postMessage(await transcribeSpeech(data.samples, detector, recognize))
     }
   } catch (error) {
     let message = 'Falha ao processar o áudio. Tente um trecho menor ou outro modelo.'

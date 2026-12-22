@@ -53,3 +53,41 @@ test('Whisper Small rejeita um download incompleto sem armazená-lo nem baixar o
   expect(urls).toEqual(['https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin'])
   expect(await page.evaluate(async () => (await (await caches.open('recall-whisper-small-v1')).keys()).length)).toBe(0)
 })
+
+test('Silero e Whisper Small ignoram ruído e preservam o tempo da fala em português',async({page})=>{
+  const file=process.env.RECALL_TEST_WHISPER_MODEL
+  test.skip(!file,'Requer Whisper Small local')
+  test.setTimeout(150000)
+  await page.goto('/app')
+  await page.setContent('<input type="file" multiple>')
+  await page.locator('input').setInputFiles([file!,'tests/fixtures/whisper-pt.pcm'])
+  const result=await page.evaluate(async()=>{
+    const [model,pcm]=Array.from(document.querySelector('input')!.files!)
+    const fixture=Float32Array.from(new Int16Array(await pcm.arrayBuffer()),s=>s/32768)
+    const padded=new Float32Array(fixture.length+80000)
+    padded.set(fixture,32000)
+    const hum=Float32Array.from({length:128000},(_,i)=>.006*Math.sin(i*2*Math.PI*60/16000))
+    const worker=new Worker('/whisper/audio-v2.js',{type:'module'})
+    async function send(data:unknown){
+      return new Promise<{text:string;parts?:{start:number;end:number}[]}>((resolve,reject)=>{
+        worker.onmessage=e=>{
+          if(e.data.status)return
+          if(e.data.error)reject(Error(e.data.error))
+          else resolve(e.data)
+        }
+        worker.onerror=e=>reject(Error(e.message))
+        worker.postMessage(data)
+      })
+    }
+    try{
+      await send({type:'load',file:model,language:'pt',recognizer:'small'})
+      const noise=await send({samples:hum})
+      const response=await send({samples:padded})
+      return {noiseEmpty:!noise.text,ok:/teste de [áa]udio/i.test(response.text),start:response.parts?.[0].start,end:response.parts?.at(-1)?.end}
+    }finally{worker.terminate()}
+  })
+  expect(result.noiseEmpty).toBe(true)
+  expect(result.ok).toBe(true)
+  expect(result.start).toBeGreaterThan(1500)
+  expect(result.end).toBeLessThan(7000)
+})

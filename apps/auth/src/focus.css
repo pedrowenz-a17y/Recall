@@ -67,3 +67,11 @@
  :root:not([data-panels=false]) :is(.reading-tabs svg,.rail-arrow,.examples summary:after){transition:transform .25s var(--curve)}
 }
 @keyframes session-arrival{from{opacity:.1;scale:.92;translate:0 9px}}
+
+.save-receipt,.device-originals{margin:12px 0 18px;font-size:13px;line-height:1.5}
+.save-receipt{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.save-receipt p{flex:1 1 205px;overflow-wrap:anywhere;margin:0}
+.save-receipt strong,.save-receipt small{display:block}
+.save-receipt small,.device-originals{color:var(--muted)}
+.device-originals summary{cursor:pointer;width:fit-content}
+.device-originals .workspace-actions{padding:8px 0;border-top:1px solid var(--line)}

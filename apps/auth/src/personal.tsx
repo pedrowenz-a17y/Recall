@@ -78,7 +78,7 @@ export function useMarks(scope:string) {
     try { storage(scope).setItem('recall:'+scope+':marks',JSON.stringify(next)); setFailed(false) }
     catch { setFailed(true) }
   }
-  return {items,update,filtered:!!tag||star,
+  return {items,update,resetFilters(){setTag('');setStar(false)},filtered:!!tag||star,
     matches:(id:string)=>(!star || items[id]?.star) && (!tag || items[id]?.tags.includes(tag)),
     filters:<div className="organize">
       <button type="button" className="secondary" aria-pressed={star} onClick={()=>setStar(!star)}><Star size={16} fill={star?'currentColor':'none'}/>Favoritas</button>

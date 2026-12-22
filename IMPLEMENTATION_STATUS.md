@@ -1,5 +1,13 @@
 # Estado da implementação
 
+## Confirmação de gravação e reconhecimento de voz no app web
+
+Após a confirmação da gravação pelo Firebase, o Recall abre Conversas sem filtros e permite reabrir a versão salva. Se a lista demorar, o recibo oferece atualização e download do TXT. Falhas de gravação preservam a edição. A opção “Procurar originais neste navegador” consulta, sob demanda, os originais locais desta conta que não constam na lista carregada. Um original pode preceder edições ou corresponder a um documento excluído em outro dispositivo. A recuperação abre uma cópia e não a publica automaticamente. Não há garantia de recuperação se o original nunca foi gravado ou se os dados do navegador foram removidos.
+
+O Whisper Small e o Tiny passam o áudio pelo Silero VAD 6.2 local antes do reconhecimento. O detector agrupa falas próximas, descarta blocos sem voz e preserva a posição dos trechos no áudio. Há um filtro de graves no microfone e um aviso [Revisar áudio] para repetições anormais, excesso de palavras ou baixa confiança do Small. A transcrição exige revisão humana. O modelo Silero distribuído com sua licença MIT foi conferido com o hash definido em scripts/prepare-whisper.py.
+
+Passaram o build web, 27 testes Node, 18 testes de navegador (incluindo voz sintética em português, silêncio e ruído de 60 Hz com Small) e três de conta com Auth Emulator e Hidane 0.7.0 (reabertura após recarregar, sincronização entre sessões, paginação e áudio opcional). Passou também o teste de captura compartilhada com fala sintética, microfone silencioso e revisão no navegador. O simulador não verifica regras oficiais do Firestore. Não houve consulta à conta real, recuperação de dados pessoais nem publicação. O modelo Tiny não foi executado de ponta a ponta.
+
 ## Transcrição no navegador e pacote para Mistral Apps
 
 O Recall web oferece o Voxtral Mini 4B Realtime da Mistral, com processamento local em WebGPU e download de vários GB no primeiro uso. A escolha inicial considera a disponibilidade do adaptador. O modelo recebe blocos de áudio mono a 16 kHz, reconhece o idioma e mantém a referência de início de cada bloco. Erros deixam a escolha de outro modelo com a pessoa. Sem WebGPU, o Recall oferece o Whisper Small com download validado de 190 MB ou arquivo local. Tiny continua disponível por escolha explícita. O instalador nativo e a extensão não mudaram nesta etapa.

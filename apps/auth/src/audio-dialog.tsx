@@ -427,6 +427,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
     {!privateReview&&meter.elapsed>1800000&&<p role="status">Acima de 30 min, só o texto fica disponível na revisão.</p>}
     {result.length > 100000 && <p role="alert">A transcrição excede o limite do editor. Copie o texto em partes.</p>}
     {error && <p role="alert">{error}</p>}
+    {!voxtral && phase==='setup' && language!=='pt' && <button className="text-button" onClick={()=>setLanguage('pt')}>Conversando em português? Usar Português</button>}
     {phase==='setup'&&isFile&&files.some(v=>v.status==='Concluído')&&<button className="secondary" onClick={close}>Ver arquivos prontos</button>}
     <p className="privacy">O áudio fica neste dispositivo.{!privateReview && ' Ao salvar na conta, o texto vai para a nuvem.'}</p>
   </dialog>

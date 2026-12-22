@@ -88,7 +88,15 @@ export class LiveAudio {
       const track = stream.getAudioTracks()[0]
       if (track?.readyState !== 'live') throw new Error('O compartilhamento foi encerrado. Escolha a fonte novamente.')
       track.onended = () => this.pause(names[index]==='Microfone'?'Microfone desconectado. Confira a entrada antes de retomar.':'O compartilhamento foi encerrado.')
-      context.createMediaStreamSource(new MediaStream([track])).connect(node, 0, index)
+      const input = context.createMediaStreamSource(new MediaStream([track]))
+      if (names[index] === 'Microfone') {
+        // Attenuate handling noise before the per-block gain in SpeechBuffer.
+        const highpass = context.createBiquadFilter()
+        highpass.type = 'highpass'
+        highpass.frequency.value = 75
+        highpass.Q.value = -3
+        input.connect(highpass).connect(node, 0, index)
+      } else input.connect(node, 0, index)
     })
     node.onprocessorerror = () => this.finish('O navegador interrompeu o áudio. Revise os últimos trechos.')
     node.port.onmessage = ({ data }: MessageEvent<Float32Array[] | 'stopped'>) => {

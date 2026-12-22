@@ -1,3 +1,4 @@
+import { LocalOriginals } from './local-originals'
 import {shortcutsEnabled} from './device-preferences'
 import { Notebook,storeBook,type Book } from './notebook'
 import {displayTime} from './segments'
@@ -61,6 +62,7 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
   const guest = !source
   const [conversations, setConversations] = useState<Conversation<Version | null>[]>([])
   const [draft, setDraft] = useState<Draft<Version | null>>()
+  const [receipt,setReceipt]=useState<(Transcript & {id:string})>()
   const [search, setSearch] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -84,6 +86,18 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
     if(action==='rename')requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('.title-input input')?.select())
     if(action==='duplicate')setDraft(prev=>prev && {...prev,conversation:undefined,title:('Cópia de '+item.title).slice(0,140)})
   }
+  // A successful write and the live query arrive independently. Keep a
+  // download available until the user sees the matching revision in the list.
+  const saved=receipt && conversations.find(item=>item.id===receipt.id &&
+    item.title===receipt.title && item.text===receipt.text && item.version!=null)
+  useEffect(()=>{
+    if(draft) setReceipt(undefined)
+  },[!!draft])
+  useEffect(()=>{
+    if(!saved) return
+    const timer=setTimeout(()=>setReceipt(undefined),15000)
+    return ()=>clearTimeout(timer)
+  },[saved?.id])
   const [panel,setPanel] = useState<boolean>(false)
   const [restoreVersion,setRestoreVersion]=useState(0)
   useEffect(()=>{
@@ -260,10 +274,17 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
       }
       setDraft(undefined)
       setView('text')
-      if (!previous) setSearch('')
+      if (navigation && source && !remove && savedId) {
+        setSearch('')
+        marks.resetFilters()
+        setReceipt({id:savedId,title,text})
+        navigation.navigate('/conversas')
+      } else if (!previous) setSearch('')
     } catch (reason) {
       const firebaseError = reason && typeof reason === 'object' && 'code' in reason
-      setError(!firebaseError && reason instanceof Error ? reason.message : 'Não foi possível gravar a alteração. Tente novamente.')
+      setError(firebaseError && reason.code==='permission-denied'
+        ? 'O Firebase recusou a gravação. Confira a conta e a permissão de acesso. Baixe o TXT antes de sair.'
+        : !firebaseError && reason instanceof Error ? reason.message : 'Não foi possível gravar a alteração. Mantenha esta aba aberta e tente novamente.')
     } finally { setBusy(false) }
   }
 
@@ -312,6 +333,17 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
         if(select(next,next==='text'?'/app':'/conversas')&&target)requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>(target)?.click())
       }}/>}
     <Container hidden={hidden} className="workspace" data-home={home} data-unsaved={unsaved || undefined} aria-busy={busy} aria-label={onLocalCopy ? 'Conversas da conta' : undefined}>
+    {!draft && receipt && <div className="save-receipt">
+      <p role="status"><strong>Conversa salva na conta.</strong> {receipt.title}
+        {!saved && <small> A lista ainda não confirmou esta versão. Você pode baixar o texto agora.</small>}
+        {saved && shelf.state[saved.id]==='archive' && <small> No Arquivo.</small>}
+        {saved && shelf.state[saved.id]==='trash' && <small> Na Lixeira.</small>}
+      </p>
+      {saved ? <button className="secondary" onClick={()=>libraryOpen(saved)}>Abrir conversa</button> :
+        <button className="secondary" disabled={loading} onClick={()=>setRetry(n=>n+1)}>Atualizar lista</button>}
+      <button className="text-button" onClick={()=>exportText(receipt)}>Baixar TXT</button>
+      <button className="text-button" aria-label="Fechar confirmação" onClick={()=>setReceipt(undefined)}>×</button>
+    </div>}
     {!draft && recovery.backups.map(({id,copy})=><div key={id} className="organize restore">
       <strong>Rascunho · {copy.title || 'Sem título'}</strong>
       <button disabled={busy} onClick={()=>{recovery.dismiss(id,true);setDraft(copy);setConsent(false);setConfirmDelete(false);setView('text');setError('')}}>Recuperar cópia</button>
@@ -352,7 +384,7 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
       </div>
       {home && <button type="button" className="text-button see-all" onClick={()=>select('text','/conversas')}>Ver todas <ChevronRight size={16}/></button>}
     </header>
-    {error && <p role="alert">{error}</p>}
+    {error && !draft && <p role="alert">{error}</p>}
     {connectionError && <div className="workspace-message">
       <p role="alert">{connectionError}</p>
       <button className="button secondary" onClick={() => setRetry(value => value + 1)}>Tentar novamente</button>
@@ -368,6 +400,7 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
           <span>{draft.example ? 'Exemplo' : guest ? 'Sessão temporária' : editTitle}{edited ? recovery.failed?' · Falha ao guardar rascunho':' · Rascunho nesta aba' : ''}</span>
         </div>}
 
+        {navigation && draft.text.includes('[Revisar áudio]') && <small role="status">Confira os trechos marcados com [Revisar áudio] antes de salvar ou gerar relatórios.</small>}
         {navigation && draft.conversation && <Organize mark={marks.items[draft.conversation.id]} save={m=>marks.update(draft.conversation!.id,m)}/>}
         {onLocalCopy && <h2>{editTitle}</h2>}
         <label className="title-input"><span>Título</span><input placeholder="Título da conversa" required value={draft.title} maxLength={maxTitle} disabled={busy}
@@ -403,6 +436,8 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
           <button type="button" className="secondary" onClick={()=>{if(confirm('Descartar a edição e abrir a versão da conta?'))open(conversations.find(c=>c.id===draft.conversation?.id))}}>Usar versão da conta</button>
         </div>}
         {requireConsent && !confirmDelete && <label className="check"><input type="checkbox" required checked={consent} onChange={event => setConsent(event.target.checked)}/>Tenho autorização para salvar esta conversa na nuvem.</label>}
+        {error && <p role="alert">{error}</p>}
+        {busy && navigation && source && !confirmDelete && <p role="status">Aguardando confirmação do Firebase. Mantenha esta aba aberta.</p>}
         {confirmDelete ? <div className="workspace-message" role="group" aria-label="Confirmação de exclusão">
           <p>Excluir esta conversa permanentemente?</p>
           <button type="button" className="button secondary" disabled={busy} onClick={() => void write(draft, true)}>Confirmar exclusão</button>
@@ -441,6 +476,10 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
       </div>
     </Notebook> : <>
       {!classicHome && searchBox}
+      {source && navigation?.route==='/conversas' && <LocalOriginals scope={scope} known={conversations}
+        recover={(title,text)=>{open();setDraft({title,text})}}/>}
+      {!home && navigation && (term || marks.filtered) && <button className="text-button" type="button"
+        onClick={()=>{setSearch('');marks.resetFilters()}}>Limpar busca e filtros</button>}
       {navigation && !home && (!!conversations.length || marks.filtered) && marks.filters}
       {loading ? <p role="status">Carregando conversas…</p> : visible.length ? <ul className="conversation-list" ref={list} onKeyDown={event=>{
         if (!['ArrowDown','ArrowUp','Escape'].includes(event.key)) return
