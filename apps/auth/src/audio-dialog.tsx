@@ -1,6 +1,6 @@
 import {speechDefault,speechOptions} from './device-preferences'
 import { useEffect, useRef, useState } from 'react'
-import { AudioLines, CircleStop, FileAudio, HardDrive, Mic, MonitorSpeaker, Play, X } from 'lucide-react'
+import { AudioLines, ChevronDown, CircleStop, FileAudio, Mic, MonitorSpeaker, Play, SlidersHorizontal, X } from 'lucide-react'
 import { Signal } from './signal'
 import { clock, LiveAudio, type InputMode, type Meter, type Segment } from './live-audio'
 
@@ -75,6 +75,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
   const [meter, setMeter] = useState<Meter>({ elapsed: 0, levels: [] })
   const preview = useRef<HTMLDivElement>(null)
   const isFile = mode === 'file'
+  const usesMicrophone = mode === 'mic' || (mode === 'system' && microphone)
   const listening = phase === 'listening'
   const busy = listening || phase === 'requesting' || phase === 'loading' || pending > 0
   const result = segments.map(part => '[' + (part.end===undefined?clock(part.start):stamp(part.start)+'–'+stamp(part.end)) + '] ' + part.source + ': ' + part.text).join('\n\n')
@@ -288,61 +289,75 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
 
   return <dialog className="recorder" ref={dialog} aria-labelledby="audio-title" aria-busy={busy}
     onCancel={event => { event.preventDefault(); close() }}>
-    <button className="secondary close" aria-label="Fechar" onClick={close}><X size={18}/></button>
-    <div className="recorder-heading"><AudioLines className="dialog-icon"/><h2 id="audio-title">Transcrever áudio</h2></div>
-    {phase === 'setup' ? <>
+    <header className="recorder-heading">
+      <AudioLines className="dialog-icon" aria-hidden="true"/>
+      <h2 id="audio-title">Transcrever áudio</h2>
+      <button className="secondary recorder-close" type="button" aria-label="Fechar" onClick={close}><X size={18}/></button>
+    </header>
+    {phase === 'setup' ? <div className="recorder-setup">
       <div className="sources" role="group" aria-label="Fonte de áudio">
         {sources.map(({key,label,Icon}) => <button key={key} className="secondary" aria-pressed={key === mode}
           disabled={(key === 'system' && !canShare) || (key !== 'file' && !canRecord)}
-          onClick={() => { stopTest();setMode(key); setConsent(false); setError('') }}><Icon size={21}/>{label}</button>)}
+          onClick={() => { stopTest();setMode(key); setConsent(false); setError('') }}><Icon size={19}/>{label}</button>)}
       </div>
-      {(!canShare || !canRecord) && <p>Para compartilhar o som do PC, use o Chrome ou Edge no computador.</p>}
-      {mode === 'system' && <>
-        <p>Escolha uma aba ou tela e marque <strong>Compartilhar áudio</strong>.</p>
-        <label className="check"><input type="checkbox" checked={microphone} onChange={e => setMicrophone(e.target.checked)}/> Incluir meu microfone</label>
-      </>}
+      {(!canShare || !canRecord) && <p>Para capturar o som do PC, use o Chrome ou Edge no computador.</p>}
+      {mode === 'system' && <div className="source-options">
+        <p>Escolha uma aba ou tela com <strong>Compartilhar áudio</strong>.</p>
+        <label className="check"><input type="checkbox" checked={microphone} onChange={e => {
+          if (!e.target.checked) stopTest()
+          setMicrophone(e.target.checked)
+        }}/> Incluir meu microfone</label>
+      </div>}
       {isFile&&<>
         <label className="audio-picker" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();selectFiles(e.dataTransfer.files)}}>
           <FileAudio size={22}/>Escolher ou soltar arquivos
           <small>Até 512 MB por arquivo com WebCodecs · outros formatos até 64 MB</small>
           <input type="file" multiple={!privateReview} accept="audio/*,video/*,.m4a,.wav,.mp3,.webm,.flac,.mov,.ogg,.aac" onChange={e=>{selectFiles(e.target.files);e.target.value=''}}/>
         </label>
-        <div className="batch">{files.map(item=><div key={item.key}>
+        {files.length > 0 && <div className="batch">{files.map(item=><div key={item.key}>
           <label>{item.file.name} · {(item.file.size/1048576).toFixed(2)} MB · {item.status}
             <input aria-label={'Título de '+item.file.name} maxLength={140} value={item.title} disabled={item.status==='Concluído'}
               onChange={e=>setFiles(files.map(i=>i===item?{...i,title:e.target.value}:i))}/>
           </label>
           <button className="secondary" aria-label={'Remover '+item.file.name} onClick={()=>{setFiles(files.filter(i=>i!==item));setError('')}}><X size={16}/></button>
-        </div>)}</div>
+        </div>)}</div>}
         {!privateReview&&files.length>0&&<label className="check"><input type="checkbox" checked={keep} onChange={e=>setKeep(e.target.checked)}/>Manter o áudio para ouvir durante a revisão</label>}
       </>}
-      <div className="audio-options"><label>Idioma<select value={language} onChange={e=>setLanguage(e.target.value)}>
-        {speechOptions.map(([key,label])=><option key={key} value={key}>{label}</option>)}
-      </select></label>
-      {!isFile&&(mode==='mic'||microphone)&&devices.length>0&&<label>Entrada<select value={device} onChange={e=>setDevice(e.target.value)}>
-        <option value="">Padrão</option>{devices.map((d,i)=><option key={d.deviceId} value={d.deviceId}>{d.label||'Microfone '+(i+1)}</option>)}
-      </select></label>}</div>
-      {!isFile&&(mode==='mic'||microphone)&&<>
-        <button className="secondary" onClick={()=>void testMic()}>{test===undefined?'Testar microfone':'Encerrar teste'}</button>
-        {test!==undefined&&<meter aria-label="Nível do teste" value={test} min={0} max={100}/>}
-      </>}
-      <label className="review-option">
-        <input type="checkbox" disabled={files.length>1} checked={privateReview} onChange={event=>setPrivateReview(event.target.checked)}/>
-        <span>Só revisar e copiar<small>Sem histórico, rascunhos ou IA na nuvem.</small></span>
-      </label>
-      <div className="model-row">
-        <HardDrive size={19}/>
-        <div><strong>{model ? 'Whisper Small · PC' : 'Whisper Tiny · Automático'}</strong>
-          <small>{model ? model.name+' · '+(model.size/1048576).toFixed(1)+' MB' : 'Rápido · download no primeiro uso.'}</small></div>
-        {model ? <button className="text-button" onClick={() => setModel(undefined)}>Automático</button> :
-        <label className="import-file secondary">Usar modelo do PC<input type="file" accept=".bin" onChange={event => setModel(event.target.files?.[0])}/></label>}
+      <details className="recorder-options" onToggle={event => { if (!event.currentTarget.open && micTest.current) stopTest() }}>
+        <summary><SlidersHorizontal size={16} aria-hidden="true"/> Configurações de áudio <ChevronDown className="disclosure" size={16} aria-hidden="true"/></summary>
+        <div className="recorder-options-body">
+          <div className="audio-options">
+            <label>Idioma<select value={language} onChange={e=>setLanguage(e.target.value)}>
+              {speechOptions.map(([key,label])=><option key={key} value={key}>{label}</option>)}
+            </select></label>
+            {usesMicrophone && devices.length > 0 && <label>Entrada<select value={device} onChange={e=>setDevice(e.target.value)}>
+              <option value="">Padrão</option>{devices.map((d,i)=><option key={d.deviceId} value={d.deviceId}>{d.label||'Microfone '+(i+1)}</option>)}
+            </select></label>}
+          </div>
+          {usesMicrophone && <div className="recorder-mic-test">
+            <button className="secondary" onClick={()=>void testMic()}>{test===undefined?'Testar microfone':'Encerrar teste'}</button>
+            {test!==undefined&&<meter aria-label="Nível do teste" value={test} min={0} max={100}/>}
+          </div>}
+          <div className="model-row">
+            <div><strong>{model ? 'Whisper Small · PC' : 'Whisper Tiny · Automático'}</strong>
+              <small>{model ? model.name+' · '+(model.size/1048576).toFixed(1)+' MB' : 'Download no primeiro uso.'}</small></div>
+            {model ? <button className="text-button" onClick={() => setModel(undefined)}>Usar automático</button> :
+            <label className="import-file secondary">Usar modelo do PC<input type="file" accept=".bin" onChange={event => setModel(event.target.files?.[0])}/></label>}
+          </div>
+          <p>O Small usa mais memória e pode melhorar o reconhecimento. Você pode usar o arquivo ggml-small-q5_1.bin da pasta whisper do Recall para Windows.</p>
+        </div>
+      </details>
+      <div className="recorder-permissions">
+        <label className="check">
+          <input type="checkbox" disabled={files.length>1} checked={privateReview} onChange={event=>setPrivateReview(event.target.checked)}/>
+          <span>Só revisar e copiar<small>Sem histórico, rascunhos ou IA na nuvem.</small></span>
+        </label>
+        {!isFile && <label className="check"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)}/> Tenho autorização dos participantes para transcrever.</label>}
       </div>
-      <details className="model-help"><summary>Opções do modelo</summary><p>O Small usa mais memória e pode melhorar o reconhecimento. Para usá-lo, selecione o arquivo ggml-small-q5_1.bin na pasta whisper do Recall para Windows.</p></details>
-      {!isFile && <label className="check"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)}/> Avisei os participantes e tenho autorização para transcrever esta conversa.</label>}
       <button className="prepare" disabled={isFile ? !files.some(v=>v.status!=='Concluído') || files.some(v=>!v.title.trim()) || !!error : !consent} onClick={() => void prepare()}>
-        <AudioLines size={18}/>{isFile ? files.length>1?'Transcrever lote':'Transcrever arquivo' : 'Preparar Whisper'}
+        <AudioLines size={18}/>{isFile ? files.length>1?'Transcrever lote':'Transcrever arquivo' : 'Preparar transcrição'}
       </button>
-    </> : <>
+    </div> : <>
       {isFile&&phase==='loading'&&<><strong>{activeFile}</strong>{files.length>1&&files.map(v=><p key={v.key}>{v.title} · {v.status}</p>)}</>}
       {phase === 'loading' && <p role="status">{status}</p>}
       {phase === 'requesting' && <p role="status">Aguardando permissão do navegador…</p>}
@@ -373,6 +388,6 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
     {result.length > 100000 && <p role="alert">A transcrição excede o limite do editor. Copie o texto em partes.</p>}
     {error && <p role="alert">{error}</p>}
     {phase==='setup'&&isFile&&files.some(v=>v.status==='Concluído')&&<button className="secondary" onClick={close}>Ver arquivos prontos</button>}
-    <p className="privacy">Whisper neste dispositivo · O áudio fica aqui.{!privateReview && ' Salvar na conta envia o texto à nuvem.'}</p>
+    <p className="privacy">O áudio fica neste dispositivo.{!privateReview && ' Ao salvar na conta, o texto vai para a nuvem.'}</p>
   </dialog>
 }

@@ -119,10 +119,11 @@ test('Whisper local reconhece a fala compartilhada e encerra as duas fontes ante
     Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async () => createStream(false)})
     return streams
   }, sample.toString('base64'))
+  await page.getByText('Configurações de áudio', { exact: true }).click()
   await page.getByLabel('Usar modelo do PC').setInputFiles(model!)
   await page.getByLabel(/Incluir meu microfone/).check()
   await page.getByLabel(/tenho autorização/i).check()
-  await page.getByRole('button',{name:'Preparar Whisper'}).click()
+  await page.getByRole('button',{name:'Preparar transcrição'}).click()
   await page.getByRole('button',{name:'Iniciar captura'}).click({timeout:30000})
   await expect(page.locator('.studio time')).toHaveText('00:05',{timeout:15000})
   if(process.env.RECALL_EVIDENCE)await page.screenshot({path:process.env.RECALL_EVIDENCE+'/gravacao.png'})

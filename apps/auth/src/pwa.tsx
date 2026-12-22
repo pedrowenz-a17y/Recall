@@ -55,7 +55,7 @@ export function InstallApp({beforeOpen}:{beforeOpen?:()=>void}) {
       <Download size={16} aria-hidden="true"/><span>Instalar aplicativo</span>
     </button>
     {createPortal(<dialog ref={dialog} aria-labelledby="install-title">
-      <img src="/icons/recall-192.png" width="48" height="48" alt="" />
+      <img src="/icons/recall-mark-192.png" width="48" height="48" alt="" />
       <h2 id="install-title">Instalar Recall</h2>
       {state.available ? <button onClick={() => void install()}>Instalar aplicativo</button> : <p>{manualInstall()}</p>}
       {message && <p role="status">{message}</p>}

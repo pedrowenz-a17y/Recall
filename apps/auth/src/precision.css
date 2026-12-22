@@ -62,8 +62,8 @@ input.rail-size{display:none}
 @keyframes recall-open{from{opacity:0;transform:translateY(5px)}}
 :root:is([data-motion-mode=off],[data-motion-mode=reduce]) *{animation:none!important;transition-duration:0s!important}
 @media(prefers-reduced-motion:reduce){:root *{animation:none!important;transition-duration:0s!important}}
-.audio-options,.row-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:12px 0}
-.audio-options label,.row-tools input:not([type=checkbox]){flex:1 1 160px;min-width:0}
+.row-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:12px 0}
+.row-tools input:not([type=checkbox]){flex:1 1 160px;min-width:0}
 .precision{min-width:0;overflow-wrap:anywhere}
 .precision summary{cursor:pointer;font-weight:600;padding:12px 0}
 .precision button,.row-tools button,.row-tools select{width:auto;min-height:38px;font-size:13px;padding:8px 12px}

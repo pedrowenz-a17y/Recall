@@ -1,5 +1,15 @@
 # Estado da implementação
 
+## Ícone do Recall e tela de transcrição
+
+O ícone preto com balão e onda laranja aparece na aba do navegador, na instalação web, na extensão Chrome e no executável Windows. O manifesto mantém o mesmo identificador da instalação web.
+
+A tela de transcrição reúne Som do PC, Microfone e Arquivo em um único seletor. Idioma, entrada, teste de microfone e modelo Whisper ficam em **Configurações de áudio**. A revisão temporária, a autorização e o aviso de armazenamento permanecem visíveis.
+
+Os builds web e desktop, a extensão, os 22 testes Node e os 15 testes de PWA e captura passaram. O Chromium confirmou a disposição em 360, 880 e 1120 pixels nos temas claro e escuro, incluindo seleção de fonte, navegação por teclado e autorização antes da captura. Os testes de revisão temporária e lote com Whisper passaram. O teste de som compartilhado passou na repetição, após uma diferença no reconhecimento de “áudio” na primeira execução.
+
+O instalador NSIS x64 foi gerado sem assinatura e extraído para conferir o ícone no executável, o ícone da extensão e o modelo Whisper. A execução em Windows ainda precisa de confirmação. O ZIP web foi montado com o manifesto e as novas imagens. A publicação no Firebase segue pendente.
+
 ## Vídeo da landing e do aplicativo com a voz da ElevenLabs
 
 [Baixar o MP4](entrega/Recall-Premium-ElevenLabs.mp4) · 56,27 s · 1440 × 900 · 30 quadros por segundo
