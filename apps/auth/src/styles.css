@@ -393,3 +393,15 @@ summary { color:var(--muted); font-size:14px; cursor:pointer; }
 @media(max-width:900px) and (prefers-reduced-motion:no-preference) {
   .account-nav { transition:transform .25s ease,visibility .25s; }
 }
+
+.install-choices .exe-download {
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  border-radius:13px;background:var(--ink);color:var(--bg);padding:15px 10px;
+  text-decoration:none;font-weight:600;font-size:14px;margin:24px 0 0
+}
+.install-choices .exe-download:hover{background:#ff995e;color:#231106}
+.install-choices .exe-download span{font-size:12px;font-weight:500}
+.install-choices p{margin:10px 0 0;font-size:13px;line-height:1.55}
+.install-choices h3{border-top:1px solid var(--line);padding-top:20px;margin:22px 0 10px;font-size:16px}
+.install-choices .text-button{margin:18px auto 0;display:flex}
+@media(max-width:400px){.install-choices .exe-download{font-size:13px;gap:6px}}

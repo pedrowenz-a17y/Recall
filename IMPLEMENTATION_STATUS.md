@@ -1,5 +1,11 @@
 # Estado da implementação
 
+## Distribuição 0.6.4
+
+O [instalador x64](https://github.com/pedrowenz-a17y/Recall/releases/download/v0.6.4/Recall-AI-Setup-Windows-x64.exe) foi [compilado e publicado](https://github.com/pedrowenz-a17y/Recall/actions/runs/51455269225) pelo GitHub. O arquivo tem 221782295 bytes e SHA-256 `48f4af6fa0398878903ef0df5e6549a989220aa63da8accba689ac6b1649f2b3`. Uma [segunda instalação no Windows](https://github.com/pedrowenz-a17y/Recall/actions/runs/51458114248) verificou o hash do download público, consultou o Ollama local, transcreveu fala sintética em português e confirmou que a janela do Recall abriu e respondeu. O instalador é uma pré-release sem assinatura. O Qwen opcional requer download. O teste de uma sessão real continua pendente.
+
+O [Firebase Hosting](https://github.com/pedrowenz-a17y/Recall/actions/runs/51455268276) publicou a conclusão do tutorial. A opção de baixar o instalador pelo site foi acrescentada depois da validação do arquivo. Passaram 38 testes Node, 20 testes web e um teste adicional com Silero, ruído de 60 Hz, fala sintética e o Whisper Small extraído do instalador de teste. A validação separada do Parakeet continua abaixo da meta de precisão em uma das amostras.
+
 ## Conclusão do tutorial · 0.6.4
 
 Após concluir o tutorial, os atalhos desaparecem do início e da barra lateral. A opção **Refazer tutorial** passa para **Configurações → Geral** e zera o progresso apenas ao ser acionada. O mesmo marcador local é lido para quem já terminou as seis etapas na versão anterior. O teste de interface desktop passou, incluindo o reinício por Configurações. O [teste da extensão no Chromium do Playwright](https://github.com/pedrowenz-a17y/Recall/actions/runs/51454485525) passou com o fluxo de pareamento, recusa sem autorização e gravação de legendas fictícias.

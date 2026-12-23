@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom'
-import { Download } from 'lucide-react'
+import { Download, MonitorDown, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 type InstallEvent = Event & {
@@ -54,13 +54,20 @@ export function InstallApp({beforeOpen}:{beforeOpen?:()=>void}) {
     <button className="secondary install" title="Instalar aplicativo" aria-label="Instalar aplicativo" onClick={() => { beforeOpen?.(); setMessage(''); dialog.current?.showModal() }}>
       <Download size={16} aria-hidden="true"/><span>Instalar aplicativo</span>
     </button>
-    {createPortal(<dialog ref={dialog} aria-labelledby="install-title">
+    {createPortal(<dialog ref={dialog} className="install-choices" aria-labelledby="install-title">
       <img src="/icons/recall-mark-192.png" width="48" height="48" alt="" />
       <h2 id="install-title">Instalar Recall</h2>
-      {state.available ? <button onClick={() => void install()}>Instalar aplicativo</button> : <p>{manualInstall()}</p>}
+      <button className="secondary close" aria-label="Agora não" onClick={()=>dialog.current?.close()}><X size={18}/></button>
+      {!/iPad|iPhone|iPod|Android/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)&&<>
+      <a className="exe-download" href="https://github.com/pedrowenz-a17y/Recall/releases/download/v0.6.4/Recall-AI-Setup-Windows-x64.exe">
+        <MonitorDown size={20}/> Baixar para Windows x64 <span>.exe</span>
+      </a>
+      <p>Inclui Whisper e Ollama. O Windows pode avisar que o instalador não tem assinatura digital.</p>
+      <h3>Aplicativo web</h3>
+      </>}
+      {state.available ? <button className="secondary" onClick={() => void install()}>Instalar aplicativo</button> : <p>{manualInstall()}</p>}
       {message && <p role="status">{message}</p>}
-      <div className="workspace-actions"><button className="secondary" onClick={() => dialog.current?.close()}>Continuar pelo navegador</button>
-      <button className="text-button" onClick={() => dialog.current?.close()}>Agora não</button></div>
+      <button className="text-button" onClick={() => dialog.current?.close()}>Continuar pelo navegador</button>
     </dialog>,document.body)}
   </>
 }
