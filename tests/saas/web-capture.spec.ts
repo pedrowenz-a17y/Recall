@@ -128,6 +128,10 @@ test('Parakeet real reconhece português no navegador sem enviar o áudio',async
   const asset=(await readdir('apps/auth/dist/assets')).find(name=>/^parakeet\.worker-.*\.js$/.test(name))
   expect(asset).toBeTruthy()
   const denied:string[]=[]
+  const trace:string[]=[]
+  page.on('requestfailed',r=>trace.push('request failed '+new URL(r.url()).hostname+' '+r.failure()?.errorText))
+  page.on('response',r=>{if(r.status()>=400)trace.push('HTTP '+r.status()+' '+new URL(r.url()).hostname)})
+  page.on('console',msg=>{if(msg.text().includes('Content Security Policy'))trace.push('CSP bloqueou recurso')})
   await context.route('**/*',route=>{
     const {hostname}=new URL(route.request().url())
     if(hostname==='127.0.0.1'||(/(^|\.)(huggingface\.co|hf\.co)$/.test(hostname)&&['GET','HEAD'].includes(route.request().method())))return route.continue()
@@ -137,22 +141,24 @@ test('Parakeet real reconhece português no navegador sem enviar o áudio',async
   await page.goto('/tutorial.html')
   await page.setContent('<input type="file">')
   await page.locator('input').setInputFiles('tests/fixtures/whisper-pt.pcm')
-  const ok=await page.evaluate(async name=>{
+  const result=await page.evaluate(async name=>{
     const pcm=document.querySelector('input')!.files![0]
     const samples=Float32Array.from(new Int16Array(await pcm.arrayBuffer()),x=>x/32768)
     const worker=new Worker('/assets/'+name,{type:'module'})
-    return new Promise<boolean>((resolve,reject)=>{
-      worker.onerror=()=>reject(Error('Falha ao iniciar'))
+    return new Promise<string>(resolve=>{
+      let loaded=false
+      let status=''
+      worker.onerror=()=>resolve('Falha ao iniciar')
       worker.onmessage=({data})=>{
-        if(data.status)return
-        if(data.ready){worker.postMessage({samples});return}
+        if(data.status){status=data.status;return}
+        if(data.ready){loaded=true;worker.postMessage({samples});return}
         worker.terminate()
-        if(data.error)reject(Error(data.error))
-        else resolve(/teste de [áa]udio/i.test(data.text)&&/reunião/i.test(data.text))
+        if(data.error)resolve('Erro de '+(loaded?'inferência':'download')+' '+status)
+        else resolve(/teste de [áa]udio/i.test(data.text)&&/reunião/i.test(data.text)?'ok':'Reconhecimento divergente. Caracteres '+data.text.length)
       }
       worker.postMessage({type:'load'})
     })
   },asset)
   expect(denied).toEqual([])
-  expect(ok).toBe(true)
+  expect(result,trace.slice(-6).join(", ")).toBe("ok")
 })
