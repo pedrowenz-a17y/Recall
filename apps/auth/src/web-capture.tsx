@@ -45,7 +45,7 @@ export function WebCapture({ guest,onBatch,onTranscript,onSaveReview, onImport, 
         <button onClick={() => meetDialog.current?.showModal()}><Video size={17}/>Legendas do Meet</button>
       </div>
     </div>
-    {guest&&<small className="session-note">Visitante · Exporte antes de sair ou recarregar. A lista é temporária.</small>}
+    {guest&&<small className="session-note">Visitante · Exporte antes de sair ou recarregar.</small>}
     {(audioOpen || quick) && <Suspense fallback={<small role="status">Preparando áudio…</small>}>
       <AudioDialog onBatch={onBatch} startFile={entry==='file'&&!quick} startMic={entry==='mic'&&!quick} quick={quick} onTranscript={(title,text,privateReview,media)=>{
         setAudioOpen(false);finishQuick()

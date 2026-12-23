@@ -168,3 +168,22 @@ test('a entrada online volta ao app e abre as conversas da conta', async ({ page
   await google.click()
   await expect(page.getByLabel('Senha atual do cofre')).toBeVisible()
 })
+
+test('tutorial do Windows abre no início e orienta sobre extensão e IA local', async ({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto('/')
+  expect((await page.request.post('/api/call',{data:{op:'demo'}})).ok()).toBeTruthy()
+  try {
+    await page.reload()
+    await page.locator('.hero-actions').getByRole('button',{name:'Tutorial'}).click()
+    const dialog=page.getByRole('dialog')
+    await expect(dialog.getByRole('heading',{name:'Conecte a extensão'})).toBeVisible()
+    await dialog.getByRole('button',{name:/Assistente/}).click()
+    await expect(dialog.getByText(/baixe o Qwen/)).toBeVisible()
+    await expect(dialog.locator('.lesson-demo b svg')).toHaveCSS('width','18px')
+    await dialog.getByRole('button',{name:'Concluir'}).click()
+    await expect(dialog).toHaveCount(0)
+  } finally {
+    await page.request.post('/api/call',{data:{op:'lock'}})
+  }
+})

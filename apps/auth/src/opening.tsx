@@ -10,10 +10,15 @@ export function Opening({ audible, finish }: { audible: boolean; finish: () => v
     const reduce = matchMedia('(prefers-reduced-motion: reduce)')
     const clip = audio.current
     let live = true
+    let end = window.setTimeout(finish, 1150)
     const play = window.setTimeout(() => {
-      if (audible && clip) void clip.play().catch(() => { if (live) setBlocked(true) })
+      if (audible && clip) void clip.play().catch(() => { if (live) {
+        // Allow time to choose sound even when the first frame renders slowly.
+        clearTimeout(end)
+        setBlocked(true)
+        end = window.setTimeout(finish, 3500)
+      } })
     }, 160)
-    const end = window.setTimeout(finish, 1150)
     function escape(event: KeyboardEvent) {
       if (event.key === 'Escape') finish()
     }
@@ -27,7 +32,7 @@ export function Opening({ audible, finish }: { audible: boolean; finish: () => v
       window.removeEventListener('keydown',escape)
     }
   },[audible,finish])
-  return <main className="opening" aria-label="Abertura do Recall">
+  return <main className="opening" data-blocked={blocked} aria-label="Abertura do Recall">
     {audible && <audio ref={audio} preload="auto" src={sound}/>}
     <div className="iris" aria-hidden="true">
       <svg viewBox="-360 -360 720 720">

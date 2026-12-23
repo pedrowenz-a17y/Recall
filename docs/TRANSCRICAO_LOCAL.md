@@ -1,0 +1,24 @@
+# Como escolher o modelo de transcrição
+
+Para começar em português, escolha **Whisper Small**. Abra **Configurações de áudio**, marque Português e teste o microfone. Em chamadas, use fones, inclua o microfone e compartilhe o áudio da aba. Faça um teste curto com uma frase fictícia e alguns segundos de silêncio.
+
+| Modelo | Onde usar | Quando experimentar |
+| --- | --- | --- |
+| [Whisper Small](https://huggingface.co/ggerganov/whisper.cpp) | Navegador e Windows | Primeira opção em português. O instalador inclui o modelo. A versão web baixa 190 MB no primeiro uso. |
+| [Whisper Tiny](https://huggingface.co/Xenova/whisper-tiny) | Navegador | Para computadores com pouca memória. Pode errar mais palavras. |
+| [NVIDIA Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) | Navegador, CPU | Alternativa experimental com idioma automático. A [versão INT8](https://huggingface.co/ysdede/parakeet-tdt-0.6b-v3-onnx) baixa cerca de 650 MB. Confira as falas curtas. |
+| Voxtral Mini 4B | Navegador com WebGPU | Para computadores com memória gráfica disponível. O primeiro download usa vários GB. |
+
+Essas opções processam o áudio no aparelho, sem uma API de transcrição paga. Os downloads usam internet e espaço em disco. O Ollama é o motor de texto do aplicativo para Windows. Ele permite consultar uma conversa com um modelo como o Qwen. [Veja a instalação no Windows](WINDOWS_OLLAMA.md).
+
+## Como evitar perdas
+
+Peça autorização para gravar. Depois de parar a captura, aguarde a fila terminar. Confira nomes, datas, valores e trechos marcados para revisão. O reconhecimento automático pode errar mesmo sem uma marcação.
+
+Com uma conta verificada, use **Salvar conversa** e confira o registro em **Conversas**. O texto salvo na conta vai para a nuvem. No modo **Só revisar e copiar**, não há rascunho automático. Use a opção de salvar quando disponível ou baixe o TXT antes de fechar. Proteja os arquivos exportados.
+
+## Como os testes foram feitos
+
+No Chromium, o Whisper Small com Silero foi exercitado com fala sintética em português e interferência de 50 e 60 Hz. O filtro rejeita uma frequência de rede apenas quando ela tem energia relevante no trecho. O reconhecimento preserva o arquivo original. A redução de taxa de amostragem de arquivos de áudio usa um filtro antes de converter para 16 kHz.
+
+A avaliação manual do Parakeet usa as duas amostras sintéticas do repositório e o Web Worker de produção. Mede substituições, inserções e exclusões de palavras, ignorando caixa, pontuação e acentos, e tratando o numeral 3 como três. A [primeira avaliação com pausas](https://github.com/pedrowenz-a17y/Recall/actions/runs/51394759955) registrou 5 erros em 15 palavras na primeira amostra e nenhum em 26 palavras na segunda, antes das pausas adicionais. A primeira amostra ficou acima da meta experimental de 15%. Isso limita a recomendação do modelo. Duas amostras não estimam a precisão em consultas ou reuniões reais.

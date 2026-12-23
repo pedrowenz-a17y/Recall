@@ -79,8 +79,8 @@ export function Sidebar({ editing,navigation, view, select, children,search }: {
         </button>
         <button className="mobile-close" aria-label="Fechar menu" onClick={() => {setMenu(false); toggle.current?.focus()}}><X size={19}/></button>
       </div>
-      <button className="rail-new" title="Nova transcrição" onClick={()=>go('/app')}><Plus size={18}/><span>Nova transcrição</span></button>
-      <button aria-current={current('/app')} title="Início" onClick={() => go('/app')}><House size={18}/><span>Início</span></button>
+      <button className="rail-new" aria-current={current('/app')} title="Nova transcrição" onClick={()=>go('/app')}><Plus size={18}/><span>Nova transcrição</span></button>
+      {route!=='/app'&&<button title="Início" onClick={() => go('/app')}><House size={18}/><span>Início</span></button>}
       <button title="Buscar" onClick={()=>{setMenu(false);search()}}><Search size={18}/><span>Buscar</span><kbd aria-hidden="true">Ctrl K</kbd></button>
       <button aria-current={current('/conversas')} title="Conversas" onClick={() => go('/conversas')}><MessagesSquare size={18}/><span>Conversas</span></button>
 

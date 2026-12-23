@@ -97,13 +97,13 @@ export function Library<V>({items,scope,shelf,visit,stars,edit,remove,current,fa
     buckets[age===0?'Hoje':age===1?'Ontem':age<7?'Últimos 7 dias':'Anteriores'].push(item)
   }
   return <section className="library"  aria-label="Biblioteca">
-    <details><summary><Star size={15}/>Favoritos</summary>{entries(active.filter(i=>stars(i.id)),'Favoritos')}</details>
+    {active.some(i=>stars(i.id))&&<details><summary><Star size={15}/>Favoritos</summary>{entries(active.filter(i=>stars(i.id)),'Favoritos')}</details>}
     <button onClick={()=>add()}><FolderPlus size={16}/>Nova pasta</button>
     {folders()}
-    <details><summary><History size={16}/>Histórico</summary>{Object.entries(buckets).map(([title,list])=>list.length?<div key={title}><small>{title}</small>{entries(list,'Histórico')}</div>:null)}{!active.length&&<small>Sem transcrições</small>}</details>
-    <div className="library-more">
+    {active.length>0&&<details><summary><History size={16}/>Histórico</summary>{Object.entries(buckets).map(([title,list])=>list.length?<div key={title}><small>{title}</small>{entries(list,'Histórico')}</div>:null)}</details>}
+    {items.some(i=>shelf.state[i.id]==='archive'||shelf.state[i.id]==='trash')&&<div className="library-more">
     <details><summary><Archive size={15}/>Arquivo</summary>{entries(items.filter(i=>shelf.state[i.id]==='archive'),'Arquivo')}</details>
     <details><summary><Trash2 size={15}/>Lixeira</summary>{entries(items.filter(i=>shelf.state[i.id]==='trash'),'Lixeira')}</details>
-    <small>Arquivo e lixeira deste navegador</small></div>
+    <small>Neste navegador</small></div>}
   </section>
 }

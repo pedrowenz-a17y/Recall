@@ -16,6 +16,8 @@ Em uma conversa, use **Resumo** para selecionar frases e extrair decisões. No *
 
 **Skills** permite pesquisar citações, identificar decisões e revisar uma cópia do texto. **Relatórios** oferece 13 modelos. Salve a conversa para manter o histórico local deste navegador. Na busca, **Exportar dados antigos** recupera dados de organização quando eles existirem.
 
+[Comparar os modelos de transcrição local](docs/TRANSCRICAO_LOCAL.md)
+
 Essas ferramentas rodam no navegador. O assistente opcional usa Firebase AI Logic quando configurado. O projeto usa Firebase Hosting, Authentication e Cloud Firestore. [Configurar e publicar a versão web](docs/FIREBASE_AUTH.md)
 
 [Preparar o Recall para Mistral Apps](deploy/mistral/README.md)

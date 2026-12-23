@@ -31,3 +31,5 @@
 }
 @keyframes resonate { 0% { transform:scaleY(.03); } 24% { transform:scaleY(1.28); } 41%,70% { transform:scaleY(.48); } 55%,100% { transform:scaleY(1); } }
 @media(prefers-reduced-motion:reduce) { .opening * { animation:none; } }
+
+.opening[data-blocked=true] .signature{animation:none;opacity:1}
