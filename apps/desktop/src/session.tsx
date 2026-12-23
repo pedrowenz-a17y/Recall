@@ -1,3 +1,4 @@
+import { desktopGuides } from './desktop-tours'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ArrowRight, BookOpen, Bookmark, Check, CheckCheck, ChevronDown, ClipboardList, Clock3, Pencil, NotebookPen, Plus, Trash2 } from 'lucide-react'
 import { call, errorText } from './api'
@@ -99,7 +100,7 @@ export function SessionPanel({ record, notes, onChanged, onJump, onOpen }: Props
           <div className="task-row"><label><input type="checkbox" disabled={busy} checked={item.done} onChange={e => void toggleTask(item, e.target.checked)}/>
             <span className={item.done ? 'task-done' : ''}>{item.text}</span></label><button className="icon-button" aria-label={'Editar pendência ' + item.text} disabled={busy} onClick={() => { setEditing(item.id); setTask(item.text) }}><Pencil size={14}/></button></div>
           {item.source_id !== id && <small>De {item.source_title}</small>}</li>)}</ul>
-        <form className="session-inline" onSubmit={e => { e.preventDefault(); void save(editing ? 'edit_followup' : 'add_followup', { id, task_id: editing, text: task }, () => { setTask(''); setEditing(undefined) }) }}>
+        <form data-tour="followup" className="session-inline" onSubmit={e => { e.preventDefault(); void save(editing ? 'edit_followup' : 'add_followup', { id, task_id: editing, text: task }, () => { setTask(''); setEditing(undefined) }) }}>
           <input aria-label={editing ? "Editar pendência" : "Nova pendência"} maxLength={1000} placeholder="O que retomar?" value={task} onChange={e => setTask(e.target.value)}/>
           <button className="button secondary" disabled={busy || !task.trim()}>{editing ? <Check size={16}/> : <Plus size={16}/>} {editing ? 'Salvar' : 'Adicionar'}</button>
           {editing && <button type="button" className="button secondary" onClick={() => { setTask(''); setEditing(undefined) }}>Cancelar</button>}
@@ -111,14 +112,14 @@ export function SessionPanel({ record, notes, onChanged, onJump, onOpen }: Props
           {onlyManual.map(s => excerpt(s, s.start_ms == null ? 'Trecho ' + (record.segments.indexOf(s) + 1) : timestamp(s.start_ms), s.id))}</ul>}
       </section>
       <section className="session-card"><h3><NotebookPen/>Anotações da sessão</h3>{notes}</section>
-      <details className="session-card session-disclosure"><summary><BookOpen/>Histórico do paciente <ChevronDown/></summary>
+      <details className="session-card session-disclosure"><summary data-tour="session-link"><BookOpen/>Histórico do paciente <ChevronDown/></summary>
         <form className="stack" onSubmit={e => { e.preventDefault(); void save('set_patient', { id, patient: code }, () => { setCode(code.trim()); onChanged() }) }}>
           <PatientField value={code} onChange={setCode}/><button className="button secondary" disabled={busy || code.trim() === patient}><Check size={15}/>Salvar vínculo</button>
         </form>
         {patient && <ol className="session-history">{data.history.map(s => <li key={s.id}><time>{dateLabel(s.created_at)}</time>
           {s.id === id ? <strong>{s.title} · Sessão atual</strong> : <button onClick={() => onOpen(s.id)}>{s.title}<ArrowRight size={15}/></button>}</li>)}</ol>}
       </details>
-      <details className="session-card session-disclosure"><summary><CheckCheck/>Glossário pessoal <span className="session-count">{suggestions.length} sugestões</span><ChevronDown/></summary>
+      <details className="session-card session-disclosure"><summary data-tour="glossary"><CheckCheck/>Glossário pessoal <span className="session-count">{suggestions.length} sugestões</span><ChevronDown/></summary>
         <p className="muted">Cadastre grafias para usar nas suas sessões. Confira cada sugestão antes de aplicar ao trecho.</p>
         <form className="stack glossary-form" onSubmit={e => { e.preventDefault(); void save('save_term', { heard, preferred }, () => { setHeard(''); setPreferred('') }) }}>
           <label>Como foi transcrito<input value={heard} maxLength={60} onChange={e => setHeard(e.target.value)}/></label>
@@ -154,13 +155,13 @@ export function PatientHistory({ initialCode, onClose, onOpen }: { initialCode: 
       .catch(e => { if (active) setError(errorText(e)) })
     return () => { active = false }
   }, [code])
-  return <Modal title="Histórico por paciente" onClose={onClose}><div className="dialog-body stack">
+  return <Modal guide={desktopGuides.patients} title="Histórico por paciente" onClose={onClose}><div className="dialog-body stack">
     {error && <p role="alert" className="form-error">{error}</p>}
     {codes?.length === 0 ? <p>Informe um código ou apelido ao criar uma sessão. Para vincular uma conversa existente, abra Encerramento e escolha Histórico do paciente.</p> :
-      codes && <><label>Paciente<select value={code} onChange={e => { setError(''); setSessions(undefined); setCode(e.target.value) }}>
+      codes && <><label>Paciente<select data-tour="patient-filter" value={code} onChange={e => { setError(''); setSessions(undefined); setCode(e.target.value) }}>
         {codes.map(c => <option key={c}>{c}</option>)}</select></label>
-        {sessions?.length === 0 && <p className="muted">Este cliente ainda não tem atendimentos registrados.</p>}
+        {sessions?.length === 0 && <p data-tour="patient-list" className="muted">Este cliente ainda não tem atendimentos registrados.</p>}
         <ol className="session-history">{sessions?.map(s => <li key={s.id}><time>{dateLabel(s.created_at)}</time>
-          <button onClick={() => onOpen(s.id)}>{s.title}<ArrowRight size={15}/></button></li>)}</ol></>}
+          <button data-tour="patient-list" onClick={() => onOpen(s.id)}>{s.title}<ArrowRight size={15}/></button></li>)}</ol></>}
   </div></Modal>
 }

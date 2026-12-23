@@ -60,17 +60,17 @@ function Review({parts,scope,deck}:{parts:Passage[];scope:string;deck:string}) {
     setQueue(again ? [...queue.slice(1),current] : queue.slice(1))
     setShow(false)
   }
-  if (!cards.length) return <p>Use frases de 4 palavras ou mais para montar os cartões.</p>
+  if (!cards.length) return <p data-tour="study-card">Use frases de 4 palavras ou mais para montar os cartões.</p>
   return <section className="study">
     <div className="editor-tools">
       <strong>{cards.length - queue.length} de {cards.length} revisados</strong>
-      <button type="button" className="text-button" onClick={() => { setShow(false); setQueue(cards) }}><RotateCcw size={15}/>Recomeçar</button>
+      <button type="button" data-tour="study-reset" className="text-button" onClick={() => { setShow(false); setQueue(cards) }}><RotateCcw size={15}/>Recomeçar</button>
     </div>
     {failed && <small>Progresso temporário</small>}
     {Number.isFinite(next) && <small>Próxima revisão · {new Date(next).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</small>}
-    <progress max={cards.length} value={cards.length-queue.length} aria-label="Cartões revisados"/>
+    <progress data-tour="study-progress" max={cards.length} value={cards.length-queue.length} aria-label="Cartões revisados"/>
     {current ? <>
-      <button className="secondary flash" type="button" key={current.word + show} onClick={() => setShow(!show)}>
+      <button data-tour="study-card" className="secondary flash" type="button" key={current.word + show} onClick={() => setShow(!show)}>
         <small>{show ? 'Resposta' : 'Complete a frase'} {current.time && ' · ' + current.time}</small>
         <strong>{show ? current.answer : current.masked}</strong>
         <span>{show ? 'Ocultar resposta' : 'Ver resposta'}</span>
@@ -79,7 +79,7 @@ function Review({parts,scope,deck}:{parts:Passage[];scope:string;deck:string}) {
         <small id="again-time">Nesta sessão</small></div>
         <div><button type="button" aria-describedby="next-time" onClick={() => rate(false)}><Check size={17}/>Lembrei</button>
         <small id="next-time">{days===1?'Amanhã':'Em '+days+' dias'}</small></div></div>}
-    </> : <h2 role="status"><CircleCheck/> Revisão concluída</h2>}
+    </> : <h2 data-tour="study-card" role="status"><CircleCheck/> Revisão concluída</h2>}
   </section>
 }
 
@@ -102,7 +102,7 @@ export function Report({title, tasks, parts, summary}: {
     catch { setMessage('Selecione o texto para copiar.') }
   }
   return <section className="report">
-    <div className="switcher">{['Ata','E-mail','Markdown'].map(label => <button key={label} type="button"
+    <div className="switcher" data-tour="minutes-format">{['Ata','E-mail','Markdown'].map(label => <button key={label} data-tour={label==="Ata"&&format!=="Ata"?"minutes-invite":undefined} type="button"
       className="secondary" aria-pressed={format === label} onClick={() => {setFormat(label);setMessage('')}}>{label}</button>)}</div>
     <article>{format === 'Ata' ? <>
       <b>{name}</b><h3>Pontos principais</h3><p>{bullets}</p>
@@ -113,7 +113,7 @@ export function Report({title, tasks, parts, summary}: {
     <div className="workspace-actions">
       <button type="button" className="secondary" onClick={() => void copy()}><Copy size={16}/>Copiar</button>
       <button type="button" className="secondary" onClick={() => downloadFile(name+' - '+format,content,format==='Markdown'?'md':'txt')}><Download size={16}/>Baixar</button>
-      <button type="button" className="secondary" onClick={() => window.print()}><Printer size={16}/>Imprimir / PDF</button>
+      <button type="button" className="secondary" data-tour="minutes-export" onClick={() => window.print()}><Printer size={16}/>Imprimir / PDF</button>
       <span role="status">{message}</span>
     </div>
   </section>

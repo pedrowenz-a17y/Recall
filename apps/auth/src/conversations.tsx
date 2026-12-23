@@ -310,7 +310,7 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
 
   if (!classicHome && navigation && reading.alphabetical) visible.sort((a,b)=>a.title.localeCompare(b.title,'pt-BR',{numeric:true}))
 
-  const searchBox = <label className="workspace-search">
+  const searchBox = <label data-tour="search-list" className="workspace-search">
     <Search size={17} aria-hidden="true" />
     <input type="search" ref={searchInput} onKeyDown={event=>{
       if (busy || !visible.length || event.nativeEvent.isComposing) return
@@ -383,7 +383,7 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
         {onLocalCopy && !draft && <p>Acesse suas transcrições em qualquer dispositivo com a sua conta.</p>}
       </div>
       <div className="workspace-actions" hidden={classicHome || (!!draft && !onLocalCopy)}>
-        <label className="button secondary import-file"><FileUp size={17} /> Importar texto
+        <label data-tour="import-text" className="button secondary import-file"><FileUp size={17} /> Importar texto
           <input ref={importInput} type="file" accept=".txt,.md,.srt,.vtt,.json" disabled={busy || !!draft}
             onChange={event => {
               const file = event.target.files?.[0]
@@ -391,7 +391,7 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
               if (file) void importTranscript(file)
             }} />
         </label>
-        <button className="button primary" disabled={busy || !!draft} onClick={() => open()}><Plus size={18} /> Nova conversa</button>
+        <button data-tour="new-text" className="button primary" disabled={busy || !!draft} onClick={() => open()}><Plus size={18} /> Nova conversa</button>
       </div>
       {home && <button type="button" className="text-button see-all" onClick={()=>select('text','/conversas')}>Ver todas <ChevronRight size={16}/></button>}
     </header>
@@ -407,14 +407,14 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
         }} data-web={!!navigation}>
         {navigation && <div className="editor-tools">
           <button type="button" className="text-button" onClick={() => select('text','/conversas')}>‹ Conversas</button>
-          <button type="button" className="secondary ask-recall" aria-expanded={assistant} onClick={()=>{instruct('');showAssistant(!assistant)}}>Recall Assistant</button>
+          <button type="button" data-tour="edit-assistant" className="secondary ask-recall" aria-expanded={assistant} onClick={()=>{instruct('');showAssistant(!assistant)}}>Recall Assistant</button>
           <span>{draft.example ? 'Exemplo' : guest ? 'Sessão temporária' : editTitle}{edited ? recovery.failed?' · Falha ao guardar rascunho':' · Rascunho nesta aba' : ''}</span>
         </div>}
 
         {navigation && <ReviewWarnings area={editor} text={draft.text} reveal={reveal}/>}
         {navigation && draft.conversation && <Organize mark={marks.items[draft.conversation.id]} save={m=>marks.update(draft.conversation!.id,m)}/>}
         {onLocalCopy && <h2>{editTitle}</h2>}
-        <label className="title-input"><span>Título</span><input placeholder="Título da conversa" required value={draft.title} maxLength={maxTitle} disabled={busy}
+        <label data-tour="edit-title" className="title-input"><span>Título</span><input placeholder="Título da conversa" required value={draft.title} maxLength={maxTitle} disabled={busy}
           onChange={event => setDraft({ ...draft, title: event.target.value })} /></label>
         {navigation&&<Suspense fallback={null}><div className="precision">
           <Playback cue={cue} key={draft.conversation?.id??'draft'} reading={view==='text'} scope={scope} id={draft.conversation?.id} media={draft.media} retain={!!draft.retain} onRetain={retain=>setDraft({...draft,retain})} text={draft.text} change={text=>setDraft({...draft,text})}/>
@@ -422,7 +422,7 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
         {navigation && <div className="reading-tabs" role="group" aria-label="Visualização">
           <button type="button" className="secondary" aria-pressed={view === 'text'} onClick={() => setView('text')}><FileText size={16}/> Transcrição</button>
           {tools.filter(t=>mainTools.includes(t.key)||(!moreTools&&t.key===view)).map(({key,label,Icon}) => <button type="button" key={key} className="secondary" aria-pressed={view === key} onClick={() => {setView(key);expandTools(false)}}><Icon size={16}/>{label}</button>)}
-          <button type="button" className="secondary" aria-expanded={moreTools} onClick={()=>expandTools(!moreTools)}>Mais <ChevronDown size={15}/></button>
+          <button type="button" className="secondary" data-tour="edit-tools" aria-expanded={moreTools} onClick={()=>expandTools(!moreTools)}>Mais <ChevronDown size={15}/></button>
           {moreTools&&<div className="extra-tabs">{tools.filter(t=>!mainTools.includes(t.key)).map(({key,label,Icon})=><button type="button" key={key} className="secondary" aria-pressed={view===key} onClick={()=>{setView(key);expandTools(false)}}><Icon size={16}/>{label}</button>)}</div>}
         </div>}
         {view==='reports'||view==='skills'||view==='links'?<fieldset disabled={busy}><Suspense fallback={<small role="status">Carregando…</small>}>
@@ -437,7 +437,7 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
           <CopyText area={editor} text={draft.text}/>
           <button type="button" className="text-button" disabled={!draft.text.trim()} onClick={() => exportText({title:draft.title,text:withPlan(draft.text,draft.tasks ?? [])})}><Download size={16}/> Baixar TXT</button>
         </div>}
-        <label hidden={view !== 'text'}>{!navigation && 'Transcrição'}<textarea className={navigation && reading.large ? "large-transcript" : undefined} ref={editor} aria-label="Transcrição" required={view === 'text'} value={draft.text} maxLength={maxText} rows={12} disabled={busy}
+        <label hidden={view !== 'text'}>{!navigation && 'Transcrição'}<textarea className={navigation && reading.large ? "large-transcript" : undefined} ref={editor} data-tour="edit-text" aria-label="Transcrição" required={view === 'text'} value={draft.text} maxLength={maxText} rows={12} disabled={busy}
           onChange={event => setDraft({ ...draft, text: event.target.value })} /></label>
         {navigation&&<small className="storage-note">{guest?'Visitante · Histórico só nesta sessão.':'Original, notas, mapas, relatórios e chats ficam neste navegador, sem criptografia própria.'}</small>}
         {navigation&&draft.conversation&&conversations.some(c=>c.id===draft.conversation?.id&&c.text!==draft.conversation.text)&&<div className="conflict">
@@ -454,7 +454,7 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
           <button type="button" className="button secondary" disabled={busy} onClick={() => void write(draft, true)}>Confirmar exclusão</button>
           <button type="button" className="button secondary" disabled={busy} onClick={() => setConfirmDelete(false)}>Voltar à edição</button>
         </div> : <div className="workspace-actions">
-          <button className="button primary" disabled={busy}>{!onLocalCopy && <Save size={16}/>}{busy ? 'Salvando…' : 'Salvar conversa'}</button>
+          <button data-tour="save-text" className="button primary" disabled={busy}>{!onLocalCopy && <Save size={16}/>}{busy ? 'Salvando…' : 'Salvar conversa'}</button>
           <button type="button" className="button secondary" disabled={busy} onClick={() => {
             if (!onLocalCopy && edited && !window.confirm('Fechar e descartar as alterações desta conversa?')) return false
             setDraft(undefined)

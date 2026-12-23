@@ -103,8 +103,8 @@ export function ReportPanel({current,others,id,app,visit,navigate}:{id?:string;a
     <h2>{preview?'Revisar relatório':'Novo relatório'}</h2>
     {preview?<>
       <div className="row-tools">
-        <button type="button" className="secondary" disabled={!!loading} onClick={()=>{display(undefined);focus('');fail('')}}>Alterar opções</button>
-        {formats.map(f=><button className="secondary" type="button" key={f} disabled={!!loading} onClick={()=>void save(f)}><FileDown size={15}/>{loading===f?'Gerando…':f.toUpperCase()}</button>)}
+        <button type="button" data-tour="reports-model" className="secondary" disabled={!!loading} onClick={()=>{display(undefined);focus('');fail('')}}>Alterar opções</button>
+        {formats.map(f=><button className="secondary" type="button" key={f} data-tour={f==="pdf"?"reports-build":undefined} disabled={!!loading} onClick={()=>void save(f)}><FileDown size={15}/>{loading===f?'Gerando…':f.toUpperCase()}</button>)}
       </div>
       <small>{preview.generated?'Gemini · confira os fatos e as fontes.':'Trechos locais.'} {id?'Histórico neste navegador.':'Salve a conversa para guardar o histórico.'}</small>
       {entry&&<div className="row-tools">
@@ -119,10 +119,10 @@ export function ReportPanel({current,others,id,app,visit,navigate}:{id?:string;a
         {brand&&<b>RECALL </b>}{preview.organization}
         <input aria-label="Título da prévia" maxLength={140} value={preview.title} onChange={e=>show({...preview,title:e.target.value})}/>
         {preview.review&&<p>{safety(preview)}</p>}
-        {preview.sources.map((s,i)=><p key={i}>[{i+1}] {s}</p>)}
+        {preview.sources.map((s,i)=><p key={i} data-tour={i===0?"reports-sources":undefined}>[{i+1}] {s}</p>)}
         {preview.sections.map((s,i)=><div key={i}>
           <input aria-label={'Seção '+(i+1)} value={s.name} maxLength={100} onChange={e=>show({...preview,sections:preview.sections.map((v,j)=>i===j?{...v,name:e.target.value}:v)})}/>
-          <textarea aria-label={'Conteúdo '+(i+1)} rows={Math.min(14,s.body.split('\n').length+2)} value={s.body} onChange={e=>show({...preview,sections:preview.sections.map((v,j)=>i===j?{...v,body:e.target.value}:v)})}/>
+          <textarea data-tour={i===0?"reports-sections":undefined} aria-label={'Conteúdo '+(i+1)} rows={Math.min(14,s.body.split('\n').length+2)} value={s.body} onChange={e=>show({...preview,sections:preview.sections.map((v,j)=>i===j?{...v,body:e.target.value}:v)})}/>
           <div className="row-tools">
             <button type="button" disabled={!i} onClick={()=>reorder(i,i-1)}>Subir</button>
             <button type="button" disabled={i===preview.sections.length-1} onClick={()=>reorder(i,i+1)}>Descer</button>
@@ -143,7 +143,7 @@ export function ReportPanel({current,others,id,app,visit,navigate}:{id?:string;a
       <div className="report-fields">
         <label>Cabeçalho<input value={organization} placeholder="Organização (opcional)" maxLength={38} onChange={e=>company(e.target.value)}/></label>
         <label>Nome do relatório<input value={title} maxLength={140} onChange={e=>rename(e.target.value)}/></label>
-        <label>Modelo<select value={template} onChange={e=>{const t=+e.target.value;choose(t);select(presets[t]);level([2,8].includes(t)?2:t===1?0:1)}}>
+        <label>Modelo<select data-tour="reports-model" value={template} onChange={e=>{const t=+e.target.value;choose(t);select(presets[t]);level([2,8].includes(t)?2:t===1?0:1)}}>
           {templates.map((v,i)=><option key={v} value={i}>{v}</option>)}</select></label>
         <label>Detalhamento<select value={detail} onChange={e=>level(+e.target.value)}><option value={0}>Breve</option><option value={1}>Padrão</option><option value={2}>Completo</option></select></label>
         <label>Estilo<select value={theme} onChange={e=>style(+e.target.value)}><option value={0}>Minimalista</option><option value={1}>Corporativo</option><option value={2}>Acadêmico</option></select></label>
@@ -153,7 +153,7 @@ export function ReportPanel({current,others,id,app,visit,navigate}:{id?:string;a
         <label className="check"><input type="checkbox" checked={cover} onChange={()=>setCover(!cover)}/>Capa</label>
         <label className="check"><input type="checkbox" checked={brand} onChange={()=>setBrand(!brand)}/>Marca Recall</label>
       </div>
-      <details open={template===7}><summary>Fontes · {sources.length}</summary>
+      <details open={template===7}><summary data-tour="reports-sources">Fontes · {sources.length}</summary>
         <p>{current.title||'Conversa atual'}</p>
         <label>Parte da conversa<select value={range} onChange={e=>filter(e.target.value)}>
           <option value="all">Texto inteiro</option><option value="marked">Com nota ou marcação</option>
@@ -161,11 +161,11 @@ export function ReportPanel({current,others,id,app,visit,navigate}:{id?:string;a
         </select></label>
         {others.map(s=><label key={s.id} className="check"><input type="checkbox" checked={ids.includes(s.id)} onChange={e=>pick(e.target.checked?[...ids,s.id]:ids.filter(id=>id!==s.id))}/>{s.title}</label>)}
       </details>
-      <details open={template===9}><summary>Seções · {sections.length}</summary>
+      <details open={template===9}><summary data-tour="reports-sections">Seções · {sections.length}</summary>
         <div className="row-tools">{groups.map((name,i)=><label key={i} className="check"><input type="checkbox" checked={sections.includes(i)} onChange={()=>select(toggle(sections,i))}/>{name}</label>)}</div>
       </details>
       {app&&<label className="check"><input type="checkbox" checked={remote} onChange={e=>authorize(e.target.checked)}/>Autorizo enviar o texto das {sources.length} fontes selecionadas ao Gemini para gerar este relatório.</label>}
-      <button type="button" className="build-report" onClick={build}>{loading?'Gerando…':'Gerar prévia'}</button>
+      <button type="button" data-tour="reports-build" className="build-report" onClick={build}>{loading?'Gerando…':'Gerar prévia'}</button>
       </fieldset>
       {loading==='ia'&&<button type="button" className="secondary" onClick={()=>operation.current?.abort()}>Interromper geração</button>}
     </>}

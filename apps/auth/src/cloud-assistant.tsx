@@ -1,3 +1,5 @@
+import { PageGuide } from '../../shared/tour'
+import { assistantTour } from './workspace-tours'
 import {useEffect,useRef,useState} from 'react'
 import {AudioLines,ArrowUp,Copy,Plus,Square,Trash2,X} from 'lucide-react'
 import type { FirebaseApp } from 'firebase/app'
@@ -74,7 +76,8 @@ export function CloudAssistant({app,current,others,scope,visit,close,skills,prom
     <header><AudioLines size={20}/><strong>Recall Assistant</strong>
       <button type="button" aria-label="Fechar assistente" className="text-button" onClick={close}><X size={17}/></button>
     </header>
-    <details><summary>Chats e fontes · {sources.length}</summary>
+    <div><PageGuide page={assistantTour}/></div>
+    <details><summary data-tour="chat-source">Chats e fontes · {sources.length}</summary>
       <div className="row-tools">
         <select disabled={running} aria-label="Histórico de chats" value="0" onChange={e=>{
           const i=Number(e.target.value);patch({chats:[chats[i],...chats.filter((_,j)=>i!==j)]});pick([]);ask('')
@@ -104,7 +107,7 @@ export function CloudAssistant({app,current,others,scope,visit,close,skills,prom
     {app?<label>Motor<select disabled={running} value={remote?'cloud':'local'} onChange={e=>cloud(e.target.value==='cloud')}><option value="local">Busca local</option><option value="cloud">Gemini</option></select></label>:<small>Busca local por palavras e regras · sem IA generativa</small>}
     {remote&&<label className="check"><input type="checkbox" checked={allowed} disabled={running} onChange={e=>authorize(e.target.checked)}/>Autorizo enviar ao Gemini a pergunta, trechos das fontes acima e até três trocas deste chat com essas fontes.</label>}
     <form onSubmit={e=>{e.preventDefault();void run(query)}}>
-      <textarea aria-label="Pergunta ao Recall" placeholder="Pergunte sobre a transcrição…" rows={2} value={query} maxLength={questionLimit} disabled={running} onChange={e=>ask(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form?.requestSubmit()}}}/>
+      <textarea data-tour="chat-question" aria-label="Pergunta ao Recall" placeholder="Pergunte sobre a transcrição…" rows={2} value={query} maxLength={questionLimit} disabled={running} onChange={e=>ask(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form?.requestSubmit()}}}/>
       {running?<button type="button" onClick={stop} aria-label="Interromper resposta"><Square size={16}/></button>:<button type="submit" disabled={!current.text.trim()||!query.trim()||remote&&!allowed} aria-label="Enviar pergunta"><ArrowUp size={17}/></button>}
     </form>
     <small role="status">{feedback||'Histórico local por transcrição'}</small>

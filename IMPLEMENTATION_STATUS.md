@@ -1,5 +1,11 @@
 # Estado da implementação
 
+## Guias por página · 0.6.5
+
+Os guias acompanham a página, aba ou janela aberta. A barra lateral não força mais a navegação para o início. O marcador numérico anterior continua válido para o início. Cada outra área persiste apenas rótulo estático, etapa e total em armazenamento local. O botão some ao concluir e a reativação individual fica em Configurações → Geral. Quando um controle depende de uma ação prévia, o guia mostra o caminho sem executá-la.
+
+O teste desktop com o backend descartável passou para troca de aba, progresso e fechamento por Esc. Em Chromium com API simulada foram percorridos os 22 guias novos da interface desktop, incluindo os sete painéis de conversa e as janelas de configurações e edição. A versão web compilou e foi percorrida com exemplos fictícios. A verificação do instalador em Windows é uma etapa separada.
+
 ## Distribuição 0.6.4
 
 O [instalador x64](https://github.com/pedrowenz-a17y/Recall/releases/download/v0.6.4/Recall-AI-Setup-Windows-x64.exe) foi [compilado e publicado](https://github.com/pedrowenz-a17y/Recall/actions/runs/51455269225) pelo GitHub. O arquivo tem 221782295 bytes e SHA-256 `48f4af6fa0398878903ef0df5e6549a989220aa63da8accba689ac6b1649f2b3`. Uma [segunda instalação no Windows](https://github.com/pedrowenz-a17y/Recall/actions/runs/51458114248) verificou o hash do download público, consultou o Ollama local, transcreveu fala sintética em português e confirmou que a janela do Recall abriu e respondeu. O instalador é uma pré-release sem assinatura. O Qwen opcional requer download. O teste de uma sessão real continua pendente.

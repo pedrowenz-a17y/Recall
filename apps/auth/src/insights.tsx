@@ -71,12 +71,12 @@ function MindMap({ title, parts, reveal }: { title: string; parts: Passage[]; re
   const [active, setActive] = useState(0)
   const selected = parts[active] ?? parts[0]
   return <>
-    <button className="secondary" type="button" aria-expanded={interactive} onClick={()=>toggle(!interactive)}>{interactive?'Voltar à lista':'Explorar mapa'}</button>
+    <button className="secondary" type="button" data-tour="map-toggle" aria-expanded={interactive} onClick={()=>toggle(!interactive)}>{interactive?'Voltar à lista':'Explorar mapa'}</button>
     {interactive?<Suspense fallback={<small>Montando mapa…</small>}><Graph editable title={title} branches={parts.map(p=>({label:branchName(p),detail:(p.time+' '+p.terms.slice(0,4).join(' · ')).trim(),open:()=>reveal(p)}))}/></Suspense>:<>
     <div className="mind-graph">
       <strong className="mind-root">{title.trim() || 'Conversa'}</strong>
       <div className="branches">
-        {parts.map((part,index) => <button type="button" key={part.start} className="secondary" aria-pressed={part === selected}
+        {parts.map((part,index) => <button type="button" key={part.start} data-tour={index===0?"map-branch":undefined} className="secondary" aria-pressed={part === selected}
           onClick={() => setActive(index)}>{branchName(part)}</button>)}
       </div>
     </div>
@@ -113,20 +113,20 @@ export function Insights({ scope, view, title, text, reveal, download, plan, cha
   const list = items.slice(0,count)
   return <section className="insights">
     <div className="editor-tools">
-      {view === 'summary' ? <button type="button" className="filter secondary" aria-pressed={tasks} onClick={() => setTasks(!tasks)}>
+      {view === 'summary' ? <button type="button" className="filter secondary" data-tour="summary-actions" aria-pressed={tasks} onClick={() => setTasks(!tasks)}>
         <CheckCheck size={16}/>Decisões e tarefas
-      </button> : <span>{items.length} {items.length === 1 ? 'trecho' : 'trechos'}</span>}
-      {view === 'map' ? <button type="button" className="text-button" onClick={() => saveMap(title, keyParts)}>
+      </button> : <span data-tour={view==="timeline"?"timeline-count":undefined}>{items.length} {items.length === 1 ? 'trecho' : 'trechos'}</span>}
+      {view === 'map' ? <button type="button" className="text-button" data-tour="map-download" onClick={() => saveMap(title, keyParts)}>
         <Download size={16}/> Baixar PNG
-      </button> : items.length > 0 && <button type="button" className="text-button" onClick={() => {
+      </button> : items.length > 0 && <button type="button" data-tour="insight-download" className="text-button" onClick={() => {
         download(items.map(p => (p.time ? '[' + p.time + '] ' : '') + p.body).join('\n\n'))
       }}><Download size={16}/> Baixar TXT</button>}
     </div>
     {view === 'map' ? <MindMap title={title} parts={keyParts} reveal={source}/> :
-      list.map(part => <button key={part.start} type="button" className="source-row" onClick={() => source(part)}>
+      list.map((part,index) => <button key={part.start} data-tour={index===0?"insight-source":undefined} type="button" className="source-row" onClick={() => source(part)}>
         {part.time && <time>{part.time}</time>}<span>{part.body}</span><ArrowUpRight size={17}/>
       </button>)}
-    {!items.length && <p>Nenhuma decisão ou tarefa identificada.</p>}
+    {!items.length && <p data-tour="insight-source">Nenhuma decisão ou tarefa identificada.</p>}
     {(view === 'timeline' || showTasks) && items.length > count &&
       <button type="button" className="secondary" onClick={() => setCount(n => n + 40)}>Mostrar mais</button>}
   </section>

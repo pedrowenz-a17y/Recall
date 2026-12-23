@@ -83,10 +83,10 @@ export function MindMap({ id, title, segments, model, onSource, onSaved }: {
   return <div className="text-panel">
     <div className="panel-title"><div><h2>Mapa mental</h2><p>Organize temas e vincule os nós à transcrição.</p></div></div>
     <div className="transcript-tools map-tools">
-      <button className="button secondary small" disabled={!ready || !!busy || graph.nodes.length >= 80} onClick={add}><Plus size={15} /> Adicionar nó</button>
+      <button data-tour="topic-add" className="button secondary small" disabled={!ready || !!busy || graph.nodes.length >= 80} onClick={add}><Plus size={15} /> Adicionar nó</button>
       {graph.nodes.length === 0 && <button className="button secondary small" disabled={!ready || !!busy || !model || !segments.length} onClick={() => void generate()}>
         {busy === 'generate' ? <LoaderCircle className="spin" size={15} /> : <Sparkles size={15} />} Gerar com IA</button>}
-      <button className="button primary small" disabled={!ready || !!busy || !dirty} onClick={() => void save()}><Save size={15} /> Salvar mapa</button>
+      <button data-tour="topic-save" className="button primary small" disabled={!ready || !!busy || !dirty} onClick={() => void save()}><Save size={15} /> Salvar mapa</button>
       {graph.nodes.length > 0 && <button className="icon-button" aria-label="Exportar mapa JSON" onClick={download}><Download size={17} /></button>}
     </div>
     {error && <p className="form-error" role="alert">{error}</p>}

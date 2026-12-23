@@ -1,3 +1,4 @@
+import { desktopGuides } from './desktop-tours'
 import { BookOpen, GitCompareArrows, LoaderCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { call, errorText } from './api'
@@ -24,7 +25,7 @@ export function ComparisonDialog({ conversations, model, onClose, onSource }: {
     return () => { current = false }
   }, [])
   const candidates = conversations.filter(item => item.segment_count > 0 && !item.archived)
-  return <Modal title="Comparar conversas" subtitle="Cada nova comparação precisa de uma seleção explícita." onClose={() => { if (!busy) onClose() }}>
+  return <Modal guide={desktopGuides.compare} title="Comparar conversas" subtitle="Cada nova comparação precisa de uma seleção explícita." onClose={() => { if (!busy) onClose() }}>
     <form className="dialog-body stack" onSubmit={async event => {
       event.preventDefault(); setError(''); setBusy(true)
       try {
@@ -33,7 +34,7 @@ export function ComparisonDialog({ conversations, model, onClose, onSource }: {
       } catch (error) { setError(errorText(error)) }
       finally { setBusy(false) }
     }}>
-      <fieldset className="comparison-list"><legend>Selecione de 2 a 5 conversas</legend>
+      <fieldset className="comparison-list"><legend data-tour="compare-pick">Selecione de 2 a 5 conversas</legend>
         {candidates.map(item => <label key={item.id} className="check-label">
           <input type="checkbox" checked={selected.includes(item.id)} disabled={busy || (selected.length >= 5 && !selected.includes(item.id))}
             onChange={event => {
@@ -43,7 +44,7 @@ export function ComparisonDialog({ conversations, model, onClose, onSource }: {
         </label>)}
         {candidates.length < 2 && <p className="muted">É necessário ter duas conversas com transcrição.</p>}
       </fieldset>
-      <label>Pergunta<textarea value={question} required maxLength={3000} rows={3} onChange={event => setQuestion(event.target.value)} placeholder="Em que os planos das conversas convergem?" /></label>
+      <label>Pergunta<textarea data-tour="compare-question" value={question} required maxLength={3000} rows={3} onChange={event => setQuestion(event.target.value)} placeholder="Em que os planos das conversas convergem?" /></label>
       <label className="check-label"><input type="checkbox" checked={confirmed} disabled={busy || selected.length < 2}
         onChange={event => setConfirmed(event.target.checked)} /> Autorizo o uso conjunto dessas conversas no modelo local.</label>
       {!model && <p className="muted">Selecione um modelo antes de gerar uma comparação.</p>}

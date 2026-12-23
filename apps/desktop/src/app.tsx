@@ -1,3 +1,4 @@
+import { conversationGuides, desktopGuides } from './desktop-tours'
 import { useTour } from '../../shared/tour'
 import { useMotion } from './motion'
 import { LaunchIntro } from './launch-intro'
@@ -43,7 +44,9 @@ export function App() {
   const [skillLink, setSkillLink] = useState<{ tab: Tab; skill: string }>()
   const [settings, setSettings] = useState<Settings>()
   const [sidebar, setSidebar] = useState(() => window.innerWidth > 760 && localStorage.getItem('recall-sidebar') !== 'collapsed')
-  const tour = useTour(true,()=>{ if (innerWidth <= 760) setSidebar(false) })
+  const [activeTab, setActiveTab] = useState<Tab>('assistant')
+  const guide = id ? conversationGuides[activeTab] : query.trim() ? desktopGuides.search : undefined
+  const tour = useTour(true, () => { if (innerWidth <= 760) setSidebar(false) }, guide)
   const showSidebar = sidebar || tour.target==='history' || tour.target==='skills' || tour.target==='models'
   const [theme, setTheme] = useState<Theme>(storedTheme)
   const [error, setError] = useState('')
@@ -212,12 +215,12 @@ export function App() {
         <button data-tour="connect" className="status-chip" onClick={() => start('meet')}><Video size={15}/>{settings?.paired && status.unlocked ? 'Extensão conectada' : 'Conectar extensão'}</button>
       </header>
       {error && <div className="global-error" role="alert">{error}<button className="button secondary small" onClick={() => initialized ? setError('') : void boot()}>{initialized ? 'Dispensar' : 'Tentar novamente'}</button></div>}
-      {status.unlocked && id ? <ConversationWorkspace key={id} id={id} guest={status.guest}
+      {status.unlocked && id ? <ConversationWorkspace key={id} onTabChange={setActiveTab} id={id} guest={status.guest}
         onBack={home} onOpen={openConversation} segmentLink={segmentLink} skillLink={skillLink} skills={skills} revision={refresh} onChanged={reload} onSettings={() => setDialog('models')} model={settings?.model ?? ''}
         onEdit={() => setDialog('edit')} onDelete={() => setDialog('delete')} onNotice={setNotice} />
         : <div className="home">
           {query.trim() && status.unlocked ? <>
-            <h1 className="results-title">Resultados da busca</h1>
+            <h1 data-tour="search-results" className="results-title">Resultados da busca</h1>
             <div className="recent-list">{results.map(c => <ConversationRow key={c.id} conversation={c} onOpen={() => openConversation(c.id)} />)}</div>
             {!results.length && <p className="muted">{searching ? 'Buscando nas conversas…' : 'Nenhuma conversa encontrada.'}</p>}
           </> : <>

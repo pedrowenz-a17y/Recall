@@ -30,7 +30,7 @@ export function Palette({query,change,results,loading}:{
     document.getElementById(id+'-'+active)?.scrollIntoView({block:'nearest'})
   },[id,active])
   return <>
-    <input type="search" role="combobox" autoComplete="off" aria-label="Busca global" aria-expanded="true"
+    <input data-tour="search-term" type="search" role="combobox" autoComplete="off" aria-label="Busca global" aria-expanded="true"
       aria-controls={id} aria-activedescendant={active>=0?id+'-'+active:undefined} aria-autocomplete="list"
       placeholder="Conversas, etiquetas, pastas ou comandos" value={query}
       onChange={event=>{change(event.target.value);setIndex(0)}}
@@ -42,7 +42,7 @@ export function Palette({query,change,results,loading}:{
           setIndex((active+(event.key==='ArrowDown'?1:-1)+results.length)%results.length)
         }
       }}/>
-    <small className="palette-help">↑ ↓ Navegar · Enter abrir · Esc fechar</small>
+    <small data-tour="search-help" className="palette-help">↑ ↓ Navegar · Enter abrir · Esc fechar</small>
     <div role="listbox" id={id} aria-label="Resultados" className="palette-list">
       {results.map((result,i)=>{
         const Icon=result.kind==='meeting'?CalendarDays:result.kind==='command'?Command:MessageSquare

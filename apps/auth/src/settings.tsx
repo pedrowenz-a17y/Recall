@@ -1,3 +1,5 @@
+import { GuideSettings, PageGuide } from '../../shared/tour'
+import { settingsTour } from './workspace-tours'
 import {speechDefault,speechOptions,shortcutsEnabled} from './device-preferences'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -145,12 +147,14 @@ export function SettingsMenu({navigation,onNavigate,beforeOpen,publicLinks,onRep
       </header>
       <div className="preferences-body">
         <nav aria-label="Seções de configurações">{sections.map(([key,label,Icon])=>
-          <button key={key} className="secondary" aria-pressed={section===key} onClick={()=>choose(key)}><Icon size={17}/>{sectionLabel(key,label)}</button>)}
+          <button data-tour={`pref-${key}`} key={key} className="secondary" aria-pressed={section===key} onClick={()=>choose(key)}><Icon size={17}/>{sectionLabel(key,label)}</button>)}
         </nav>
         {selected && <section key={section} className="preferences-content">
           <h3>{sectionLabel(selected[0],selected[1])}</h3>
           {section==='reading' && <>
+            {navigation && <PageGuide page={settingsTour}/>}
             {onReplay && <button type="button" className="secondary" onClick={()=>{close();onReplay()}}><BookOpen size={16}/>Refazer tutorial</button>}
+            {navigation && <GuideSettings/>}
             <Reading/>
           </>}
           {section==='device' && <DeviceSettings/>}

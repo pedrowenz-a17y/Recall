@@ -29,7 +29,7 @@ export function Invite({content}:{content:string}) {
     try {await navigator.clipboard.writeText(value);setStatus(label+' copiado')}
     catch {setStatus('Selecione e copie o campo.')}
   }
-  return <div className="invite">
+  return <div className="invite" data-tour="minutes-invite">
     {invite?.content===content ? <>
       <p>Envie por canais separados. Quem tiver ambos pode ler esta cópia sem prazo de validade. A cópia não pode ser revogada.</p>
       {([['Link',invite.link],['Código',invite.code]]).map(([label,value])=><div key={label} className="organize">

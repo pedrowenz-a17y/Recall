@@ -1,3 +1,5 @@
+import { PageGuide } from '../../shared/tour'
+import { searchTour } from './workspace-tours'
 import {existing} from './notebook'
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
@@ -54,7 +56,7 @@ export function CommandSearch<V>({scope,items,marks,hide,close,loadMore,paging,l
   }
   return <dialog className="organizer" data-panel="search" ref={ref} aria-label="Buscar no Recall" onCancel={close}>
     <header><h2>Buscar no Recall</h2><button className="secondary" onClick={close} aria-label="Fechar busca"><X size={18}/></button></header>
-    <section className="org-panel"><Palette query={query} change={set} results={results} loading={loading}/>
+    <section className="org-panel"><PageGuide page={searchTour}/><Palette query={query} change={set} results={results} loading={loading}/>
     {error&&<p role="alert">{error}</p>}
     {loadMore&&<><small>A busca considera as conversas carregadas.</small><button className="secondary page-more" disabled={paging} onClick={loadMore}>Carregar mais conversas</button></>}
     </section>

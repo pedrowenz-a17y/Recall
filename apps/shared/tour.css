@@ -51,3 +51,27 @@ dialog.tour-dialog[open] {
 @media(prefers-reduced-motion:no-preference){
   :root:not([data-panels=false]) .tour-launch progress::-webkit-progress-value {transition:width .25s ease-out}
 }
+.tour-launch>span,.tour-top>span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tour-launch>span em {display:block;margin-top:3px;font-style:normal;font-size:12px;font-weight:450;color:var(--muted);text-overflow:ellipsis;overflow:hidden}
+.tour-top {white-space:nowrap}
+.tour-top>svg {flex-shrink:0}
+button.page-guide,.guide-settings button.secondary {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;
+  width:fit-content;max-width:100%;padding:7px 11px;color:var(--ink);font-size:13px;
+  background:transparent;border:1px solid var(--line,var(--border));border-radius:12px;cursor:pointer;
+}
+button.page-guide:hover,.guide-settings button.secondary:hover {background:var(--hover)}
+button.page-guide svg {color:#ea782e}
+button.page-guide small {color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.guide-settings {margin-block:10px}
+.guide-settings summary {cursor:pointer;font-size:14px;color:var(--ink)}
+.guide-settings button.secondary {margin:3px 6px 3px 0}
+
+.org-panel>.page-guide,.preferences-content>.page-guide {margin:0 8px 10px 0}
+.recorder button.page-guide {margin-bottom:10px}
+@media(max-width:480px){
+  .tour-card {padding:14px 16px}
+  .tour-card h2 {font-size:20px}
+  .tour-steps {margin:9px 0 13px}
+  .tour-actions {margin-top:12px}
+}

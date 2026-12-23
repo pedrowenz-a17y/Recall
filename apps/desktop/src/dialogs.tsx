@@ -1,3 +1,5 @@
+import { GuideSettings } from '../../shared/tour'
+import { desktopGuides } from './desktop-tours'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { MotionControls } from './motion'
 import { Check, Database, Download, ExternalLink, FileText, Settings as SettingsIcon, FolderOpen, KeyRound, LoaderCircle, Monitor, Moon, Plus, ShieldCheck, Sun, Video } from 'lucide-react'
@@ -173,13 +175,13 @@ export function CreateDialog({ initial, initialPatient, onClose, onCreate }: {
     } catch (error) { setError(errorText(error)) }
     finally { setBusy(false) }
   }
-  return <Modal title={origin === 'import' ? 'Importar transcrição' : 'Nova conversa'} subtitle="Cada conversa tem seu próprio espaço e histórico." onClose={() => { if (!busy) onClose() }}>
+  return <Modal guide={desktopGuides.create} title={origin === 'import' ? 'Importar transcrição' : 'Nova conversa'} subtitle="Cada conversa tem seu próprio espaço e histórico." onClose={() => { if (!busy) onClose() }}>
     <form className="dialog-body stack" onSubmit={submit}>
-      <div className="segmented" aria-label="Origem da conversa">{([
+      <div data-tour="create-origin" className="segmented" aria-label="Origem da conversa">{([
         ['manual', 'Colar texto', FileText], ['import', 'Arquivo', FolderOpen], ['empty', 'Vazia', Plus],
       ] as const).map(([key, label, Icon]) => <button key={key} type="button" aria-pressed={origin === key} disabled={busy || reading}
         onClick={() => { setOrigin(key); setError('') }}><Icon size={15} />{label}</button>)}</div>
-      <label>Título<input value={title} onChange={event => setTitle(event.target.value)} autoFocus required maxLength={120} placeholder="Ex. Alinhamento do projeto" /></label>
+      <label>Título<input data-tour="create-title" value={title} onChange={event => setTitle(event.target.value)} autoFocus required maxLength={120} placeholder="Ex. Alinhamento do projeto" /></label>
       <PatientField value={patient} onChange={setPatient} />
       {origin === 'manual' && <label>Transcrição<textarea rows={6} value={content} onChange={event => setContent(event.target.value)}
         placeholder="Cole ou digite a conversa. Separe os trechos com uma linha em branco." /></label>}
@@ -191,7 +193,7 @@ export function CreateDialog({ initial, initialPatient, onClose, onCreate }: {
       </>}
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="dialog-actions"><button type="button" className="button secondary" disabled={busy} onClick={onClose}>Cancelar</button>
-        <button className="button primary" disabled={busy || reading}><Plus size={16} /> {busy || reading ? 'Preparando…' : 'Criar conversa'}</button></div>
+        <button data-tour="create-confirm" className="button primary" disabled={busy || reading}><Plus size={16} /> {busy || reading ? 'Preparando…' : 'Criar conversa'}</button></div>
     </form>
   </Modal>
 }
@@ -204,7 +206,7 @@ export function ConversationDialog({ conversation, onClose, onSaved }: {
   const [tags, setTags] = useState(conversation.tags.join(', '))
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  return <Modal title="Editar conversa" onClose={() => { if (!busy) onClose() }}>
+  return <Modal guide={desktopGuides.organize} title="Editar conversa" onClose={() => { if (!busy) onClose() }}>
     <form className="dialog-body stack" onSubmit={async event => {
       event.preventDefault(); setBusy(true); setError('')
       const { id, pinned, archived } = conversation
@@ -212,8 +214,8 @@ export function ConversationDialog({ conversation, onClose, onSaved }: {
       catch (error) { setError(errorText(error)); setBusy(false) }
     }}>
       <label>Título<input autoFocus value={title} required maxLength={120} onChange={event => setTitle(event.target.value)} /></label>
-      <label>Pasta<input value={folder} maxLength={80} onChange={event => setFolder(event.target.value)} placeholder="Ex. Projetos" /></label>
-      <label>Tags<input value={tags} onChange={event => setTags(event.target.value)} placeholder="Separe as tags com vírgula" /></label>
+      <label>Pasta<input data-tour="conversation-folder" value={folder} maxLength={80} onChange={event => setFolder(event.target.value)} placeholder="Ex. Projetos" /></label>
+      <label>Tags<input data-tour="conversation-tags" value={tags} onChange={event => setTags(event.target.value)} placeholder="Separe as tags com vírgula" /></label>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="dialog-actions"><button className="button primary" disabled={busy}>Salvar alterações</button></div>
     </form>
@@ -305,16 +307,17 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
     } catch (error) { setError(errorText(error)) }
     finally { setSavingModels(false) }
   }
-  return <Modal title="Configurações" onClose={onClose}>
+  return <Modal guide={status.unlocked ? desktopGuides[view] : undefined} title="Configurações" onClose={onClose}>
     <div className="dialog-body stack">
-      <div className="segmented" aria-label="Seções de configurações">
+      <div data-tour="settings-tabs" className="segmented" aria-label="Seções de configurações">
         {([['general', 'Geral', Monitor], ['models', 'Modelos', Database], ['meet', 'Chamadas', Video]] as const).map(([key, label, Icon]) =>
           <button key={key} type="button" aria-pressed={view === key} onClick={() => { setView(key); setError(''); setNotice('') }}><Icon size={15} />{label}</button>)}
       </div>
       {view === 'general' && <>
         {status.unlocked && onReplay && <button type="button" className="button secondary" onClick={()=>{onClose();onReplay()}}>Refazer tutorial</button>}
+        {status.unlocked && <GuideSettings desktop/>}
         <div className="settings-row"><div><strong>Aparência</strong><p>Escolha como o Recall é exibido neste dispositivo.</p></div></div>
-        <div className="segmented">{([['light', 'Claro', Sun], ['dark', 'Escuro', Moon], ['system', 'Sistema', Monitor]] as const).map(([key, label, Icon]) =>
+        <div data-tour="appearance" className="segmented">{([['light', 'Claro', Sun], ['dark', 'Escuro', Moon], ['system', 'Sistema', Monitor]] as const).map(([key, label, Icon]) =>
           <button key={key} type="button" aria-pressed={theme === key} onClick={() => setTheme(key)}><Icon size={16} />{label}</button>)}</div>
         <MotionControls />
         {status.unlocked && !status.demo && <button className="button secondary" onClick={onBackup}><Download size={16} /> Baixar backup criptografado</button>}
@@ -348,14 +351,14 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
             Para instalar um modelo, execute no terminal e atualize a lista.
             <code>ollama pull qwen2.5:3b</code>
           </p>}
-          <button type="button" className="button secondary" disabled={downloading} aria-disabled={ollama.state === 'checking'} onClick={() => void refreshModels()}>
+          <button data-tour="models-refresh" type="button" className="button secondary" disabled={downloading} aria-disabled={ollama.state === 'checking'} onClick={() => void refreshModels()}>
             {ollama.state === 'checking' ? <LoaderCircle className="spin" size={16} aria-hidden="true" /> : <Database size={16} aria-hidden="true" />}
             {ollama.state === 'checking' ? 'Verificando…' : ollama.state === 'failed' ? 'Tentar novamente'
               : ollama.state === 'ready' ? 'Atualizar lista de modelos' : 'Verificar modelos instalados'}
           </button>
         </section>
         {status.unlocked ? <form className="stack model-settings" onSubmit={saveModels}>
-          <label>Modelo de linguagem<input list="ollama-models" value={model} maxLength={120} disabled={!settings || savingModels || downloading}
+          <label>Modelo de linguagem<input data-tour="models-name" list="ollama-models" value={model} maxLength={120} disabled={!settings || savingModels || downloading}
             onChange={event => setModel(event.target.value)} placeholder="Ex. qwen2.5:1.5b" /></label>
           <div className="model-field">
             <label>Modelo de embeddings (opcional)<input list="ollama-models" value={embedding} maxLength={120} disabled={!settings || savingModels || downloading}
@@ -363,11 +366,11 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
             <small id="embedding-help" className="muted">Deixe em branco para usar a busca textual.</small>
           </div>
           <datalist id="ollama-models">{ollama.state === 'ready' && ollama.models.map(name => <option key={name} value={name} />)}</datalist>
-          <button className="button primary" disabled={!settings || savingModels || downloading}>{savingModels ? 'Salvando…' : 'Salvar modelos'}</button>
+          <button data-tour="models-save" className="button primary" disabled={!settings || savingModels || downloading}>{savingModels ? 'Salvando…' : 'Salvar modelos'}</button>
         </form> : <p className="muted">Abra o cofre para salvar os modelos.</p>}
       </>}
       {view === 'meet' && <>
-        <section className="link-console"><Video size={24}/><h3>{settings?.paired ? 'Extensão conectada' : 'Conectar extensão'}</h3>
+        <section className="link-console"><Video size={24}/><h3 data-tour="extension-link">{settings?.paired ? 'Extensão conectada' : 'Conectar extensão'}</h3>
           <p>{settings?.paired ? 'Abra a extensão no Chrome para transcrever sua chamada.' : 'Gere um código e digite os oito números no painel do Recall AI no Chrome.'}</p>
           {token && <div className="pin-display"><output aria-label="Código de pareamento">{token}</output>
             <button className="button secondary small" onClick={async () => {
@@ -387,7 +390,7 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
           }}>{settings.paired ? 'Desconectar extensão' : token ? 'Gerar outro código' : 'Gerar código'}</button> :
             <p>{status.unlocked ? 'Aguardando a ponte local do Recall.' : 'Abra o cofre para conectar a extensão.'}</p>}
         </section>
-        <details className="extension-install"><summary>Instalar a extensão no Chrome</summary>
+        <details className="extension-install"><summary data-tour="extension-install">Instalar a extensão no Chrome</summary>
           <p>Abra <code>chrome://extensions</code>, ative o <b>Modo do desenvolvedor</b> e escolha <b>Carregar sem compactação</b>.</p>
           {extensionFolder ? <><label>Pasta da extensão instalada<input value={extensionFolder} readOnly onFocus={event => event.target.select()}/></label>
             <div className="extension-tools"><button className="button secondary" onClick={async () => {

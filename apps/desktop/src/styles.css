@@ -143,6 +143,8 @@ kbd { display:inline-flex; gap:3px; align-items:center; flex-shrink:0; padding:2
   color:var(--ink); background:var(--surface); padding:0; box-shadow:var(--shadow); }
 .dialog::backdrop { background:#252525a1; }
 .dialog-head { display:flex; align-items:flex-start; gap:12px; justify-content:space-between; padding:20px 21px 16px; border-bottom:1px solid var(--border); }
+.dialog-head > div { min-width:0; overflow-wrap:anywhere; }
+.dialog-head .page-guide { flex:none; margin-left:auto; }
 .dialog-head h2 { font-size:21px; font-weight:725; letter-spacing:-.045em; }
 .dialog-head p { color:var(--muted); font-size:13px; margin-top:4px; }
 .dialog-body { padding:19px 21px 21px; }

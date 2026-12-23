@@ -94,7 +94,7 @@ function Diagram({title,branches,editable}:{editable?:boolean;title:string;branc
         <Background/><Controls showInteractive={false}/>
       </ReactFlow>
     </div>
-    <div className="row-tools"><input aria-label="Texto do nó selecionado" maxLength={110} value={String(nodes.find(n=>n.id===selected)?.data.label??'')} onChange={e=>save(nodes.map(n=>n.id===selected?{...n,data:{...n.data,label:e.target.value}}:n))}/>
+    <div className="row-tools"><input data-tour={editable?"map-branch":undefined} aria-label="Texto do nó selecionado" maxLength={110} value={String(nodes.find(n=>n.id===selected)?.data.label??'')} onChange={e=>save(nodes.map(n=>n.id===selected?{...n,data:{...n.data,label:e.target.value}}:n))}/>
     {sourceNode(selected)&&<button type="button" className="secondary" onClick={()=>sourceNode(selected)?.open()}>Abrir origem</button>}
     {editable&&<>
       <button type="button" className="secondary" onClick={add}>Adicionar nó</button>

@@ -1,3 +1,4 @@
+import { desktopGuides } from './desktop-tours'
 import { ArrowLeft, ArrowRight, Download, FileUp, Plus, Search, ShieldCheck, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { call, errorText } from './api'
@@ -47,7 +48,7 @@ export function SkillLibrary({ skills, onClose, onChanged, onUse }: {
     link.href = url; link.download = 'SKILL.md'; link.click()
     window.setTimeout(() => URL.revokeObjectURL(url), 3000)
   }
-  return <Modal title={view ? (view.id ? 'Editar Skill' : 'Nova Skill') : selected?.name ?? 'Biblioteca de Skills'} onClose={() => { if (!busy) onClose() }}>
+  return <Modal guide={view ? desktopGuides.skillEdit : selected ? desktopGuides.skillDetails : desktopGuides.skills} title={view ? (view.id ? 'Editar Skill' : 'Nova Skill') : selected?.name ?? 'Biblioteca de Skills'} onClose={() => { if (!busy) onClose() }}>
     {view ? <form className="dialog-body stack" onSubmit={async event => {
       event.preventDefault(); setError(''); setBusy(true)
       try { await call('save_skill', { skill: view }); onChanged(); setView(undefined) }
@@ -58,32 +59,32 @@ export function SkillLibrary({ skills, onClose, onChanged, onUse }: {
       <label>Nome<input required value={view.name} maxLength={60} onChange={event => update('name', event.target.value)} /></label>
       <label>Descrição<input required value={view.description} maxLength={260} onChange={event => update('description', event.target.value)} /></label>
       <label>Versão<input required value={view.version} pattern="[0-9]+\.[0-9]+\.[0-9]+" onChange={event => update('version', event.target.value)} /></label>
-      <label>Instruções<textarea required rows={6} maxLength={3500} value={view.instructions} onChange={event => update('instructions', event.target.value)} /></label>
-      <label className="check-label"><input type="checkbox" checked={view.enabled} onChange={event => update('enabled', event.target.checked)} /> Skill ativa</label>
+      <label>Instruções<textarea data-tour="skill-prompt" required rows={6} maxLength={3500} value={view.instructions} onChange={event => update('instructions', event.target.value)} /></label>
+      <label data-tour="skill-toggle" className="check-label"><input type="checkbox" checked={view.enabled} onChange={event => update('enabled', event.target.checked)} /> Skill ativa</label>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="dialog-actions"><button className="button secondary" type="button" disabled={busy} onClick={() => { setView(undefined); setError('') }}>Voltar</button>
         <button className="button primary" disabled={busy}>Salvar Skill</button></div>
     </form> : selected ? <div className="dialog-body stack">
       <p>{selected.description}</p>
       <p className="callout"><ShieldCheck size={16} /> Permissão de leitura restrita à conversa atual.</p>
-      <details className="review-details"><summary>Instruções</summary><p className="skill-instructions">{selected.instructions}</p></details>
+      <details className="review-details"><summary data-tour="skill-instructions">Instruções</summary><p className="skill-instructions">{selected.instructions}</p></details>
       <small className="muted">{selected.native ? 'Nativa' : 'Personalizada'} · v{selected.version} · {selected.enabled ? 'Ativa' : 'Desativada'}</small>
       <div className="dialog-actions">
         <button className="button secondary small" onClick={() => setSelected(undefined)}><ArrowLeft size={14} /> Voltar</button>
         <button className="button secondary small" onClick={() => exportSkill(selected)}><Download size={14} /> Exportar</button>
-        <button className="button secondary small" onClick={() => edit(selected, true)}>Duplicar</button>
+        <button data-tour="skill-copy" className="button secondary small" onClick={() => edit(selected, true)}>Duplicar</button>
         {!selected.native && <button className="button secondary small" onClick={() => edit(selected)}>Editar</button>}
         {selected.enabled && onUse && <button className="button primary small" onClick={() => onUse(actions[selected.action], selected.id)}>Usar nesta conversa</button>}
       </div>
     </div> : <div className="dialog-body stack">
-      <div className="transcript-tools"><label className="find"><Search size={15} /><input value={query} aria-label="Buscar Skills" placeholder="Buscar Skills" onChange={e => setQuery(e.target.value)} /></label>
-        <button className="button primary small" onClick={() => edit()}><Plus size={15} /> Nova Skill</button></div>
+      <div className="transcript-tools"><label className="find"><Search size={15} /><input data-tour="skill-find" value={query} aria-label="Buscar Skills" placeholder="Buscar Skills" onChange={e => setQuery(e.target.value)} /></label>
+        <button data-tour="skill-add" className="button primary small" onClick={() => edit()}><Plus size={15} /> Nova Skill</button></div>
       {match.map(skill => <button className="skill-row" key={skill.id} onClick={() => setSelected(skill)}>
         <span className="quick-icon"><Sparkles size={17} /></span>
         <span><strong>{skill.name}</strong><small>{skill.description}</small></span>
         <ArrowRight size={16} /></button>)}
       {!match.length && <p className="muted">Nenhuma Skill encontrada.</p>}
-      <label className="skill-upload"><FileUp size={16} /> Importar SKILL.md
+      <label data-tour="skill-import" className="skill-upload"><FileUp size={16} /> Importar SKILL.md
         <input type="file" accept=".md" onChange={async event => {
           const file = event.target.files?.[0]
           if (!file) return

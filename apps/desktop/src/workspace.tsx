@@ -1,9 +1,10 @@
+import { desktopGuides } from './desktop-tours'
 import {
   Archive, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUp, BookOpen, Check, ChevronRight, Clock3,
   ExternalLink, FileText, History, List, LoaderCircle, MessageSquare, MoreHorizontal, PanelRight,
   ClipboardCheck, Network, Pencil, Pin, Plus, Search, Settings2, Sparkles, Star, StickyNote, Trash2, X,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { call, errorText, openFirebaseWeb } from './api'
 import { isTauri } from '@tauri-apps/api/core'
 import { SessionPanel } from './session'
@@ -19,6 +20,7 @@ const tabs = [
 const summaryLabels: Record<string, string> = { breve: 'Resumido', detalhado: 'Detalhado', decisoes: 'Decisões e tarefas' }
 const captureLabels = { active: 'Capturando', paused: 'Captura pausada', finished: 'Captura finalizada', gap: 'Captura com lacunas' }
 type Props = {
+  onTabChange: (tab: Tab) => void
   id: string; guest?: boolean; model: string; skills: Skill[]; segmentLink?: string; skillLink?: { tab: Tab; skill: string }; revision: number; onSettings: () => void; onBack: () => void
   onOpen: (id: string) => void; onChanged: () => void; onEdit: () => void; onDelete: () => void; onNotice: (text: string) => void
 }
@@ -29,6 +31,8 @@ export function ConversationWorkspace(props: Props) {
   const [reviewSegment, setReviewSegment] = useState('')
   const [currentSkill, setCurrentSkill] = useState('conversation-assistant')
   const [tab, setTab] = useState<Tab>('assistant')
+  const { onTabChange } = props
+  useLayoutEffect(() => { onTabChange(tab) }, [tab, onTabChange])
   const [usedMap, setUsedMap] = useState(false)
   const [inspector, setInspector] = useState(() => window.innerWidth >= 1170)
   const [error, setError] = useState('')
@@ -133,7 +137,7 @@ export function ConversationWorkspace(props: Props) {
             finally { setSavingNotes(false) }
           }}><textarea className="notes-field" rows={tab === 'closing' ? 4 : 12} maxLength={48_000} aria-label="Anotações" placeholder="Escreva suas anotações…"
             value={notesDraft ?? record.notes} onChange={event => setNotesDraft(event.target.value)} />
-            <div className="dialog-actions"><button className="button primary" disabled={savingNotes || notesDraft === undefined || notesDraft === record.notes}><Check size={16} /> Salvar anotações</button></div>
+            <div className="dialog-actions"><button data-tour="notes-save" className="button primary" disabled={savingNotes || notesDraft === undefined || notesDraft === record.notes}><Check size={16} /> Salvar anotações</button></div>
           </form>
 
   return <div className="workspace">
@@ -150,7 +154,7 @@ export function ConversationWorkspace(props: Props) {
         </div>
         <div className="conversation-actions">
           <button className="icon-button" aria-pressed={inspector} aria-label="Painel de contexto" title="Painel de contexto" onClick={() => setInspector(value => !value)}><PanelRight size={19} /></button>
-          <details ref={menu} className="menu"><summary className="icon-button" aria-label="Ações da conversa"><MoreHorizontal size={21} /></summary>
+          <details ref={menu} className="menu"><summary data-tour="conversation-menu" className="icon-button" aria-label="Ações da conversa"><MoreHorizontal size={21} /></summary>
             <div className="menu-items">
               <button onClick={() => { menu.current!.open = false; onEdit() }}><Pencil size={15} /> Renomear e organizar</button>
               <button onClick={() => void update({ pinned: !conversation.pinned })}><Pin size={15} /> {conversation.pinned ? 'Desafixar' : 'Fixar'}</button>
@@ -164,7 +168,7 @@ export function ConversationWorkspace(props: Props) {
           </details>
         </div>
       </div>
-      <div className="tabs" role="tablist" aria-label="Área de trabalho da conversa" onKeyDown={event => {
+      <div data-tour="conversation-tabs" className="tabs" role="tablist" aria-label="Área de trabalho da conversa" onKeyDown={event => {
         const index = tabs.findIndex(([value]) => value === tab)
         let next: number
         if (event.key === 'ArrowRight') next = (index + 1) % tabs.length
@@ -208,7 +212,7 @@ export function ConversationWorkspace(props: Props) {
               </select>
             </label>}
             <div className="composer-field">
-              <textarea aria-label="Pergunta sobre a conversa" rows={2} maxLength={3000} placeholder="Pergunte sobre esta conversa…" value={question} onChange={event => setQuestion(event.target.value)}
+              <textarea data-tour="question" aria-label="Pergunta sobre a conversa" rows={2} maxLength={3000} placeholder="Pergunte sobre esta conversa…" value={question} onChange={event => setQuestion(event.target.value)}
                 onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (record.segments.length) void generate() } }} />
               {job ? <button type="button" className="button secondary small" onClick={() => void cancel()}><LoaderCircle className="spin" size={15} /> Cancelar</button>
                 : <button type="submit" className="send" aria-label="Enviar pergunta" disabled={!question.trim() || !model || !record.segments.length}><ArrowUp size={19} /></button>}
@@ -217,10 +221,10 @@ export function ConversationWorkspace(props: Props) {
         </div>}
         {tab === 'transcript' && <div className="text-panel">
           <div className="panel-title"><div><h2>Transcrição</h2><p>Abra um trecho para editar o texto e revisar a grafia em português.</p></div>
-            <button className="button primary" onClick={() => setEdited('new')}><Plus size={16} /> Adicionar trecho</button></div>
-          <div className="transcript-tools"><label className="find"><Search size={16} /><input aria-label="Buscar na transcrição" value={filter}
+            <button data-tour="segment-add" className="button primary" onClick={() => setEdited('new')}><Plus size={16} /> Adicionar trecho</button></div>
+          <div className="transcript-tools"><label className="find"><Search size={16} /><input data-tour="segment-search" aria-label="Buscar na transcrição" value={filter}
             onChange={e => setFilter(e.target.value)} placeholder="Buscar texto ou participante" /></label>
-            <button className="button secondary small" disabled={!record.segments.length || !!job} onClick={() => {
+            <button data-tour="segment-review" className="button secondary small" disabled={!record.segments.length || !!job} onClick={() => {
               setReviewSegment(selected || '')
               setCurrentSkill('transcript-proofreader')
               if (!question.trim()) setQuestion('Revise a pontuação e indique palavras que merecem conferência nos trechos consultados.')
@@ -242,11 +246,11 @@ export function ConversationWorkspace(props: Props) {
         {tab === 'summary' && <div className="text-panel">
           <div className="panel-title"><div><h2>Resumos</h2><p>Gere e revise resumos de trechos desta conversa.</p></div></div>
           <div className="transcript-tools">
-            <select aria-label="Tipo de resumo" value={summaryKind} onChange={event => setSummaryKind(event.target.value)}>
+            <select data-tour="summary-kind" aria-label="Tipo de resumo" value={summaryKind} onChange={event => setSummaryKind(event.target.value)}>
               {Object.entries(summaryLabels).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
             </select>
             {job ? <button className="button secondary" onClick={() => void cancel()}><LoaderCircle className="spin" size={16} /> Cancelar</button> :
-              <button className="button primary" disabled={!model || !record.segments.length} onClick={() => void generate(summaryKind)}><Sparkles size={16} /> Gerar resumo</button>}
+              <button data-tour="summary-run" className="button primary" disabled={!model || !record.segments.length} onClick={() => void generate(summaryKind)}><Sparkles size={16} /> Gerar resumo</button>}
           </div>
           {canOpenCloud && <p className="callout"><ExternalLink size={16} /> <button className="text-button" type="button" onClick={() => void openCloudAssistant()}>Gerar resumo no Recall web</button></p>}
           {!model && <p className="callout"><Settings2 size={16} /> <button className="text-button" onClick={onSettings}>Configurar modelo local</button></p>}
@@ -261,18 +265,18 @@ export function ConversationWorkspace(props: Props) {
           onSource={source => { setSelected(source); setFilter(''); setOnlyMarked(false); setTab('transcript') }}
           onSaved={() => { reload(); onNotice('Mapa salvo.') }} /></div>}
         {tab === 'timeline' && <div className="text-panel">
-          <div className="panel-title"><div><h2>Linha do tempo</h2><p>Navegue pelos trechos na ordem da conversa.</p></div></div>
+          <div className="panel-title"><div><h2 data-tour="timeline-heading">Linha do tempo</h2><p>Navegue pelos trechos na ordem da conversa.</p></div></div>
           <ol className="timeline">{[...record.segments].sort((a,b) => (a.start_ms ?? Infinity) - (b.start_ms ?? Infinity)).map(segment =>
-            <li key={segment.id}><button onClick={() => { setSelected(segment.id); setTab('transcript'); setFilter(''); setOnlyMarked(false) }}>
+            <li key={segment.id}><button data-tour="timeline-entry" onClick={() => { setSelected(segment.id); setTab('transcript'); setFilter(''); setOnlyMarked(false) }}>
               <span className="timestamp">{segmentLabel(segment)}</span><strong>{segment.speaker || 'Trecho da transcrição'}</strong>
               <p>{segment.text}</p><ChevronRight size={17} />
             </button></li>)}</ol>
-          {!record.segments.length && <div className="panel-empty"><Clock3 size={25} /><p>Adicione trechos para preencher a linha do tempo.</p></div>}
+          {!record.segments.length && <div data-tour="timeline-entry" className="panel-empty"><Clock3 size={25} /><p>Adicione trechos para preencher a linha do tempo.</p></div>}
         </div>}
         {tab === 'closing' && <SessionPanel record={record} notes={notesForm} onOpen={props.onOpen} onChanged={reload}
           onJump={segment => { setFilter(''); setOnlyMarked(false); setSelected(segment); setTab('transcript') }} />}
         {tab === 'notes' && <div className="text-panel">
-          <div className="panel-title"><div><h2>Anotações</h2><p>Registre observações sobre esta conversa.</p></div></div>
+          <div className="panel-title"><div><h2 data-tour="notes-text">Anotações</h2><p>Registre observações sobre esta conversa.</p></div></div>
           {notesForm}
         </div>}
       </section>
@@ -301,7 +305,7 @@ function SegmentDialog({ id, segment, onClose, onSaved }: { id: string; segment:
   const [revisions, setRevisions] = useState<Revision[]>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  return <Modal title={segment === 'new' ? 'Adicionar trecho' : 'Editar trecho'} onClose={() => { if (!busy) onClose() }}>
+  return <Modal guide={desktopGuides.segment} title={segment === 'new' ? 'Adicionar trecho' : 'Editar trecho'} onClose={() => { if (!busy) onClose() }}>
     <form className="dialog-body stack" onSubmit={async event => {
       event.preventDefault(); setBusy(true); setError('')
       try {
@@ -311,7 +315,7 @@ function SegmentDialog({ id, segment, onClose, onSaved }: { id: string; segment:
       } catch (error) { setError(errorText(error)); setBusy(false) }
     }}>
       <label>Participante<input value={speaker} maxLength={80} onChange={e => setSpeaker(e.target.value)} placeholder="Nome, se conhecido" /></label>
-      <label>Texto do trecho<textarea rows={5} required autoFocus value={text} maxLength={6000} onChange={e => setText(e.target.value)} /></label>
+      <label>Texto do trecho<textarea data-tour="segment-text" rows={5} required autoFocus value={text} maxLength={6000} onChange={e => setText(e.target.value)} /></label>
       <SpellingReview text={text} onChange={setText} />
       {segment !== 'new' && <>
         <label className="check-label"><input type="checkbox" checked={marked} onChange={e => setMarked(e.target.checked)} /> Marcar como importante</label>
@@ -326,7 +330,7 @@ function SegmentDialog({ id, segment, onClose, onSaved }: { id: string; segment:
       </>}
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="dialog-actions"><button type="button" className="button secondary" disabled={busy} onClick={onClose}>Cancelar</button>
-        <button className="button primary" disabled={busy}>Salvar trecho</button></div>
+        <button data-tour="segment-save" className="button primary" disabled={busy}>Salvar trecho</button></div>
     </form>
   </Modal>
 }
@@ -335,15 +339,15 @@ function SummaryDialog({ id, summary, onClose, onSaved }: { id: string; summary:
   const [text, setText] = useState(summary.text)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  return <Modal title="Editar resumo" subtitle="Sua edição será salva como uma nova versão." onClose={() => { if (!busy) onClose() }}>
+  return <Modal guide={desktopGuides.summaryEdit} title="Editar resumo" subtitle="Sua edição será salva como uma nova versão." onClose={() => { if (!busy) onClose() }}>
     <form className="dialog-body stack" onSubmit={async event => {
       event.preventDefault(); setBusy(true); setError('')
       try { await call('edit_summary', { id, summary_id: summary.id, text }); onSaved() }
       catch (error) { setError(errorText(error)); setBusy(false) }
     }}>
-      <label>Resumo<textarea rows={8} autoFocus required maxLength={24_000} value={text} onChange={e => setText(e.target.value)} /></label>
+      <label>Resumo<textarea data-tour="summary-text" rows={8} autoFocus required maxLength={24_000} value={text} onChange={e => setText(e.target.value)} /></label>
       {error && <p className="form-error" role="alert">{error}</p>}
-      <div className="dialog-actions"><button className="button primary" disabled={busy}>Salvar nova versão</button></div>
+      <div className="dialog-actions"><button data-tour="summary-save" className="button primary" disabled={busy}>Salvar nova versão</button></div>
     </form>
   </Modal>
 }

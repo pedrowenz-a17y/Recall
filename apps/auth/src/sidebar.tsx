@@ -1,3 +1,6 @@
+import { conversationsTour, editorTour } from './workspace-tours'
+import { profileTour } from './capture-tours'
+import { toolTours } from './tool-tours'
 import { useTour } from '../../shared/tour'
 import { Wrench,ChevronDown,Search,Plus, AudioLines, House, Menu, MessagesSquare, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -62,10 +65,10 @@ export function Sidebar({ editing,navigation, view, select, children,search }: {
     setMenu(false)
     select(next, path)
   }
-  const tour = useTour(false,()=>{
-    setMenu(false)
-    if (!editing && (route!=='/app' || view!=='text')) go('/app')
-  })
+  const page = route==='/perfil' && !user.isAnonymous ? profileTour
+    : editing ? (view==='text' ? editorTour : toolTours[view])
+    : route==='/app' && view==='text' ? undefined : conversationsTour
+  const tour = useTour(false,()=>setMenu(false),page)
   const showMenu = menu || tour.target==='conversations' || tour.target==='tools'
   const current = (path: string) => view === 'text' && route === path ? 'page' : undefined
   const label = compact ? 'Expandir barra' : 'Recolher barra'

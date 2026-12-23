@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { PageGuide } from '../../shared/tour'
+import { reviewTour } from './capture-tours'
 import type { Transcript } from './conversations'
 import { downloadFile } from './plan'
 import { Copy, Download, LockKeyhole, Save } from 'lucide-react'
@@ -97,10 +99,11 @@ export function QuickReview({initial,close,save}:{
         <button className="secondary" onClick={close}>Descartar definitivamente</button>
       </div>
     </> : <>
+      {!busy && <PageGuide page={reviewTour}/>}
       <p>Revisão temporária. Confira o texto antes de sair. Não há rascunho automático.</p>
       {save && <label>Título<input maxLength={140} value={title} disabled={busy} autoComplete="off" onChange={e=>setTitle(e.target.value)}/></label>}
       <ReviewWarnings area={area} text={text}/>
-      <textarea aria-label="Texto para revisão" ref={area} value={text} autoComplete="off" spellCheck={false}
+      <textarea data-tour="review-text" aria-label="Texto para revisão" ref={area} value={text} autoComplete="off" spellCheck={false}
         autoCorrect="off" autoCapitalize="off" rows={9} readOnly={busy} onChange={e=>setText(e.target.value)}/>
       {save && <>
         {text.length>100000 && <p role="alert">Para salvar na conta, reduza o texto a 100 mil caracteres. O TXT inclui o texto inteiro.</p>}
@@ -109,13 +112,13 @@ export function QuickReview({initial,close,save}:{
         {busy && <p role="status">Aguardando confirmação do Firebase. Mantenha esta aba aberta.</p>}
         {error && <p role="alert">{error}</p>}
       </>}
-      <div className="workspace-actions">
+      <div className="workspace-actions" data-tour="review-actions">
         {save && <button disabled={busy || !consent || !valid} onClick={submit}><Save size={16}/>{busy?'Salvando…':'Salvar conversa'}</button>}
         <button className="secondary" disabled={!text.trim()} onClick={()=>downloadFile(title,text,'txt')}><Download size={16}/>Baixar TXT</button>
         <CopyText area={area} text={text} primary={!save}/>
       </div>
       <p className="privacy">Proteja o arquivo e a área de transferência. O dispositivo pode sincronizar essas cópias.</p>
-      <button className="text-button" disabled={busy} onClick={discard}>Descartar e fechar</button>
+      <button className="text-button" data-tour="review-discard" disabled={busy} onClick={discard}>Descartar e fechar</button>
     </>}
   </dialog>
 }

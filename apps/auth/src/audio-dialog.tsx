@@ -1,3 +1,5 @@
+import { PageGuide } from '../../shared/tour'
+import { captureTour } from './capture-tours'
 import {speechDefault,speechOptions} from './device-preferences'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AudioLines, ChevronDown, CircleStop, FileAudio, Mic, MonitorSpeaker, Play, SlidersHorizontal, X } from 'lucide-react'
@@ -353,7 +355,8 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
       <button className="secondary recorder-close" type="button" aria-label="Fechar" onClick={close}><X size={18}/></button>
     </header>
     {phase === 'setup' ? <div className="recorder-setup">
-      <div className="sources" role="group" aria-label="Fonte de áudio">
+      {test === undefined && !busy && <PageGuide page={captureTour}/>}
+      <div className="sources" data-tour="capture-source" role="group" aria-label="Fonte de áudio">
         {sources.map(({key,label,Icon}) => <button key={key} className="secondary" aria-pressed={key === mode}
           disabled={(key === 'system' && !canShare) || (key !== 'file' && !canRecord)}
           onClick={() => { stopTest();setMode(key); setConsent(false); setError('') }}><Icon size={19}/>{label}</button>)}
@@ -381,7 +384,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
         </div>)}</div>}
         {!privateReview&&files.length>0&&<label className="check"><input type="checkbox" checked={keep} onChange={e=>setKeep(e.target.checked)}/>Manter o áudio para ouvir durante a revisão</label>}
       </>}
-      <div className="recognizer">
+      <div className="recognizer" data-tour="capture-model">
         <label>Modelo de transcrição
           <select value={recognizer} disabled={gpu === undefined} onChange={e => {
             setChoice(e.target.value as Recognizer)
@@ -423,14 +426,14 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
           </div>}
         </div>
       </details>}
-      <div className="recorder-permissions">
+      <div className="recorder-permissions" data-tour="capture-permission">
         <label className="check">
           <input type="checkbox" disabled={files.length>1} checked={privateReview} onChange={event=>setPrivateReview(event.target.checked)}/>
           <span>Só revisar e copiar<small>Sem rascunho automático. Salve antes de fechar.</small></span>
         </label>
         {!isFile && <label className="check"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)}/> Tenho autorização dos participantes para transcrever.</label>}
       </div>
-      <button className="prepare" disabled={gpu === undefined || (voxtral && !gpu) || (isFile ? !files.some(v=>v.status!=='Concluído') || files.some(v=>!v.title.trim()) || !!error : !consent)} onClick={() => void prepare()}>
+      <button className="prepare" data-tour="capture-prepare" disabled={gpu === undefined || (voxtral && !gpu) || (isFile ? !files.some(v=>v.status!=='Concluído') || files.some(v=>!v.title.trim()) || !!error : !consent)} onClick={() => void prepare()}>
         <AudioLines size={18}/>{isFile ? files.length>1?'Transcrever lote':'Transcrever arquivo' : 'Preparar transcrição'}
       </button>
     </div> : <>

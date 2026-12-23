@@ -1,3 +1,4 @@
+import { PageGuide, type TourPage } from '../../shared/tour'
 import { X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import type { Origin } from './types'
@@ -20,7 +21,8 @@ export function Mark({ size = 34 }: { size?: number }) {
   return <img src="/recall.svg" alt="" width={size} height={size} className="brand-mark" />
 }
 
-export function Modal({ title, subtitle, onClose, children }: {
+export function Modal({ title, subtitle, onClose, children, guide }: {
+  guide?: TourPage
   title: string; subtitle?: string; onClose: () => void; children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -37,6 +39,7 @@ export function Modal({ title, subtitle, onClose, children }: {
     }}>
     <header className="dialog-head">
       <div><h2 id="modal-title">{title}</h2>{subtitle && <p>{subtitle}</p>}</div>
+      {guide && <PageGuide key={guide.id} desktop page={guide}/>}
       <button type="button" className="icon-button" title="Fechar" aria-label="Fechar" onClick={onClose}><X size={19} /></button>
     </header>
     {children}

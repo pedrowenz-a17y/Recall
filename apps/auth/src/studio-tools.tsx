@@ -25,16 +25,16 @@ function Connections({scope,current,id,others,visit}:Props){
     .filter(s=>s.link).sort((a,b)=>(a.updated??0)-(b.updated??0))
   const available=others.filter(s=>!connected.some(c=>c.id===s.id))
   const selected=available.find(s=>s.id===target)
-  if(!id)return <p>Salve a conversa para criar uma conexão.</p>
+  if(!id)return <p data-tour="links-source">Salve a conversa para criar uma conexão.</p>
   function save(next:Link[]){if(store(scope,'links',next)){set(next);choose('');describe('');suggest(undefined)}}
   return <section className="precision">
     <h2>Conexões</h2>
     <p>Escolha uma conversa para comparar os termos aqui no dispositivo.</p>
     <div className="row-tools">
-      <select value={target} aria-label="Conversa relacionada" onChange={e=>{choose(e.target.value);suggest(undefined);describe('')}}>
+      <select data-tour="links-source" value={target} aria-label="Conversa relacionada" onChange={e=>{choose(e.target.value);suggest(undefined);describe('')}}>
         <option value="">Selecionar conversa</option>{available.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}
       </select>
-      <button type="button" className="secondary" disabled={!selected} onClick={()=>{
+      <button type="button" className="secondary" data-tour="links-compare" disabled={!selected} onClick={()=>{
         const theirs=new Set(topics(passages(selected!.text)))
         suggest(topics(passages(current.text)).filter(t=>theirs.has(t)).slice(0,6).join(', '))
       }}>Comparar termos</button>
@@ -50,7 +50,7 @@ function Connections({scope,current,id,others,visit}:Props){
     </div>}
     {!!connected.length&&<>
       <Suspense fallback={<small>Carregando mapa…</small>}><Graph key={connected.map(s=>s.id).join()} title={current.title} branches={connected.map(s=>({label:s.title,detail:s.link!.reason,open:()=>visit(s.id)}))}/></Suspense>
-      <h3>Por última alteração</h3>
+      <h3 data-tour="links-history">Por última alteração</h3>
       {connected.map(s=><div className="row-tools" key={s.id}>
         {s.updated&&<time>{new Date(s.updated).toLocaleDateString('pt-BR')}</time>}
         <button type="button" className="secondary" onClick={()=>visit(s.id)}>{s.title}</button>
@@ -114,7 +114,7 @@ function Catalog({current,navigate,scope,id,reveal,others,visit,app,ask:send}:Pr
     <h2>Skills do Recall</h2>
     <p>{current.title||'Transcrição atual'} · Ferramentas locais</p>
     <label className="row-tools">Categoria
-      <select value={category} onChange={e=>filterBy(e.target.value)}>
+      <select data-tour="skills-category" value={category} onChange={e=>filterBy(e.target.value)}>
         <option>Todas</option>
         {Array.from(new Set(categories)).map(name=><option key={name}>{name}</option>)}
       </select>
@@ -123,7 +123,7 @@ function Catalog({current,navigate,scope,id,reveal,others,visit,app,ask:send}:Pr
       {local.map((name,i)=>{
         if(category!=='Todas'&&categories[i]!==category)return null
         const [Icon,hint]=skillInfo[i]
-        return <button type="button" className="secondary" key={i} aria-pressed={action===i} onClick={()=>run(i)}>
+        return <button type="button" className="secondary" key={i} data-tour={i===(category==="Todas"?0:categories.indexOf(category))?"skills-example":undefined} aria-pressed={action===i} onClick={()=>run(i)}>
           <Icon size={18}/><span>{name}<small>{hint}</small></span>
         </button>
       })}
@@ -153,7 +153,7 @@ function Catalog({current,navigate,scope,id,reveal,others,visit,app,ask:send}:Pr
       </div>)}
     </details>
     <section className="skill-results" key={action}>
-    <h3>{local[action]}</h3>
+    <h3 data-tour="skills-result">{local[action]}</h3>
     {action===8&&(captions(lines,false)?<div className="row-tools">{(['srt','vtt'] as const).map(ext=><button key={ext} type="button" onClick={()=>downloadFile(current.title,captions(lines,ext==='vtt')!,ext)}>{ext.toUpperCase()}</button>)}</div>:<p>É preciso ter início e fim válidos em todos os trechos, em ordem. Importe SRT ou VTT.</p>)}
     {action===9&&<>
       <p>Confira nomes, endereços, telefones, documentos e e-mails. A detecção automática pode deixar dados visíveis.</p>
