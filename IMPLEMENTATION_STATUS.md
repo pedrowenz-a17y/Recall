@@ -6,6 +6,8 @@ O tutorial fica acima do perfil com seis etapas específicas da web ou do Window
 
 Testei a versão web em Chromium com acesso fictício, inclusive após encerrar e reabrir uma sessão de visitante. Os testes de interface passaram na web e no frontend do Windows, com retomada, conclusão e destaque do menu. Verifiquei larguras de 320, 375 e 1280 px sem estouro horizontal. A validação do pacote Windows em máquina nativa é uma etapa separada.
 
+O [deploy do tutorial](https://github.com/pedrowenz-a17y/Recall/actions/runs/51454218966) confirmou a publicação no Hosting. O fluxo manual verify-extension.yml permite testar a extensão com o Chromium distribuído pelo Playwright. Usa uma página fictícia, permissões de leitura e um banco temporário.
+
 ## Windows e publicação 0.6.2
 
 O GitHub publicou o Hosting em [51395789927](https://github.com/pedrowenz-a17y/Recall/actions/runs/51395789927) e conferiu HTML, tutorial, sitemap e service worker. Passaram 38 testes Node e 21 testes web. No teste separado [51395399928](https://github.com/pedrowenz-a17y/Recall/actions/runs/51395399928), a quantidade de erros do Parakeet permaneceu em 5/15 e 0/26 inclusive com silêncio adicional. A primeira voz ainda ultrapassa a meta. O teste opcional da extensão descompactada não detectou o service worker no Chromium disponível.

@@ -19,7 +19,7 @@ for _ in $(seq 1 60); do
   if ! kill -0 "$core_pid" "$vite_pid" 2>/dev/null; then cat "$test_dir"/*.log; exit 1; fi
   if curl --silent --fail --max-time 1 --noproxy 127.0.0.1 -H 'content-type: application/json' \
     -d '{"op":"status"}' http://127.0.0.1:5173/api/call >/dev/null; then
-    npm run test:e2e
+    npm run test:e2e -- "$@"
     exit
   fi
   sleep 0.2

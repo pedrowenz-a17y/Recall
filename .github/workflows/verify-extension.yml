@@ -1,0 +1,23 @@
+name: Verificar extensão do Recall com legendas fictícias
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  extension:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: rustup update stable
+      - run: npx playwright install --with-deps --no-shell chromium
+      - name: Parear, verificar autorização e salvar legendas em um banco descartável
+        run: bash scripts/check-browser.sh extension.spec.ts --reporter=github
+        env:
+          RECALL_TEST_EXTENSION: '1'
