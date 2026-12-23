@@ -29,8 +29,12 @@ jobs:
           FIREBASE_DEPLOY_ACCOUNT: ${{ vars.FIREBASE_DEPLOY_SERVICE_ACCOUNT }}
         run: |
           # Only public identifiers. Google Cloud must trust this workflow.
-          if [[ -z "$FIREBASE_IDENTITY_PROVIDER" && -z "$FIREBASE_DEPLOY_ACCOUNT" ]]; then
-            FIREBASE_IDENTITY_PROVIDER='projects/914616856493/locations/global/workloadIdentityPools/recall-github/providers/github-actions'
+          default_provider='projects/914616856493/locations/global/workloadIdentityPools/recall-github/providers/github-actions'
+          # The first setup guide used recall-deploy for this specific provider.
+          if [[ -z "$FIREBASE_IDENTITY_PROVIDER" && -z "$FIREBASE_DEPLOY_ACCOUNT" ]] ||
+             [[ "$FIREBASE_IDENTITY_PROVIDER" == "$default_provider" &&
+                "$FIREBASE_DEPLOY_ACCOUNT" == 'recall-deploy@recall-806ea.iam.gserviceaccount.com' ]]; then
+            FIREBASE_IDENTITY_PROVIDER="$default_provider"
             FIREBASE_DEPLOY_ACCOUNT='recall-github@recall-806ea.iam.gserviceaccount.com'
           elif [[ -z "$FIREBASE_IDENTITY_PROVIDER" || -z "$FIREBASE_DEPLOY_ACCOUNT" ]]; then
             echo '::error::Configure as duas variáveis de identidade juntas ou remova ambas para usar a identidade padrão.'

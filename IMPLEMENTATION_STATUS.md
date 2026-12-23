@@ -1,5 +1,9 @@
 # Estado da implementação
 
+## Compatibilidade com a configuração inicial do Firebase
+
+Na execução 51390542803, o Hosting publicou a versão 04e4af6 e a comparação do HTML e do service worker passou. O Firestore parou na consulta ao Service Usage. A execução 51390871029 recebeu 404 ao tentar usar a conta do guia antigo. O fluxo agora corrige essa combinação específica de conta e provedor. O assistente inclui Service Usage Consumer e mostra os papéis antes da confirmação. O resultado da publicação do Firestore depende da permissão no projeto.
+
 ## Publicação e verificação por serviço
 
 A execução 51390064863 confirmou a autenticação federada e a compilação, mas a etapa conjunta de publicação falhou. O fluxo agora separa Hosting e Firestore, confere o HTML e o service worker públicos e permite repetir um único destino. Foram validados o YAML, a sintaxe do shell e quatro cenários locais de sucesso e falha da CLI simulada.

@@ -24,7 +24,8 @@ CONDITION = (
     "assertion.workflow_ref == 'pedrowenz-a17y/Recall/.github/workflows/firebase-deploy.yml@refs/heads/main' && "
     "assertion.event_name == 'workflow_dispatch'"
 )
-ROLES = ("roles/firebasehosting.admin", "roles/firebaserules.admin", "roles/datastore.indexAdmin")
+ROLES = ("roles/firebasehosting.admin", "roles/firebaserules.admin", "roles/datastore.indexAdmin",
+         "roles/serviceusage.serviceUsageConsumer")
 
 
 def cloud(*args, write=False):
@@ -47,6 +48,7 @@ def configure():
     print("Projeto", PROJECT, "·", NUMBER)
     print("Autorizar pedrowenz-a17y/Recall, publicação manual da main, por identidade federada.")
     print("O fluxo poderá publicar no Hosting e alterar as regras e os índices do Firestore.")
+    print("Papéis no projeto", ", ".join(ROLES))
     print("Conta de serviço dedicada:", EMAIL)
     print("Serão ativadas APIs de identidade e configurados o pool e o provedor do GitHub.")
     print("Nenhuma chave será gerada. Este script não altera o plano de faturamento.")

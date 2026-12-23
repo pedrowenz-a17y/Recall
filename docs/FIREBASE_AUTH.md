@@ -47,6 +47,8 @@ O administrador pode publicar pela aba **Actions → Publicar Recall no Firebase
 
 A configuração padrão usa o pool `recall-github`, o provedor `github-actions` no projeto de número `914616856493` e a conta de serviço `recall-github@recall-806ea.iam.gserviceaccount.com`. Crie esses recursos no Google Cloud e conceda a representação da conta somente ao repositório autorizado. A identidade precisa de permissão para publicar o Hosting e aplicar as regras e os índices do Firestore.
 
+Para que a CLI consulte o estado da API do Firestore, inclua **Service Usage Consumer** (`roles/serviceusage.serviceUsageConsumer`) na conta de publicação do projeto. O fluxo reconhece o nome antigo `recall-deploy@recall-806ea.iam.gserviceaccount.com` apenas com o provedor padrão e usa a conta `recall-github` nesse caso.
+
 Para usar outros identificadores, defina as duas primeiras variáveis em conjunto em **Settings → Secrets and variables → Actions → Variables**. Se apenas uma delas existir, o fluxo interrompe a publicação.
 
 | Variável | Valor |

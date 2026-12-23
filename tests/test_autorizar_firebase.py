@@ -46,7 +46,8 @@ class AuthorizationTest(unittest.TestCase):
 
     def test_new(self):
         self.run_setup()
-        self.assertEqual([a[3] for a in self.writes if a[0] == "projects"], ["--member=serviceAccount:" + setup.EMAIL] * 3)
+        self.assertEqual([a[3] for a in self.writes if a[0] == "projects"], ["--member=serviceAccount:" + setup.EMAIL] * len(setup.ROLES))
+        self.assertTrue(any("--role=roles/serviceusage.serviceUsageConsumer" in a for a in self.writes))
         self.assertIn("--member=" + setup.MEMBER, self.writes[-1])
         self.assertIn("--role=roles/iam.workloadIdentityUser", self.writes[-1])
         self.assertFalse(any("keys" in a for a in self.writes))
