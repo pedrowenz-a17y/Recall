@@ -120,3 +120,39 @@ test('o WAV de uma hora volta em blocos de até 24 segundos sem precisar de WebC
     return (window as unknown as {checkWave:()=>Promise<unknown>}).checkWave()
   })).toEqual({total:3600*16000,count:150})
 })
+
+test('Parakeet real reconhece português no navegador sem enviar o áudio',async({page,context})=>{
+  test.skip(process.env.RECALL_TEST_PARAKEET!=='1','Baixa o modelo somente no teste manual.')
+  test.setTimeout(300000)
+  const {readdir}=await import('node:fs/promises')
+  const asset=(await readdir('apps/auth/dist/assets')).find(name=>/^parakeet\.worker-.*\.js$/.test(name))
+  expect(asset).toBeTruthy()
+  const denied:string[]=[]
+  await context.route('**/*',route=>{
+    const {hostname}=new URL(route.request().url())
+    if(hostname==='127.0.0.1'||(/(^|\.)(huggingface\.co|hf\.co)$/.test(hostname)&&['GET','HEAD'].includes(route.request().method())))return route.continue()
+    denied.push(hostname)
+    return route.abort()
+  })
+  await page.goto('/tutorial.html')
+  await page.setContent('<input type="file">')
+  await page.locator('input').setInputFiles('tests/fixtures/whisper-pt.pcm')
+  const ok=await page.evaluate(async name=>{
+    const pcm=document.querySelector('input')!.files![0]
+    const samples=Float32Array.from(new Int16Array(await pcm.arrayBuffer()),x=>x/32768)
+    const worker=new Worker('/assets/'+name,{type:'module'})
+    return new Promise<boolean>((resolve,reject)=>{
+      worker.onerror=()=>reject(Error('Falha ao iniciar'))
+      worker.onmessage=({data})=>{
+        if(data.status)return
+        if(data.ready){worker.postMessage({samples});return}
+        worker.terminate()
+        if(data.error)reject(Error(data.error))
+        else resolve(/teste de [áa]udio/i.test(data.text)&&/reunião/i.test(data.text))
+      }
+      worker.postMessage({type:'load'})
+    })
+  },asset)
+  expect(denied).toEqual([])
+  expect(ok).toBe(true)
+})

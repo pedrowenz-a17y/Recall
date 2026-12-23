@@ -289,3 +289,26 @@ for (const viewport of [{width:1184,height:935},{width:390,height:844},{width:84
     expect(await top('.sound-stage')).toBeCloseTo(waveTop,0)
   })
 }
+
+test('tutorial público tem etapas acessíveis, dados estruturados e versão sem JavaScript', async ({page, request}) => {
+  await page.setViewportSize({width:360,height:740})
+  await page.goto('/')
+  await page.getByRole('button',{name:'Abrir menu'}).click()
+  await page.getByRole('link',{name:'Tutorial',exact:true}).click()
+  await expect(page).toHaveURL(/tutorial\.html$/)
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href','https://recall-806ea.web.app/tutorial.html')
+  const schema = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!)
+  expect(schema.step).toHaveLength(5)
+  for (const step of schema.step) {
+    await expect(page.getByRole('heading',{name:step.name})).toBeVisible()
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
+    if (step!==schema.step.at(-1)) await page.getByRole('button',{name:'Próximo'}).click()
+  }
+  await page.getByRole('button',{name:'Anterior'}).click()
+  await expect(page.getByText('Guarde a conversa')).toBeVisible()
+  const html=await (await request.get('/tutorial.html')).text()
+  for (const step of schema.step) expect(html).toContain('<h2>'+step.name+'</h2>')
+  await expect(page.locator('.lesson-actions a')).toHaveCount(0)
+  await page.getByRole('button',{name:'Próximo'}).click()
+  await expect(page.locator('.lesson-actions a')).toHaveAttribute('href','/app')
+})

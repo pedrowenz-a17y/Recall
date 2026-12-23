@@ -21,5 +21,5 @@ export async function recognizeParakeet(model: Pick<ParakeetModel, 'transcribe'>
   }
   if (!samples.some(value => value !== 0)) return ''
   // Never carry decoder state between microphones, files, or conversations.
-  return transcript(await model.transcribe(samples, rate, { returnTimestamps: true, returnConfidences: false }))
+  return transcript(await model.transcribe(samples, rate, { returnTimestamps: true, enableProfiling: false }))
 }

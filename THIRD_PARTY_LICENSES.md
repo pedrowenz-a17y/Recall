@@ -26,3 +26,5 @@ A relação completa de versões fica em `Cargo.lock` e `package-lock.json`. As 
 A arquitetura observou o repositório [google-meet-captions-exporter](https://github.com/nikooo777/google-meet-captions-exporter) em `ae70f8a`. O checkout consultado não apresentou um arquivo de licença. O Recall implementa seu próprio adaptador e não incorpora código ou recursos gráficos daquele repositório.
 
 [Agent Skills](https://agentskills.io/specification) é uma referência conceitual. O formato declarativo local é documentado em [Guia do usuário](docs/USER_GUIDE.md).
+
+O modelo [NVIDIA Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) é distribuído sob CC BY 4.0. O Recall usa a conversão ONNX INT8 de ysdede e parakeet.js 1.4.4 (MIT). [Créditos e licenças](apps/auth/public/parakeet-license.txt).
