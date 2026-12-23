@@ -1,5 +1,9 @@
 # Estado da implementação
 
+## Autorização inicial pelo Google Cloud Shell
+
+Na execução [51385670129](https://github.com/pedrowenz-a17y/Recall/actions/runs/51385670129), a verificação dos parâmetros e a compilação da main passaram. O serviço STS do Google recusou o destino da federação antes da publicação. O assistente em scripts/autorizar_firebase.py permite que um administrador crie a identidade dedicada no próprio Google Cloud. Sete testes com gcloud simulado passaram, incluindo cancelamento, projeto divergente, conta com privilégios adicionais e provedor irrestrito. A configuração real de IAM e o deploy continuam sem confirmação.
+
 ## Identidade do GitHub Actions para publicar no Firebase
 
 O fluxo manual da main aceita a identidade federada padrão do projeto Recall quando as duas variáveis de identidade estão vazias. A configuração explícita tem precedência. O fluxo verifica o dono, o repositório e a branch, e solicita um token de curta duração ao Google. O YAML foi lido e o script passou nos cinco testes locais de configuração, incluindo variáveis parciais e Gemini sem App Check. O teste local não valida a relação de confiança no IAM nem comprova publicação.

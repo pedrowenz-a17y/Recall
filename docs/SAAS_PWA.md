@@ -70,7 +70,7 @@ npm run build:auth
 npx --yes firebase-tools@15.38.1 deploy --only hosting,firestore --project recall-806ea
 ```
 
-O destino esperado após a publicação é https://recall-806ea.web.app/. O workflow manual do repositório usa federação de identidade do GitHub. Configure `FIREBASE_WORKLOAD_IDENTITY_PROVIDER` e `FIREBASE_DEPLOY_SERVICE_ACCOUNT`. Restrinja a identidade à branch e ao repositório autorizados. O rollback de Hosting restaura uma versão do site. Regras do Firestore precisam de rollback próprio e alterações nos dados exigem backup.
+O destino esperado após a publicação é https://recall-806ea.web.app/. O workflow manual do repositório usa federação de identidade do GitHub. Use a [configuração de identidade do Recall](FIREBASE_AUTH.md#publicar-pelo-github) ou defina em conjunto `FIREBASE_WORKLOAD_IDENTITY_PROVIDER` e `FIREBASE_DEPLOY_SERVICE_ACCOUNT` para uma identidade personalizada. Restrinja a identidade à branch e ao repositório autorizados. O rollback de Hosting restaura uma versão do site. Regras do Firestore precisam de rollback próprio e alterações nos dados exigem backup.
 
 | Variável pública de build | Uso |
 |---|---|

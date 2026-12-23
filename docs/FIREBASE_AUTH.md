@@ -39,6 +39,10 @@ Quem instala o Recall usa os botões do aplicativo. As etapas de configuração 
 
 ## Publicar pelo GitHub
 
+[Configurar a identidade do Recall no Google Cloud Shell](https://shell.cloud.google.com/cloudshell/editor?project=recall-806ea&cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fpedrowenz-a17y%2FRecall.git&cloudshell_git_branch=main&cloudshell_tutorial=docs%2FAUTORIZAR_FIREBASE.md&cloudshell_open_in_editor=scripts%2Fautorizar_firebase.py&show=terminal). O administrador precisa aprovar o acesso uma vez na sua própria conta. [Passos e permissões](AUTORIZAR_FIREBASE.md).
+
+Para revogar o acesso padrão, remova o vínculo Workload Identity User do repositório na conta de serviço dedicada e desative o provedor `github-actions` no pool `recall-github`. Credenciais já emitidas podem continuar válidas até expirar.
+
 O administrador pode publicar pela aba **Actions → Publicar Recall no Firebase → Run workflow**. Configure uma conta de serviço de publicação em `recall-806ea` e uma identidade federada do Google Cloud que permita a emissão de credenciais para o repositório `pedrowenz-a17y/Recall` somente a partir de `refs/heads/main`. Conceda à conta os acessos necessários a Hosting, regras e índices do Firestore. [Federação de identidade com GitHub Actions](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines#github-actions)
 
 A configuração padrão usa o pool `recall-github`, o provedor `github-actions` no projeto de número `914616856493` e a conta de serviço `recall-deploy@recall-806ea.iam.gserviceaccount.com`. Crie esses recursos no Google Cloud e conceda a representação da conta somente ao repositório autorizado. A identidade precisa de permissão para publicar o Hosting e aplicar as regras e os índices do Firestore.
