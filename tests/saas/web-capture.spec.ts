@@ -139,26 +139,49 @@ test('Parakeet real reconhece português no navegador sem enviar o áudio',async
     return route.abort()
   })
   await page.goto('/tutorial.html')
-  await page.setContent('<input type="file">')
-  await page.locator('input').setInputFiles('tests/fixtures/whisper-pt.pcm')
-  const result=await page.evaluate(async name=>{
-    const pcm=document.querySelector('input')!.files![0]
+  await page.setContent('<input type="file" multiple>')
+  await page.locator('input').setInputFiles(['tests/fixtures/whisper-pt.pcm','apps/auth/src/exemplo.mp3'])
+  const scores=await page.evaluate(async name=>{
+    const [pcm,mp3]=Array.from(document.querySelector('input')!.files!)
     const samples=Float32Array.from(new Int16Array(await pcm.arrayBuffer()),x=>x/32768)
+    const ctx=new AudioContext({sampleRate:16000})
+    const demo=(await ctx.decodeAudioData(await mp3.arrayBuffer())).getChannelData(0)
+    await ctx.close()
     const worker=new Worker('/assets/'+name,{type:'module'})
-    return new Promise<string>(resolve=>{
-      let loaded=false
-      let status=''
-      worker.onerror=()=>resolve('Falha ao iniciar')
-      worker.onmessage=({data})=>{
-        if(data.status){status=data.status;return}
-        if(data.ready){loaded=true;worker.postMessage({samples});return}
-        worker.terminate()
-        if(data.error)resolve('Erro de '+(loaded?'inferência':'download')+' '+status)
-        else resolve(/teste de [áa]udio/i.test(data.text)&&/reunião/i.test(data.text)?'ok':'Reconhecimento divergente. Caracteres '+data.text.length)
+    function send(message:unknown) {
+      return new Promise<string>((resolve,reject)=>{
+        worker.onerror=()=>reject(Error('Falha ao iniciar'))
+        worker.onmessage=({data})=>{
+          if(data.status)return
+          if(data.error)reject(Error(data.error))
+          else resolve(data.text||'')
+        }
+        worker.postMessage(message)
+      })
+    }
+    const words=(text:string)=>text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/\b3\b/g,'tres').match(/[a-z0-9]+/g)??[]
+    // Word error rate includes substitutions, insertions and deletions.
+    function score(reference:string, output:string) {
+      const a=words(reference),b=words(output)
+      let row=Array.from({length:b.length+1},(_,k)=>k)
+      for(const [i,x] of a.entries()) {
+        const next=[i+1]
+        for(const [j,y] of b.entries())next.push(Math.min(row[j+1]+1,next[j]+1,row[j]+Number(x!==y)))
+        row=next
       }
-      worker.postMessage({type:'load'})
-    })
+      return {errors:row[b.length],words:a.length}
+    }
+    try {
+      await send({type:'load'})
+      return [
+        score('Hoje vamos fazer um teste de áudio. A reunião começa às três horas da tarde.',await send({samples})),
+        score('Vamos gravar o primeiro episódio na terça-feira. A Júlia ficou de revisar o roteiro até segunda. O Pedro vai testar os microfones antes da gravação.',await send({samples:demo}))
+      ]
+    } finally { worker.terminate() }
   },asset)
   expect(denied).toEqual([])
-  expect(result,trace.slice(-6).join(", ")).toBe("ok")
+  for(const {errors,words} of scores){
+    console.log('::notice::Avaliação sintética — '+errors+' erros em '+words+' palavras')
+    expect(errors/words,trace.slice(-6).join(', ')).toBeLessThanOrEqual(0.15)
+  }
 })
