@@ -7,7 +7,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: github.repository_id == '1483749611' && github.repository_owner_id == '352109948' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -17,18 +17,24 @@ jobs:
       VITE_RECALL_GEMINI_MODEL: ${{ vars.RECALL_GEMINI_MODEL }}
     steps:
       - name: Verificar configuração da publicação
+        id: identity
         env:
           FIREBASE_IDENTITY_PROVIDER: ${{ vars.FIREBASE_WORKLOAD_IDENTITY_PROVIDER }}
           FIREBASE_DEPLOY_ACCOUNT: ${{ vars.FIREBASE_DEPLOY_SERVICE_ACCOUNT }}
         run: |
-          if [[ -z "$FIREBASE_IDENTITY_PROVIDER" || -z "$FIREBASE_DEPLOY_ACCOUNT" ]]; then
-            echo '::error::Configure a identidade de publicação do Firebase nas variáveis do repositório.'
+          # Only public identifiers. Google Cloud must trust this workflow.
+          if [[ -z "$FIREBASE_IDENTITY_PROVIDER" && -z "$FIREBASE_DEPLOY_ACCOUNT" ]]; then
+            FIREBASE_IDENTITY_PROVIDER='projects/914616856493/locations/global/workloadIdentityPools/recall-github/providers/github-actions'
+            FIREBASE_DEPLOY_ACCOUNT='recall-deploy@recall-806ea.iam.gserviceaccount.com'
+          elif [[ -z "$FIREBASE_IDENTITY_PROVIDER" || -z "$FIREBASE_DEPLOY_ACCOUNT" ]]; then
+            echo '::error::Configure as duas variáveis de identidade juntas ou remova ambas para usar a identidade padrão.'
             exit 1
           fi
           if [[ -z "$VITE_RECALL_APPCHECK_SITE_KEY" && -n "$VITE_RECALL_GEMINI_MODEL" ]]; then
             echo '::error::Configure a chave pública do App Check antes de habilitar a IA.'
             exit 1
           fi
+          printf 'provider=%s\naccount=%s\n' "$FIREBASE_IDENTITY_PROVIDER" "$FIREBASE_DEPLOY_ACCOUNT" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -40,6 +46,8 @@ jobs:
       - run: npm run build:auth
       - uses: google-github-actions/auth@v3
         with:
-          workload_identity_provider: ${{ vars.FIREBASE_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.FIREBASE_DEPLOY_SERVICE_ACCOUNT }}
+          workload_identity_provider: ${{ steps.identity.outputs.provider }}
+          service_account: ${{ steps.identity.outputs.account }}
+          project_id: recall-806ea
+          token_format: access_token
       - run: npx --yes firebase-tools@15.38.1 deploy --project recall-806ea --only hosting,firestore --non-interactive

@@ -1,5 +1,9 @@
 # Estado da implementação
 
+## Identidade do GitHub Actions para publicar no Firebase
+
+O fluxo manual da main aceita a identidade federada padrão do projeto Recall quando as duas variáveis de identidade estão vazias. A configuração explícita tem precedência. O fluxo verifica o dono, o repositório e a branch, e solicita um token de curta duração ao Google. O YAML foi lido e o script passou nos cinco testes locais de configuração, incluindo variáveis parciais e Gemini sem App Check. O teste local não valida a relação de confiança no IAM nem comprova publicação.
+
 ## Gravação contínua e salvamento na revisão temporária
 
 A captura web não desliga as fontes quando a fila chega a seis trechos. Cada trecho de voz permanece em PCM de 16 bits até o reconhecimento terminar. Atrasos aparecem no painel. Em caso de erro do reconhecedor, a captura pode continuar e a pessoa pode repetir o processamento da fila. Interrupções físicas, suspensão do dispositivo e encerramento da aba ainda podem parar a captura. A fila é temporária, usa recursos proporcionais ao atraso e não resiste ao fechamento da aba.
