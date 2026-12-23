@@ -2,7 +2,7 @@
 
 ## Compatibilidade com a configuração inicial do Firebase
 
-Na execução 51390542803, o Hosting publicou a versão 04e4af6 e a comparação do HTML e do service worker passou. O Firestore parou na consulta ao Service Usage. A execução 51390871029 recebeu 404 ao tentar usar a conta do guia antigo. O fluxo agora corrige essa combinação específica de conta e provedor. O assistente inclui Service Usage Consumer e mostra os papéis antes da confirmação. O resultado da publicação do Firestore depende da permissão no projeto.
+Na execução 51390542803, o Hosting publicou a versão 04e4af6 e a comparação do HTML e do service worker passou. O Firestore parou na consulta ao Service Usage. A execução 51390871029 recebeu 404 ao tentar usar a conta do guia antigo. O fluxo agora corrige essa combinação específica de conta e provedor. O assistente inclui Service Usage Consumer e mostra os papéis antes da confirmação. Após a atualização do IAM, a [execução 51391363518](https://github.com/pedrowenz-a17y/Recall/actions/runs/51391363518) da main em 125f62b autenticou e publicou as regras e os índices do Firestore com sucesso. Não houve mudanças nos arquivos do site desde a verificação no Hosting. Passaram nove testes locais do assistente, seis cenários de configuração e quatro simulações da CLI. A publicação não valida o login ou a sincronização de uma conversa em uma conta real.
 
 ## Publicação e verificação por serviço
 
