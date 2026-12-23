@@ -4,7 +4,9 @@
 
 Entre com a conta que administra o projeto **recall-806ea**, número **914616856493**. Este tutorial configura o acesso do repositório **pedrowenz-a17y/Recall** no Google Cloud. Não é preciso instalar nada no computador.
 
-A autorização permite que o fluxo manual **Publicar Recall no Firebase**, na branch **main**, publique no Hosting e altere regras e índices do Firestore. Restrinja quem pode modificar o fluxo na main. O script cria uma conta de serviço dedicada sem chave JSON, configura a federação de identidade e ativa as APIs de identidade necessárias. Ele não altera o plano de faturamento nem publica o site sozinho.
+A autorização permite que o fluxo manual **Publicar Recall no Firebase**, na branch **main**, publique no Hosting e altere regras e índices do Firestore. Restrinja quem pode modificar o fluxo na main. O script cria ou reutiliza a conta dedicada `recall-github@recall-806ea.iam.gserviceaccount.com` sem chave JSON, configura a federação de identidade e ativa as APIs de identidade necessárias. Ele não altera o plano de faturamento nem publica o site sozinho.
+
+A conta de serviço e o pool de identidade são recursos diferentes, ambos com ID `recall-github`. O pool deve ter o provedor OIDC `github-actions`. Para conferir o vínculo na conta de serviço, abra **Principals with access**. O papel **Workload Identity User** deve ficar restrito a `attribute.repository_id/1483749611` no pool dedicado. Não use a conta do Firebase Admin SDK.
 
 ## Autorizar no Google Cloud
 

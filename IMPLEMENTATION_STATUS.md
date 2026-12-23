@@ -1,5 +1,9 @@
 # Estado da implementação
 
+## Conta de publicação do Recall
+
+O fluxo manual e a configuração assistida usam a conta de serviço recall-github do projeto recall-806ea. O pool tem o mesmo nome e requer um provedor OIDC próprio. A validação local passou em cinco cenários do fluxo e nove testes de autorização com Google Cloud simulado, incluindo recursos criados no console e conta desativada. O resultado local não atesta a autorização no Google Cloud.
+
 ## Autorização inicial pelo Google Cloud Shell
 
 Na execução [51385670129](https://github.com/pedrowenz-a17y/Recall/actions/runs/51385670129), a verificação dos parâmetros e a compilação da main passaram. O serviço STS do Google recusou o destino da federação antes da publicação. O assistente em scripts/autorizar_firebase.py permite que um administrador crie a identidade dedicada no próprio Google Cloud. Sete testes com gcloud simulado passaram, incluindo cancelamento, projeto divergente, conta com privilégios adicionais e provedor irrestrito. A configuração real de IAM e o deploy continuam sem confirmação.

@@ -80,6 +80,19 @@ class AuthorizationTest(unittest.TestCase):
             self.run_setup()
         self.assertFalse(any("add-iam-policy-binding" in a for a in self.writes))
 
+    def test_console_resources(self):
+        self.accounts = [{"email": setup.EMAIL, "displayName": "recall-github"}]
+        self.pools = [{"name": setup.RESOURCE, "state": "ACTIVE", "displayName": "recall-github"}]
+        self.run_setup()
+        self.assertFalse(any("create" in a for a in self.writes))
+        self.assertIn("recall-github@recall-806ea.iam.gserviceaccount.com", self.writes[-1])
+
+    def test_disabled_account(self):
+        self.accounts = [{"email": setup.EMAIL, "displayName": "recall-github", "disabled": True}]
+        with self.assertRaises(SystemExit):
+            self.run_setup()
+        self.assertFalse(any("add-iam-policy-binding" in a for a in self.writes))
+
     def test_repeat(self):
         self.accounts = [{"email": setup.EMAIL, "displayName": setup.LABEL}]
         self.pools = [{"name": setup.RESOURCE, "state": "ACTIVE", "displayName": setup.LABEL}]

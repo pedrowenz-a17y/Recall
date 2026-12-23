@@ -25,7 +25,7 @@ jobs:
           # Only public identifiers. Google Cloud must trust this workflow.
           if [[ -z "$FIREBASE_IDENTITY_PROVIDER" && -z "$FIREBASE_DEPLOY_ACCOUNT" ]]; then
             FIREBASE_IDENTITY_PROVIDER='projects/914616856493/locations/global/workloadIdentityPools/recall-github/providers/github-actions'
-            FIREBASE_DEPLOY_ACCOUNT='recall-deploy@recall-806ea.iam.gserviceaccount.com'
+            FIREBASE_DEPLOY_ACCOUNT='recall-github@recall-806ea.iam.gserviceaccount.com'
           elif [[ -z "$FIREBASE_IDENTITY_PROVIDER" || -z "$FIREBASE_DEPLOY_ACCOUNT" ]]; then
             echo '::error::Configure as duas variáveis de identidade juntas ou remova ambas para usar a identidade padrão.'
             exit 1

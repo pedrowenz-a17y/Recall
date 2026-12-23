@@ -45,7 +45,7 @@ Para revogar o acesso padrão, remova o vínculo Workload Identity User do repos
 
 O administrador pode publicar pela aba **Actions → Publicar Recall no Firebase → Run workflow**. Configure uma conta de serviço de publicação em `recall-806ea` e uma identidade federada do Google Cloud que permita a emissão de credenciais para o repositório `pedrowenz-a17y/Recall` somente a partir de `refs/heads/main`. Conceda à conta os acessos necessários a Hosting, regras e índices do Firestore. [Federação de identidade com GitHub Actions](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines#github-actions)
 
-A configuração padrão usa o pool `recall-github`, o provedor `github-actions` no projeto de número `914616856493` e a conta de serviço `recall-deploy@recall-806ea.iam.gserviceaccount.com`. Crie esses recursos no Google Cloud e conceda a representação da conta somente ao repositório autorizado. A identidade precisa de permissão para publicar o Hosting e aplicar as regras e os índices do Firestore.
+A configuração padrão usa o pool `recall-github`, o provedor `github-actions` no projeto de número `914616856493` e a conta de serviço `recall-github@recall-806ea.iam.gserviceaccount.com`. Crie esses recursos no Google Cloud e conceda a representação da conta somente ao repositório autorizado. A identidade precisa de permissão para publicar o Hosting e aplicar as regras e os índices do Firestore.
 
 Para usar outros identificadores, defina as duas primeiras variáveis em conjunto em **Settings → Secrets and variables → Actions → Variables**. Se apenas uma delas existir, o fluxo interrompe a publicação.
 

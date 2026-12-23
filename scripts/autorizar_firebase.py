@@ -5,7 +5,7 @@ import time
 
 PROJECT = "recall-806ea"
 NUMBER = "914616856493"
-ACCOUNT = "recall-deploy"
+ACCOUNT = "recall-github"
 EMAIL = f"{ACCOUNT}@{PROJECT}.iam.gserviceaccount.com"
 POOL = "recall-github"
 PROVIDER = "github-actions"
@@ -47,14 +47,15 @@ def configure():
     print("Projeto", PROJECT, "·", NUMBER)
     print("Autorizar pedrowenz-a17y/Recall, publicação manual da main, por identidade federada.")
     print("O fluxo poderá publicar no Hosting e alterar as regras e os índices do Firestore.")
-    print("Serão ativadas APIs de identidade e criados um pool, um provedor e uma conta de serviço dedicada.")
+    print("Conta de serviço dedicada:", EMAIL)
+    print("Serão ativadas APIs de identidade e configurados o pool e o provedor do GitHub.")
     print("Nenhuma chave será gerada. Este script não altera o plano de faturamento.")
     check(input("Digite SIM para autorizar ou Enter para cancelar. ").strip() == "SIM", "Cancelado.")
     cloud("services", "enable", "iam.googleapis.com", "iamcredentials.googleapis.com",
           "sts.googleapis.com", "cloudresourcemanager.googleapis.com", write=True)
     accounts = cloud("iam", "service-accounts", "list")
     existing = next((a for a in accounts if a["email"] == EMAIL), None)
-    check(not existing or (existing.get("displayName") == LABEL and not existing.get("disabled")),
+    check(not existing or (existing.get("displayName") in (LABEL, ACCOUNT) and not existing.get("disabled")),
           "A conta de serviço já existe com outra configuração. Confira o IAM antes de prosseguir.")
     policy = cloud("projects", "get-iam-policy", PROJECT)
     for binding in policy.get("bindings", []):
@@ -64,7 +65,7 @@ def configure():
     pools = cloud(*GROUP, "list", LOCATION)
     pool = next((p for p in pools if p["name"] == RESOURCE), None)
     if pool:
-        check(pool.get("displayName") == LABEL and pool.get("state") == "ACTIVE" and not pool.get("disabled"),
+        check(pool.get("displayName") in (LABEL, POOL) and pool.get("state") == "ACTIVE" and not pool.get("disabled"),
               "O pool existente tem outra configuração. Confira a federação de identidade.")
     else:
         cloud(*GROUP, "create", POOL, LOCATION, "--display-name=" + LABEL, write=True)
