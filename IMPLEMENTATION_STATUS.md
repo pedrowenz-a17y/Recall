@@ -1,5 +1,9 @@
 # Estado da implementação
 
+## Conclusão do tutorial · 0.6.4
+
+Após concluir o tutorial, os atalhos desaparecem do início e da barra lateral. A opção **Refazer tutorial** passa para **Configurações → Geral** e zera o progresso apenas ao ser acionada. O mesmo marcador local é lido para quem já terminou as seis etapas na versão anterior. O teste de interface desktop passou, incluindo o reinício por Configurações. O [teste da extensão no Chromium do Playwright](https://github.com/pedrowenz-a17y/Recall/actions/runs/51454485525) passou com o fluxo de pareamento, recusa sem autorização e gravação de legendas fictícias.
+
 ## Tutorial no app · 0.6.3
 
 O tutorial fica acima do perfil com seis etapas específicas da web ou do Windows. O guia destaca os controles reais. Se um controle não estiver na tela, mostra o caminho sem descartar um editor aberto. Apenas o número da etapa é guardado no armazenamento local do dispositivo, separado por versão web ou desktop. Pode-se fechar, continuar ou refazer. O tutorial público de cinco seções permanece em /tutorial.html.

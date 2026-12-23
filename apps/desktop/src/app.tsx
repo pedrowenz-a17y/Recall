@@ -225,7 +225,7 @@ export function App() {
               <div className="hero-content">
                 <h1>Suas conversas,<em>em palavras.</em></h1>
                 <p>Grave uma chamada ou organize uma transcrição.</p>
-                <div className="hero-actions"><button data-tour="record" className="button primary hero-button" onClick={() => void openAudio()}><AudioLines size={18} /> Transcrever áudio</button><button className="button secondary" onClick={tour.start}><BookOpen size={16} /> {tour.label}</button></div>
+                <div className="hero-actions"><button data-tour="record" className="button primary hero-button" onClick={() => void openAudio()}><AudioLines size={18} /> Transcrever áudio</button>{!tour.replay && <button className="button secondary" onClick={tour.start}><BookOpen size={16} /> Tutorial</button>}</div>
               </div>
               <SoundPrint />
             </section>
@@ -264,7 +264,7 @@ export function App() {
     </>}
     {(dialog === 'manual' || dialog === 'import') && <CreateDialog initial={dialog} initialPatient={clientCode} onClose={() => setDialog(undefined)}
       onCreate={created => { setDialog(undefined); openConversation(created); reload(); setNotice('Conversa criada.') }} />}
-    {(dialog === 'settings' || dialog === 'models' || dialog === 'meet') && <SettingsDialog
+    {(dialog === 'settings' || dialog === 'models' || dialog === 'meet') && <SettingsDialog onReplay={tour.replay}
       tab={dialog === 'settings' ? 'general' : dialog} theme={theme} setTheme={setTheme} status={status} onChanged={reload} onBackup={() => setDialog('backup')} onClose={() => setDialog(undefined)} />}
     {(dialog === 'backup' || dialog === 'restore') && <BackupDialog restore={dialog === 'restore'} deviceKey={status.device_key} onClose={() => setDialog(undefined)}
       onRestored={data => { setStatus(data); setDialog(undefined); setNotice('Backup restaurado. Entre para continuar.') }}

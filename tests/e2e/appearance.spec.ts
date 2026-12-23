@@ -190,7 +190,13 @@ test('tutorial do Windows abre no início e orienta sobre extensão e IA local',
     await expect(dialog.getByRole('heading',{name:'Conheça as Skills'})).toBeVisible()
     await dialog.getByRole('button',{name:'Concluir'}).click()
     await expect(dialog).toHaveCount(0)
-    await expect(meter).toContainText('6/6')
+    await expect(meter).toHaveCount(0)
+    await expect(page.getByRole('button',{name:/tutorial/i})).toHaveCount(0)
+    await page.getByRole('button',{name:'Configurações'}).click()
+    await page.getByRole('button',{name:'Refazer tutorial'}).click()
+    await expect(dialog.getByRole('heading',{name:'Conecte a extensão'})).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(meter).toContainText('0/6')
   } finally {
     await page.request.post('/api/call',{data:{op:'lock'}})
   }

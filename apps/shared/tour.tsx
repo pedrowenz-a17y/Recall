@@ -55,15 +55,14 @@ export function useTour(desktop = false, prepare?:()=>void) {
     if (finished) move(0)
     setOpen(true)
   }
-  const label = finished ? 'Refazer tutorial' : 'Tutorial'
-  const meter = <button className="tour-launch" type="button" title={label} aria-label={label}
+  const meter = !finished && <button className="tour-launch" type="button" title="Tutorial" aria-label="Tutorial"
     aria-description={progress+' de '+steps.length+' etapas concluídas'} onClick={start}>
-    {finished ? <Check size={18}/> : <GraduationCap size={19}/>}
-    <span>{label}</span><small>{progress}/{steps.length}</small>
+    <GraduationCap size={19}/>
+    <span>Tutorial</span><small>{progress}/{steps.length}</small>
     <progress aria-label="Progresso do tutorial" value={progress} max={steps.length}/>
   </button>
   const dialog = open && createPortal(<TourDialog steps={steps} index={progress} move={move} dismiss={()=>setOpen(false)}/>,document.body)
-  return { meter, dialog, start, label, target: open ? steps[progress].target : undefined }
+  return { meter, dialog, start, replay: finished ? start : undefined, target: open ? steps[progress].target : undefined }
 }
 
 function TourDialog({steps,index,move,dismiss}:{steps:Stop[];index:number;move:(i:number)=>void;dismiss:()=>void}) {

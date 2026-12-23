@@ -220,7 +220,8 @@ export function ConversationDialog({ conversation, onClose, onSaved }: {
   </Modal>
 }
 
-export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChanged, onBackup }: {
+export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChanged, onBackup, onReplay }: {
+  onReplay?: () => void
   tab: 'general' | 'models' | 'meet'; theme: Theme; setTheme: (theme: Theme) => void
   status: Status; onClose: () => void; onChanged: () => void; onBackup: () => void
 }) {
@@ -311,6 +312,7 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
           <button key={key} type="button" aria-pressed={view === key} onClick={() => { setView(key); setError(''); setNotice('') }}><Icon size={15} />{label}</button>)}
       </div>
       {view === 'general' && <>
+        {status.unlocked && onReplay && <button type="button" className="button secondary" onClick={()=>{onClose();onReplay()}}>Refazer tutorial</button>}
         <div className="settings-row"><div><strong>Aparência</strong><p>Escolha como o Recall é exibido neste dispositivo.</p></div></div>
         <div className="segmented">{([['light', 'Claro', Sun], ['dark', 'Escuro', Moon], ['system', 'Sistema', Monitor]] as const).map(([key, label, Icon]) =>
           <button key={key} type="button" aria-pressed={theme === key} onClick={() => setTheme(key)}><Icon size={16} />{label}</button>)}</div>

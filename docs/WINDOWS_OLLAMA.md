@@ -1,6 +1,6 @@
 # Recall para Windows x64
 
-Use o arquivo de instalação `.exe` da versão 0.6.3 ou posterior. O instalador NSIS reúne a interface nativa, o Whisper Small, a extensão do Chrome e o Ollama para CPU. O aplicativo web instalado pelo navegador continua sendo um PWA. Ele não instala serviços nativos. O WebView2 pode precisar de conexão no primeiro uso em máquinas que não o tenham.
+Use o arquivo de instalação `.exe` da versão 0.6.4 ou posterior. O instalador NSIS reúne a interface nativa, o Whisper Small, a extensão do Chrome e o Ollama para CPU. O aplicativo web instalado pelo navegador continua sendo um PWA. Ele não instala serviços nativos. O WebView2 pode precisar de conexão no primeiro uso em máquinas que não o tenham.
 
 ## Primeira conversa
 

@@ -97,7 +97,7 @@ export function Sidebar({ editing,navigation, view, select, children,search }: {
       <div className="rail-space"/>
       <div className="tour-dock">
         {tour.meter}
-        <AccountMenu user={user} navigation={navigation} leave={leave} onNavigate={()=>setMenu(false)}/>
+        <AccountMenu onReplay={tour.replay} user={user} navigation={navigation} leave={leave} onNavigate={()=>setMenu(false)}/>
       </div>
       {tour.dialog}
     </nav>

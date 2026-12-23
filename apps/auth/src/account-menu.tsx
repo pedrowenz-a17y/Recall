@@ -9,10 +9,11 @@ type Props = {
   user: Navigation['user']
   leave: () => void
   navigation?: Navigation
+  onReplay?: () => void
   onNavigate?: () => void
 }
 
-export function AccountMenu({ user, navigation, leave, onNavigate }: Props) {
+export function AccountMenu({ user, navigation, leave, onNavigate, onReplay }: Props) {
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const popup = useRef<HTMLDivElement>(null)
@@ -68,7 +69,7 @@ export function AccountMenu({ user, navigation, leave, onNavigate }: Props) {
         onClick={()=>{dismiss();onNavigate?.();navigation.navigate('/perfil')}}>
         <UserRound size={17}/>Meu perfil
       </button>}
-      <SettingsMenu navigation={navigation} onNavigate={onNavigate} beforeOpen={dismiss}/>
+      <SettingsMenu onReplay={onReplay} navigation={navigation} onNavigate={onNavigate} beforeOpen={dismiss}/>
       <InstallApp beforeOpen={dismiss}/>
       <button type="button" className="account-exit" onClick={()=>{dismiss();leave()}}><LogOut size={17}/>Sair da conta</button>
     </div>

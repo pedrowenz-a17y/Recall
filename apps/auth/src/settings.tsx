@@ -108,9 +108,10 @@ function Reading() {
   </>
 }
 
-export function SettingsMenu({navigation,onNavigate,beforeOpen,publicLinks}:{navigation?:Navigation;onNavigate?:()=>void;beforeOpen?:()=>void;publicLinks?:boolean}) {
+export function SettingsMenu({navigation,onNavigate,beforeOpen,publicLinks,onReplay}:{onReplay?:()=>void;navigation?:Navigation;onNavigate?:()=>void;beforeOpen?:()=>void;publicLinks?:boolean}) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [section,setSection] = useState<Section>()
+  const sectionLabel = (key: Section, label: string) => navigation && key==='reading' ? 'Geral' : label
   const selected = sections.find(([key])=>key===section)
   const profile = navigation && !navigation.user.isAnonymous
   function close() { dialog.current?.close() }
@@ -144,11 +145,14 @@ export function SettingsMenu({navigation,onNavigate,beforeOpen,publicLinks}:{nav
       </header>
       <div className="preferences-body">
         <nav aria-label="Seções de configurações">{sections.map(([key,label,Icon])=>
-          <button key={key} className="secondary" aria-pressed={section===key} onClick={()=>choose(key)}><Icon size={17}/>{label}</button>)}
+          <button key={key} className="secondary" aria-pressed={section===key} onClick={()=>choose(key)}><Icon size={17}/>{sectionLabel(key,label)}</button>)}
         </nav>
         {selected && <section key={section} className="preferences-content">
-          <h3>{selected[1]}</h3>
-          {section==='reading' && <Reading/>}
+          <h3>{sectionLabel(selected[0],selected[1])}</h3>
+          {section==='reading' && <>
+            {onReplay && <button type="button" className="secondary" onClick={()=>{close();onReplay()}}><BookOpen size={16}/>Refazer tutorial</button>}
+            <Reading/>
+          </>}
           {section==='device' && <DeviceSettings/>}
           {section==='motion' && <MotionSettings initial={navigation?'home':'entry'} close={close}/>}
           {section==='profile' && (profile ? <>
