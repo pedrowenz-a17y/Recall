@@ -396,7 +396,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
         <p aria-live="polite">
           {gpu === undefined ? 'Verificando compatibilidade…' : <>
             {voxtral ? gpu ? 'Idioma automático · vários GB no primeiro uso.' : 'Voxtral requer WebGPU. Selecione outro modelo.'
-              : parakeet ? <>Idioma automático · cerca de 650 MB · <a target="_blank" rel="noopener noreferrer" href="/parakeet-license.txt">Licença</a></>
+              : parakeet ? <>Cerca de 650 MB · Revise falas curtas · <a target="_blank" rel="noopener noreferrer" href="/parakeet-license.txt">Licença</a></>
               : model ? model.name : recognizer === 'small' ? '190 MB no primeiro uso.' : 'Mais leve, com menor precisão.'}
           </>}
         </p>

@@ -159,7 +159,7 @@ test('Parakeet real reconhece português no navegador sem enviar o áudio',async
         worker.postMessage(message)
       })
     }
-    const words=(text:string)=>text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/\b3\b/g,'tres').match(/[a-z0-9]+/g)??[]
+    const words=(text:string)=>text.replace(/^\[Revisar áudio\] /,'').toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/\b3\b/g,'tres').match(/[a-z0-9]+/g)??[]
     // Word error rate includes substitutions, insertions and deletions.
     function score(reference:string, output:string) {
       const a=words(reference),b=words(output)
@@ -190,5 +190,6 @@ test('Parakeet real reconhece português no navegador sem enviar o áudio',async
   },asset)
   expect(denied).toEqual([])
   const counts=scores.map(pair=>pair.map(({errors,words})=>errors+'/'+words).join(' e ')).join(' | ')
+  expect(scores.slice(1),counts).toEqual([scores[0],scores[0],scores[0]])
   expect(scores[0].every(({errors,words})=>errors/words<=0.15),counts+' '+trace.slice(-6).join(', ')).toBe(true)
 })

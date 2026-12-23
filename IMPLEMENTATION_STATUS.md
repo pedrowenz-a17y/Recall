@@ -1,5 +1,11 @@
 # Estado da implementação
 
+## Avaliação do reconhecimento local
+
+O teste manual [51394759955](https://github.com/pedrowenz-a17y/Recall/actions/runs/51394759955) no Chromium executou o Parakeet v3 com pesos reais em CPU. Sem pausas extras, a distância por palavra foi de 5/15 e 0/26 nas duas amostras sintéticas. Na primeira amostra, acrescentar um segundo de silêncio digital em cada ponta elevou os erros para 9/15. A versão experimental agora remove silêncio digital nas bordas e sinaliza incerteza. A meta de no máximo 15% de erros por amostra não foi atingida nessa avaliação. Mantemos o Whisper Small como recomendação para português. Essa medição não prevê resultados de chamadas reais.
+
+O build web, o build do desktop e da extensão, 16 testes do núcleo Rust e o Clippy passaram no Linux. Houve dois testes ignorados pelo Rust. O tutorial passou no Chromium nos dois aplicativos. A captura foi verificada com fontes sintéticas. Foram usados 320, 375 e 1280 pixels nas verificações de layout sem contas reais.
+
 ## Ajuste 0.6.1
 
 A inspeção em Chromium mostrou que o ícone do tutorial cobria o rótulo da ação. A regra de tamanho da onda agora se aplica somente ao fundo e há uma asserção sobre o ícone. A fila da 0.6.0 foi cancelada antes da distribuição. Passaram 37 testes Node, 11 do Python e o build web. O Whisper Small reconheceu “A reunião” na amostra sintética com zumbido de 60 Hz após a filtragem. O acento em “áudio” ainda se perdeu nessa amostra.

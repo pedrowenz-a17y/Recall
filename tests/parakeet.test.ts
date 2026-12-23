@@ -31,3 +31,14 @@ test('Parakeet preserves spaces before accented Portuguese words and rejects ove
   words[0].text = 'x'.repeat(10001)
   await assert.rejects(recognizeParakeet(model, tone), /Invalid transcript/)
 })
+
+test('digital silence is trimmed at the edges and uncertain speech is marked for review',async()=>{
+  const audio=new Float32Array(9600)
+  audio[2000]=0.00002
+  audio[6799]=0.003
+  const model={async transcribe(pcm:Float32Array){
+    assert.deepEqual(pcm,audio.subarray(2000,6800))
+    return {words:[{text:'Olá',start_time:0,end_time:0.3,confidence:0.23}],utterance_text:'Olá',is_final:true}
+  }}
+  assert.equal(await recognizeParakeet(model,audio),'[Revisar áudio] Olá')
+})
