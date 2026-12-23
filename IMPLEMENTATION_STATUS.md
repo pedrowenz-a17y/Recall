@@ -1,5 +1,9 @@
 # Estado da implementação
 
+## Publicação e verificação por serviço
+
+A execução 51390064863 confirmou a autenticação federada e a compilação, mas a etapa conjunta de publicação falhou. O fluxo agora separa Hosting e Firestore, confere o HTML e o service worker públicos e permite repetir um único destino. Foram validados o YAML, a sintaxe do shell e quatro cenários locais de sucesso e falha da CLI simulada.
+
 ## Conta de publicação do Recall
 
 O fluxo manual e a configuração assistida usam a conta de serviço recall-github do projeto recall-806ea. O pool tem o mesmo nome e requer um provedor OIDC próprio. A validação local passou em cinco cenários do fluxo e nove testes de autorização com Google Cloud simulado, incluindo recursos criados no console e conta desativada. O resultado local não atesta a autorização no Google Cloud.

@@ -1,6 +1,12 @@
 name: Publicar Recall no Firebase
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: Serviço do Firebase
+        type: choice
+        default: both
+        options: [both, hosting, firestore]
 
 concurrency:
   group: recall-firebase-production
@@ -45,9 +51,56 @@ jobs:
       - run: npm ci
       - run: npm run build:auth
       - uses: google-github-actions/auth@v3
+        id: google
         with:
           workload_identity_provider: ${{ steps.identity.outputs.provider }}
           service_account: ${{ steps.identity.outputs.account }}
           project_id: recall-806ea
           token_format: access_token
-      - run: npx --yes firebase-tools@15.38.1 deploy --project recall-806ea --only hosting,firestore --non-interactive
+      - name: Publicar site e PWA
+        if: inputs.target != 'firestore'
+        run: python3 scripts/firebase-release.py hosting
+      - name: Conferir versão publicada no Hosting
+        if: inputs.target != 'firestore'
+        run: |
+          for file in index.html sw.js; do
+            for attempt in 1 2 3 4 5; do
+              if curl -fsS --max-time 15 "https://recall-806ea.web.app/$file?release=$GITHUB_SHA-$attempt" -o "$RUNNER_TEMP/$file" &&
+                cmp -s "apps/auth/dist/$file" "$RUNNER_TEMP/$file"; then
+                break
+              fi
+              if [ "$attempt" = 5 ]; then
+                echo "::error::Não foi possível confirmar $file no Firebase Hosting."
+                exit 1
+              fi
+              sleep 5
+            done
+          done
+      - name: Publicar regras e índices do Firestore
+        if: inputs.target != 'hosting'
+        run: python3 scripts/firebase-release.py firestore
+      - name: Verificar permissões de publicação em caso de falha
+        if: failure() && steps.google.outcome == 'success'
+        env:
+          DEPLOY_TOKEN: ${{ steps.google.outputs.access_token }}
+        run: |
+          python3 - <<'PYTHON'
+          import json, os, urllib.request
+          permissions = [
+              "firebase.projects.get", "firebasehosting.sites.update",
+              "serviceusage.services.get", "serviceusage.services.use",
+              "datastore.databases.get", "datastore.databases.getMetadata",
+              "datastore.indexes.create", "datastore.indexes.list", "datastore.indexes.update", "datastore.indexes.delete",
+              "firebaserules.releases.create", "firebaserules.releases.update", "firebaserules.releases.get",
+              "firebaserules.rulesets.create", "firebaserules.rulesets.get", "firebaserules.rulesets.test"
+          ]
+          req = urllib.request.Request(
+              "https://cloudresourcemanager.googleapis.com/v1/projects/recall-806ea:testIamPermissions",
+              data=json.dumps({"permissions": permissions}).encode(),
+              headers={"Authorization": "Bearer " + os.environ["DEPLOY_TOKEN"], "Content-Type": "application/json"})
+          with urllib.request.urlopen(req, timeout=15) as response:
+              available = json.load(response).get("permissions", [])
+          missing = [p for p in permissions if p not in available]
+          if missing:
+              print("::warning::Permissões ausentes na verificação do projeto — " + ", ".join(missing))
+          PYTHON
