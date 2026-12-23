@@ -14,12 +14,12 @@ const sources = [
   { key: 'file', label: 'Arquivo', Icon: FileAudio },
 ] as const
 
-type Recognizer = 'voxtral' | 'small' | 'tiny'
+type Recognizer = 'parakeet' | 'voxtral' | 'small' | 'tiny'
 const preference = 'recall:recognizer:v1'
 function preferredRecognizer(): Recognizer | undefined {
   try {
     const saved = localStorage.getItem(preference)
-    if (saved === 'voxtral' || saved === 'small' || saved === 'tiny') return saved
+    if (saved === 'parakeet' || saved === 'voxtral' || saved === 'small' || saved === 'tiny') return saved
   } catch {}
 }
 
@@ -62,7 +62,9 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
   useEffect(() => { void supportsVoxtral().then(setGpu) }, [])
   const recognizer = choice ?? (gpu ? 'voxtral' : 'small')
   const voxtral = recognizer === 'voxtral'
-  const engineName = voxtral ? 'Voxtral' : recognizer === 'small' ? 'Whisper Small' : 'Whisper Tiny'
+  const parakeet = recognizer === 'parakeet'
+  const whisper = !voxtral && !parakeet
+  const engineName = parakeet ? 'Parakeet' : voxtral ? 'Voxtral' : recognizer === 'small' ? 'Whisper Small' : 'Whisper Tiny'
   const [files,setFiles]=useState<Selection[]>([])
   const [keep,setKeep]=useState(true)
   const [activeFile,showFile]=useState('')
@@ -187,7 +189,9 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
     let engine: Worker
     const startupError = 'O navegador não conseguiu iniciar o ' + engineName + '.'
     try {
-      engine = voxtral
+      engine = parakeet
+        ? new Worker(new URL('./parakeet.worker.ts', import.meta.url), { type: 'module' })
+        : voxtral
         ? new Worker(new URL('./voxtral.worker.ts', import.meta.url), { type: 'module' })
         : new Worker('/whisper/audio-v2.js', { type: 'module' })
     } catch { fail(startupError); return }
@@ -287,7 +291,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
       setStatus('')
       sendNext()
     }
-    engine.postMessage(voxtral ? { type: 'load' } : { type: 'load', file: model, language, recognizer })
+    engine.postMessage(!whisper ? { type: 'load' } : { type: 'load', file: model, language, recognizer })
   }
 
   async function start() {
@@ -360,7 +364,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
         <label className="check"><input type="checkbox" checked={microphone} onChange={e => {
           if (!e.target.checked) stopTest()
           setMicrophone(e.target.checked)
-        }}/><span>Incluir meu microfone<small>{microphone?'Use fones para evitar que a fala da outra pessoa entre duas vezes.':'Desmarcado, o Recall ouve apenas o som compartilhado.'}</small></span></label>
+        }}/><span>Incluir meu microfone<small>{microphone?'Use fones para evitar eco.':'Somente o áudio da aba.'}</small></span></label>
       </div>}
       {isFile&&<>
         <label className="audio-picker" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();selectFiles(e.dataTransfer.files)}}>
@@ -385,22 +389,23 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
           }}>
             <option value="voxtral" disabled={!gpu}>Mistral · Voxtral Mini 4B</option>
             <option value="small">Whisper Small{model ? ' · PC' : ''}</option>
+            <option value="parakeet">NVIDIA · Parakeet v3 (beta)</option>
             <option value="tiny">Whisper Tiny · Leve</option>
           </select>
         </label>
         <p aria-live="polite">
           {gpu === undefined ? 'Verificando compatibilidade…' : <>
-            {!gpu && 'Voxtral requer WebGPU. Ative a aceleração gráfica no Chrome ou Edge. '}
-            {voxtral ? gpu && 'Idioma automático. O primeiro download usa vários GB. Prefira Wi-Fi.'
-              : model ? model.name : recognizer === 'small' ? 'Download inicial de 190 MB. Requer mais memória que o Tiny.' : 'Mais leve, com menor precisão. Download no primeiro uso.'}
+            {voxtral ? gpu ? 'Idioma automático · vários GB no primeiro uso.' : 'Voxtral requer WebGPU. Selecione outro modelo.'
+              : parakeet ? <>Idioma automático · cerca de 650 MB · <a target="_blank" rel="noopener noreferrer" href="/parakeet-license.txt">Licença</a></>
+              : model ? model.name : recognizer === 'small' ? '190 MB no primeiro uso.' : 'Mais leve, com menor precisão.'}
           </>}
         </p>
       </div>
-      {(usesMicrophone || !voxtral) && <details className="recorder-options" onToggle={event => { if (!event.currentTarget.open && micTest.current) stopTest() }}>
+      {(usesMicrophone || whisper) && <details className="recorder-options" onToggle={event => { if (!event.currentTarget.open && micTest.current) stopTest() }}>
         <summary><SlidersHorizontal size={16} aria-hidden="true"/> Configurações de áudio <ChevronDown className="disclosure" size={16} aria-hidden="true"/></summary>
         <div className="recorder-options-body">
           <div className="audio-options">
-            {!voxtral && <label>Idioma<select value={language} onChange={e=>setLanguage(e.target.value)}>
+            {whisper && <label>Idioma<select value={language} onChange={e=>setLanguage(e.target.value)}>
               {speechOptions.map(([key,label])=><option key={key} value={key}>{label}</option>)}
             </select></label>}
             {usesMicrophone && devices.length > 0 && <label>Entrada<select value={device} onChange={e=>setDevice(e.target.value)}>
@@ -412,7 +417,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
             {test!==undefined&&<meter aria-label="Nível do teste" value={test} min={0} max={100}/>}
           </div>}
           {recognizer === 'small' && <div className="model-row">
-            <div><strong>Whisper Small</strong><small>Se já tiver o arquivo ggml-small-q5_1.bin, use a cópia local.</small></div>
+            <div><strong>Whisper Small</strong><small>ggml-small-q5_1.bin</small></div>
             {model ? <button className="text-button" onClick={() => setModel(undefined)}>Usar download</button> :
             <label className="import-file secondary">Usar modelo do PC<input type="file" accept=".bin" onChange={event => setModel(event.target.files?.[0])}/></label>}
           </div>}
@@ -421,7 +426,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
       <div className="recorder-permissions">
         <label className="check">
           <input type="checkbox" disabled={files.length>1} checked={privateReview} onChange={event=>setPrivateReview(event.target.checked)}/>
-          <span>Só revisar e copiar<small>Sem rascunho automático. Você decide se guarda o texto na revisão.</small></span>
+          <span>Só revisar e copiar<small>Sem rascunho automático. Salve antes de fechar.</small></span>
         </label>
         {!isFile && <label className="check"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)}/> Tenho autorização dos participantes para transcrever.</label>}
       </div>
@@ -464,7 +469,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
     {result.length > 100000 && <p role="alert">O texto excede o limite de 100 mil caracteres. Baixe o TXT completo ao terminar e importe em partes.</p>}
     {!isFile && !listening && result && (result.length>100000 || pending>0 || stalled) && <button className="secondary" onClick={()=>downloadFile('Recall',result,'txt')}>{pending?'Baixar TXT parcial':'Baixar TXT completo'}</button>}
     {error && <p role="alert">{error}</p>}
-    {!voxtral && phase==='setup' && language!=='pt' && <button className="text-button" onClick={()=>setLanguage('pt')}>Conversando em português? Usar Português</button>}
+    {whisper && phase==='setup' && language!=='pt' && <button className="text-button" onClick={()=>setLanguage('pt')}>Conversando em português? Usar Português</button>}
     {phase==='setup'&&isFile&&files.some(v=>v.status==='Concluído')&&<button className="secondary" onClick={close}>Ver arquivos prontos</button>}
     <p className="privacy">O áudio fica neste dispositivo.{!privateReview && ' Ao salvar na conta, o texto vai para a nuvem.'}</p>
   </dialog>

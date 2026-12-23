@@ -1,0 +1,44 @@
+#root:has(.lesson-page){display:block}
+main.lesson-page{padding:0 20px 52px;margin:auto;width:min(100%,800px)}
+.lesson-page header,.lesson-head,.lesson-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lesson-page header{height:84px;border-bottom:1px solid var(--line)}
+.lesson-page header a{display:flex;align-items:center;gap:9px;color:var(--ink);text-decoration:none;font-weight:600}
+.lesson-page header a:first-child{font-size:23px;letter-spacing:-.05em}
+.lesson-page header svg,.lesson-page>div:first-of-type p{color:var(--accent)}
+.lesson-page>div:first-of-type p{margin:clamp(28px,6vh,64px) 0 9px;font-weight:550}
+.lesson-page h1{font-size:clamp(33px,5vw,54px);letter-spacing:-.06em;margin:0 0 30px;line-height:1.04}
+dialog.lesson-dialog{width:min(94vw,600px);padding:clamp(16px,4vw,30px);max-height:94dvh}
+.lesson-head{margin-bottom:14px;font-size:19px}
+.lesson-head button{padding:8px;min-height:34px}
+button.lesson-launch{display:flex;align-items:center;justify-content:center;gap:8px;margin:auto;min-height:40px;background:none;color:var(--muted);font-size:14px;border:0}
+button.lesson-launch:hover:enabled{background:var(--hover);color:var(--ink)}
+.lesson{--key:var(--accent,#ef8247);--stroke:var(--line,var(--border));min-width:0}
+.lesson nav{display:flex;border-bottom:1px solid var(--stroke);padding:0;gap:0}
+.lesson nav button,.lesson-actions :is(button,a){display:flex;align-items:center;justify-content:center;gap:7px;border:0;cursor:pointer;font:inherit;font-size:14px;font-weight:530;line-height:1.35}
+.lesson nav button{flex:1;padding:10px 2px;flex-wrap:wrap;gap:5px;min-height:46px;border-radius:0;margin-bottom:-1px;background:transparent;color:var(--muted);border-bottom:2px solid transparent}
+.lesson nav button span{font-size:11px;font-variant-numeric:tabular-nums}
+.lesson nav button[aria-current]{border-color:var(--key);color:var(--ink)}
+.lesson nav button[aria-current] span{color:var(--key)}
+.lesson nav button:hover:enabled,.lesson-actions button:first-child:hover:enabled{background:var(--hover);color:var(--ink)}
+.lesson-demo{display:grid;place-items:center;position:relative;overflow:hidden;height:clamp(106px,18vh,175px);border-radius:18px;background:radial-gradient(ellipse at 50% 130%,#76381a,transparent 75%),#111012;margin:22px 0}
+.lesson-demo svg:first-child:only-child,.lesson-demo>svg{position:absolute;inset:0;width:100%;height:100%;stroke:#ff914f;stroke-width:2.4;stroke-linecap:round}
+.lesson-demo b{z-index:1;display:flex;gap:10px;align-items:center;color:#fff;font-weight:550;font-size:15px;letter-spacing:-.02em;border:1px solid #ffffff36;padding:15px 20px;border-radius:40px;background:#211c1a;box-shadow:0 3px 25px 14px #140e09aa}
+.lesson-demo b svg{color:#ffa261}
+.lesson h2{margin:0 0 10px;color:var(--ink);font-size:clamp(23px,3vw,30px);letter-spacing:-.045em;line-height:1.16}
+.lesson p{font-size:15px;line-height:1.6;margin:0;color:var(--ink)}
+.lesson p.lesson-tip{padding-left:14px;border-left:2px solid var(--key);color:var(--muted);margin:18px 0;font-size:14px}
+.lesson-actions{border-top:1px solid var(--stroke);padding-top:18px;margin-top:24px}
+.lesson-actions :is(button,a){min-height:44px;padding:0 18px;text-decoration:none;border-radius:28px;color:var(--bg);background:var(--ink)}
+.lesson-actions button:first-child{color:var(--muted);background:none}
+.lesson-actions button:disabled{opacity:.45;cursor:default}
+.lesson-actions :is(button,a):last-child:hover{background:#ff995e;color:#221108}
+@media(max-width:580px){
+ .lesson nav button{font-size:12px;flex-direction:column;gap:3px}
+ .lesson-demo{margin:16px 0}
+ .lesson-actions :is(button,a){padding:0 12px}
+ .lesson-page header{height:64px}
+}
+@media(prefers-reduced-motion:no-preference){
+ :root:not([data-panels=false]) .lesson-demo b{animation:lesson-arrive .33s ease-out}
+ @keyframes lesson-arrive{from{opacity:.1;transform:translateY(6px)}}
+}

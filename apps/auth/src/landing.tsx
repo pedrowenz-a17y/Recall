@@ -20,7 +20,7 @@ const modes=[
   {label:'Mapa mental',icon:Network,copy:'Conecte ideias e tarefas. Selecione um tópico para abrir a fala de origem.'},
 ]
 const faq=[
-  ['Preciso instalar o Recall?', 'Você pode usar o navegador ou instalar o Recall pelo menu do aplicativo. As duas opções usam a mesma versão web.'],
+  ['Preciso instalar o Recall?', 'Use o Recall no navegador ou instale o aplicativo web. A edição para Windows tem instalador próprio e suporte ao Ollama.'],
   ['Posso transcrever uma reunião?', 'Sim. Em Capturar reunião, selecione a aba e permita o compartilhamento de áudio. A disponibilidade depende do navegador e do dispositivo. Peça autorização aos participantes antes de gravar.'],
   ['Como acesso as conversas em outro dispositivo?', 'Entre com a mesma conta verificada e abra Conversas. O texto salvo na conta fica disponível nos seus dispositivos. Os arquivos de áudio permanecem no aparelho de origem.'],
 ]
@@ -168,7 +168,7 @@ export function Landing(){
           <nav id="public-menu" aria-label="Sobre o Recall" data-expanded={menu} onClick={()=>setMenu(false)}>
             <a href="#recursos">Como funciona</a>
             <a href="#privacidade">Privacidade</a>
-            <a href="#duvidas">Dúvidas</a>
+            <a href="/tutorial.html">Tutorial</a>
             <a href="#aplicativo">Aplicativo</a>
           </nav>
           <a className="public-login" href="/app">Entrar <ArrowUpRight size={16}/></a>
@@ -197,12 +197,12 @@ export function Landing(){
           <article>
             <LockKeyhole size={24} strokeWidth={1.5}/>
             <h3>Transcrição local</h3>
-            <p>Voxtral e Whisper rodam no aparelho e podem pedir um download inicial. O áudio não é sincronizado automaticamente. Em Revisar e copiar, o texto é temporário.</p>
+            <p>Os modelos rodam no aparelho após o primeiro download. Seu áudio fica nele.</p>
           </article>
           <article>
             <Cloud size={26} strokeWidth={1.5}/>
             <h3>Seu texto, onde precisar</h3>
-            <p>O Firebase sincroniza o texto salvo na conta. O Gemini recebe conteúdo com sua autorização. O navegador não oferece o cofre SQLCipher da versão desktop.</p>
+            <p>O texto salvo na conta é sincronizado. A IA na nuvem só recebe conteúdo com sua autorização.</p>
           </article>
         </div>
       </section>
@@ -212,7 +212,7 @@ export function Landing(){
       </section>
       <section id="aplicativo" className="closing" aria-labelledby="closing-title">
         <h2 id="closing-title">Use onde preferir.</h2>
-        <p>Abra no navegador ou instale no computador e no celular.</p>
+        <p>No navegador, no computador ou no celular.</p>
         <div className="cover-actions">
           <a className="try-recall" href="/app">Abrir o Recall <ArrowRight size={18}/></a>
           <InstallApp/>

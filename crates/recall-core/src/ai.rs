@@ -13,22 +13,26 @@ const BASE: &str = "http://127.0.0.1:11434";
 const NO_EVIDENCE: &str = "Não encontrei evidências suficientes na transcrição desta conversa.";
 
 impl App {
-    fn ollama_url(&self, path: &str) -> String {
+    async fn ollama_url(&self, path: &str) -> Result<String> {
+        #[cfg(windows)]
+        if let Some(runtime) = &self.bundled_ollama {
+            return runtime.url(&self.ollama, path).await;
+        }
         #[cfg(test)]
         if let Some(url) = &self.ollama_test_url {
-            return format!("{url}{path}");
+            return Ok(format!("{url}{path}"));
         }
-        format!("{BASE}{path}")
+        Ok(format!("{BASE}{path}"))
     }
 
     pub(crate) async fn models(&self) -> Result<Value> {
         let body = self
             .ollama
-            .get(self.ollama_url("/api/tags"))
+            .get(self.ollama_url("/api/tags").await?)
             .timeout(std::time::Duration::from_secs(3))
             .send()
             .await
-            .map_err(|_| Error::user("Ollama indisponível em 127.0.0.1:11434."))?
+            .map_err(|_| Error::user("Ollama local indisponível."))?
             .error_for_status()
             .map_err(|_| Error::user("O Ollama não aceitou a consulta de modelos."))?
             .json::<Value>()
@@ -248,7 +252,7 @@ impl App {
 
     pub(crate) async fn ollama_json(&self, path: &str, data: Value) -> Result<Value> {
         self.ollama
-            .post(self.ollama_url(path))
+            .post(self.ollama_url(path).await?)
             .json(&data)
             .send()
             .await

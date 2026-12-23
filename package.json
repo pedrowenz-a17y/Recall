@@ -34,6 +34,7 @@
     "mediabunny": "^1.66.7",
     "motion": "^15.0.2",
     "onnxruntime-web": "1.31.0-dev.20260914-8d85527a0",
+    "parakeet.js": "1.4.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
@@ -52,6 +53,9 @@
     "vite": "^7.3.1"
   },
   "overrides": {
+    "parakeet.js": {
+      "onnxruntime-web": "$onnxruntime-web"
+    },
     "@firebase/firestore": {
       "@grpc/grpc-js": "1.13.7"
     }

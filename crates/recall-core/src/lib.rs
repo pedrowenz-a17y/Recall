@@ -1,5 +1,7 @@
 mod ai;
 mod backup;
+#[cfg(windows)]
+mod bundled_ollama;
 pub mod capture;
 mod care;
 mod compare;
@@ -95,6 +97,8 @@ pub struct App {
     session: Mutex<Session>,
     capture_ready: std::sync::atomic::AtomicBool,
     ollama: reqwest::Client,
+    #[cfg(windows)]
+    bundled_ollama: Option<bundled_ollama::BundledOllama>,
     #[cfg(test)]
     ollama_test_url: Option<String>,
 }
@@ -122,6 +126,8 @@ impl App {
         Ok(Self {
             path,
             ollama,
+            #[cfg(windows)]
+            bundled_ollama: None,
             #[cfg(test)]
             ollama_test_url: None,
             capture_ready: false.into(),

@@ -1,3 +1,4 @@
+import { TutorialPage } from '../../shared/tutorial'
 import { Reader } from "./invite"
 import { initializeApp, type FirebaseOptions } from 'firebase/app'
 import {
@@ -115,6 +116,10 @@ async function hostingConfig(): Promise<FirebaseOptions> {
 
 const root = createRoot(document.getElementById('root')!)
 async function start() {
+  if (location.pathname === '/tutorial.html') {
+    root.render(<ErrorScreen><TutorialPage/></ErrorScreen>)
+    return
+  }
   if (location.pathname === "/" && location.hash.startsWith("#convite=")) { root.render(<Reader data={location.hash.slice(9)}/>); return }
   const params = new URLSearchParams(location.search)
   // Old installations launch at / and older bookmarks use /?signin=…

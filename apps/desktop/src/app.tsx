@@ -1,9 +1,10 @@
+import { Tutorial } from '../../shared/tutorial'
 import { useMotion } from './motion'
 import { LaunchIntro } from './launch-intro'
 import { SoundPrint } from './sound-print'
 import {
-  ArrowDownToLine, ArrowLeft, ArrowUpRight, AudioLines, ChevronRight, CircleHelp, Command,
-  Database, FileText, Folder, GitCompareArrows, HardDrive, House, LockKeyhole, MessageSquare, PanelLeft,
+  ArrowDownToLine, ArrowUpRight, AudioLines, ChevronRight, CircleHelp, Command,
+  FileText, Folder, GitCompareArrows, HardDrive, House, LockKeyhole, MessageSquare, PanelLeft,
   Users, BookOpen, Pin, Plus, Search, Settings as SettingsIcon, ShieldCheck, Sparkles, Video,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -190,7 +191,7 @@ export function App() {
         <button className="nav-item" onClick={() => setDialog('skills')}><Sparkles size={17} /><span>Biblioteca de Skills</span></button>
         <button className="nav-item" onClick={() => setDialog('models')}><Sparkles size={17} /><span>Modelos de IA</span></button>
         <button className="nav-item" onClick={() => setDialog('settings')}><SettingsIcon size={17} aria-hidden="true" /><span>Configurações</span></button>
-        <button className="nav-item" onClick={() => setDialog('help')}><CircleHelp size={17} /><span>Central de ajuda</span></button>
+        <button className="nav-item" onClick={() => setDialog('help')}><CircleHelp size={17} /><span>Tutorial</span></button>
         <button className="storage-tile" onClick={() => void lock()}>
           <div className="storage-icon"><ShieldCheck size={18} /></div>
           <div><strong>{status.guest ? 'Visitante' : status.demo ? 'Demonstração' : status.cloud ? 'Conta Recall' : 'Conta local'}</strong><small>{status.guest ? 'Encerrar sessão' : status.demo ? 'Sair da demonstração' : 'Sair da conta'}</small></div>
@@ -221,8 +222,8 @@ export function App() {
             <section className="hero">
               <div className="hero-content">
                 <h1>Suas conversas,<em>em palavras.</em></h1>
-                <p>Transcreva o áudio da chamada, revise suas anotações e encontre cada conversa no seu cofre local.</p>
-                <div className="hero-actions"><button className="button primary hero-button" onClick={() => void openAudio()}><AudioLines size={18} /> Transcrever áudio</button><button className="button secondary" onClick={() => start('manual')}><Plus size={16} /> Nova conversa</button></div>
+                <p>Grave uma chamada ou organize uma transcrição.</p>
+                <div className="hero-actions"><button className="button primary hero-button" onClick={() => void openAudio()}><AudioLines size={18} /> Transcrever áudio</button><button className="button secondary" onClick={() => setDialog('help')}><BookOpen size={16} /> Tutorial</button></div>
               </div>
               <SoundPrint />
             </section>
@@ -277,14 +278,8 @@ export function App() {
     {dialog === 'delete' && active && <DeleteDialog conversation={active} onClose={() => setDialog(undefined)} onDeleted={() => {
       setDialog(undefined); home(); reload(); setNotice('Conversa excluída.')
     }} />}
-    {dialog === 'help' && <Modal title="Central de ajuda" onClose={() => setDialog(undefined)}>
-      <div className="dialog-body stack"><div className="help-item"><Database size={20} /><div><strong>Proteção local</strong>
-        <p>Crie seu cofre e guarde a senha. Use a demonstração para explorar com informações fictícias.</p></div></div>
-        <div className="help-item"><Video size={20} /><div><strong>Captura autorizada</strong>
-          <p>Instale a extensão, faça o pareamento nas configurações e confirme a autorização na reunião.</p></div></div>
-        <div className="help-item"><Sparkles size={20} /><div><strong>IA no dispositivo</strong>
-          <p>Execute o Ollama, selecione um modelo local e faça perguntas em uma conversa com transcrição.</p></div></div>
-        <button className="button secondary" onClick={() => setDialog(undefined)}><ArrowLeft size={15} /> Voltar</button></div>
+    {dialog === 'help' && <Modal title="Tutorial" onClose={() => setDialog(undefined)}>
+      <div className="dialog-body"><Tutorial desktop done={()=>setDialog(undefined)}/></div>
     </Modal>}
     {notice && <div className="toast" role="status"><ShieldCheck size={18} />{notice}</div>}
   </div>

@@ -8,7 +8,7 @@ Veja o [estado da implementação](IMPLEMENTATION_STATUS.md), a [arquitetura](do
 
 **Candidata Premium em avaliação, 13/12/2026** · [Vídeo com a voz da ElevenLabs](entrega/Recall-Premium-ElevenLabs.mp4) · [Telas, builds, testes e limitações](entrega/premium/README.md) · [Andamento](RECALL_PREMIUM_UPDATE_STATUS.md)
 
-A apresentação pública fica em `/` e o aplicativo em `/app`. Escolha **Criar conta** ou **Entrar** na página inicial. **Ver exemplo** abre a demonstração interativa. Use **Explorar exemplos** para abrir uma conversa fictícia. Abra **Configurações** para escolher o movimento, a paleta e o som. No início, **Iniciar gravação** seleciona o microfone. **Capturar reunião** seleciona o áudio compartilhado onde houver suporte. **Importar áudio ou vídeo** transcreve no aparelho. Em **Modelo de transcrição**, o Recall oferece Voxtral Mini 4B da Mistral em máquinas com WebGPU e Whisper Small ou Tiny. O Voxtral detecta o idioma e baixa vários GB no primeiro uso. Sem WebGPU, a seleção inicial é o Small, de 190 MB. Uma falha de processamento permite escolher outro modelo manualmente. **Mais opções → Importar texto** recebe transcrições prontas.
+A apresentação pública fica em `/`, o [tutorial](https://recall-806ea.web.app/tutorial.html) em `/tutorial.html` e o aplicativo em `/app`. Escolha **Criar conta** ou **Entrar** na página inicial. **Ver exemplo** abre a demonstração interativa. Use **Explorar exemplos** para abrir uma conversa fictícia. Abra **Configurações** para escolher o movimento, a paleta e o som. No início, **Iniciar gravação** seleciona o microfone. **Capturar reunião** seleciona o áudio compartilhado onde houver suporte. **Importar áudio ou vídeo** transcreve no aparelho. Em **Modelo de transcrição**, o Recall oferece Voxtral Mini 4B da Mistral em máquinas com WebGPU, Whisper Small ou Tiny e NVIDIA Parakeet v3 experimental em CPU (cerca de 650 MB no primeiro uso). O Voxtral detecta o idioma e baixa vários GB no primeiro uso. Sem WebGPU, a seleção inicial é o Small, de 190 MB. Uma falha de processamento permite escolher outro modelo manualmente. **Mais opções → Importar texto** recebe transcrições prontas.
 
 Em uma conversa, abra **Revisar trechos** para corrigir o texto ou **Relatórios** para escolher fontes, editar e exportar. A conta verificada sincroniza o texto salvo. As cópias de áudio são opcionais e locais. Para usar outro sistema sem criar histórico, escolha **Revisar e copiar**.
 
@@ -38,7 +38,7 @@ O comando de produção é `npm run build:auth`. O conteúdo publicado vem de `a
 
 ## Download para Windows
 
-O instalador 0.5.9 para Windows x64 inclui o Recall, o Whisper e a extensão Chrome em um único arquivo. O login e a IA pela internet dependem da publicação do projeto no Firebase. [Baixar no GitHub](https://github.com/pedrowenz-a17y/Recall/releases/tag/v0.5.9)
+O instalador 0.6.0 para Windows x64 inclui o Recall, o Whisper Small, o Ollama para CPU e a extensão Chrome em um único arquivo. [Instalação e primeiro uso](docs/WINDOWS_OLLAMA.md) · [Versões para Windows](https://github.com/pedrowenz-a17y/Recall/releases)
 
 Para usar Google, Apple ou e-mail pelo Firebase, configure um projeto e publique a página de entrada do Recall. [Configurar Firebase Authentication](docs/FIREBASE_AUTH.md)
 

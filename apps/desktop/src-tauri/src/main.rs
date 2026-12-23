@@ -279,11 +279,25 @@ fn play_chime() {
     }
 }
 
+#[tauri::command]
+async fn install_local_model(app: State<'_, Arc<App>>) -> Result<String, String> {
+    #[cfg(windows)]
+    return app.install_local_model().await.map_err(|e| e.to_string());
+    #[cfg(not(windows))]
+    {
+        let _ = app;
+        Err("A instalação integrada requer o Recall para Windows.".into())
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .setup(|handle| {
             let folder = handle.path().app_local_data_dir()?;
-            let app = Arc::new(App::new(folder.join("cofre.sqlite"))?);
+            let app = App::new(folder.join("cofre.sqlite"))?;
+            #[cfg(windows)]
+            let app = app.use_bundled_ollama();
+            let app = Arc::new(app);
             handle.manage(FirebaseConfiguration(
                 firebase_configuration(&folder),
                 folder.join("vault-key.dpapi"),
@@ -294,6 +308,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             call,
+            install_local_model,
             firebase_enabled,
             firebase_cloud_list,
             firebase_cloud_write,
@@ -305,6 +320,13 @@ fn main() {
             open_audio_panel,
             open_extensions_page
         ])
-        .run(tauri::generate_context!())
-        .expect("Falha ao iniciar Recall AI");
+        .build(tauri::generate_context!())
+        .expect("Falha ao iniciar Recall AI")
+        .run(|_handle, _event| {
+            #[cfg(windows)]
+            if let tauri::RunEvent::Exit = _event {
+                let app = _handle.state::<Arc<App>>();
+                tauri::async_runtime::block_on(app.stop_bundled_ollama());
+            }
+        });
 }

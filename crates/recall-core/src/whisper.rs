@@ -52,6 +52,9 @@ pub(crate) async fn transcribe(pcm: &[u8]) -> Result<String, &'static str> {
 
     cmd.arg("-m")
         .arg(model)
+        // Match the local web decoder. Never raise the sampling temperature
+        // on uncertain audio and suppress special non-speech tokens.
+        .args(["--temperature", "0", "--no-fallback", "--suppress-nst"])
         // With stdin, whisper.cpp defaults the output name to "-". In v1.9.2
         // the text exporter then opens CON on Windows instead of the stdout pipe.
         // A distinct basename enables the stdout callback. With no exporter

@@ -4,11 +4,16 @@ on:
   push:
     tags: ['v[0-9]*', 'recall-0.5.11']
   workflow_dispatch:
+    inputs:
+      windows_only:
+        type: boolean
+        description: Gerar e verificar apenas o instalador Windows
+        default: false
 permissions:
   contents: read
 jobs:
   checks:
-    if: github.ref_type != 'tag'
+    if: github.ref_type != 'tag' && !inputs.windows_only
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -47,6 +52,7 @@ jobs:
       - run: rustup update stable
       - run: rustup target add x86_64-pc-windows-msvc
       - run: npm ci
+      - run: python -B -m unittest discover -s tests -p test_prepare_ollama.py
       - run: cargo test --locked -p recall-core
       - run: npm run desktop -- build --target x86_64-pc-windows-msvc --bundles nsis -- --locked
       - name: Verificar arquivos instalados
@@ -72,7 +78,15 @@ jobs:
           Copy-Item $testExe $probe
           & $probe --exact --ignored whisper::tests::transcribes_synthetic_portuguese_through_pipes
           if ($LASTEXITCODE -ne 0) { throw 'O Recall não recebeu a transcrição do Whisper.' }
+          foreach ($file in @('ollama.exe', 'ollama.txt', 'ollama-llama.cpp.txt', 'lib/ollama/llama-server.exe')) {
+            if (-not (Test-Path (Join-Path $folder "ollama/$file") -PathType Leaf)) { throw "Arquivo do Ollama ausente: $file" }
+          }
+          & $probe --exact --ignored bundled_ollama::tests::installed_runtime_lists_models
+          if ($LASTEXITCODE -ne 0) { throw 'Falha na inicialização do Ollama.' }
           Remove-Item $probe
+          if ($installer.Length -ge 2GB) { throw 'O instalador ultrapassa o limite de distribuição.' }
+          $hash = (Get-FileHash $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          "SHA-256 do instalador: $hash" >> $env:GITHUB_STEP_SUMMARY
           $manifest = Get-Content (Join-Path $extension 'manifest.json') -Raw | ConvertFrom-Json
           if ($manifest.manifest_version -ne 3) { throw 'O manifesto instalado precisa ser Manifest V3.' }
           $executables = Get-ChildItem $folder -Filter '*.exe' | Where-Object Name -NotLike 'uninstall*'
@@ -134,11 +148,13 @@ jobs:
           cat > notes.md <<'NOTES'
           ## Recall AI para Windows x64
 
-          O instalador inclui seis Skills nativas, a extensão do Chrome e o Whisper Small multilíngue (Q5_1). O Recall transcreve o microfone e o áudio de uma aba do Chrome em português e permite revisar o texto antes de salvar no cofre local.
+          O instalador inclui Ollama para CPU, seis Skills nativas, a extensão do Chrome e o Whisper Small multilíngue (Q5_1). O Recall transcreve o microfone e o áudio de uma aba do Chrome em português e permite revisar o texto antes de salvar no cofre local.
 
           Para instalar o aplicativo no Windows 64 bits, baixe e execute **Recall-AI-Setup-Windows-x64.exe**. O pacote **Recall-SaaS-PWA.zip** contém o código e o build web para hospedagem HTTPS.
 
           Depois de instalar, abra **Configurações → Chamadas** para localizar a pasta da extensão e fazer o pareamento. Para transcrever uma chamada do Google Meet ou do Click Life no Chrome, escolha **Transcrever áudio**.
+
+          Em **Modelos de IA**, baixe o modelo de texto opcional Qwen 2.5 1.5B (cerca de 1 GB) e salve a seleção. A transcrição pelo Whisper funciona sem o Qwen.
 
           O instalador está sem assinatura digital. A instalação e os arquivos distribuídos foram verificados no runner Windows. A captura em uma reunião real ainda precisa de validação.
 

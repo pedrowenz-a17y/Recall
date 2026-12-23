@@ -1,4 +1,5 @@
 import { readAudio } from './live-audio'
+import { speechFilter } from './speech-filter'
 
 export type Media = { blob:Blob; peaks:number[] }
 const rate=16000
@@ -50,19 +51,28 @@ export async function* frames(file:File):AsyncGenerator<{samples:Float32Array;st
       const track=await input.getPrimaryAudioTrack()
       if(!track||!(await track.canDecode()))throw Error('Faixa de áudio incompatível.')
       let offset=0, next=0, start=0, data=new Float32Array(block)
+      let sourceRate=0, filter=speechFilter(0)
       for await(const {buffer,timestamp} of new AudioBufferSink(track).buffers()){
-        const channels=Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i))
+        const mono=new Float32Array(buffer.length)
+        for(let c=0;c<buffer.numberOfChannels;c++){
+          const channel=buffer.getChannelData(c)
+          for(let i=0;i<mono.length;i++)mono[i]+=channel[i]/buffer.numberOfChannels
+        }
         const begin=Math.round(timestamp*rate),end=Math.round((timestamp+buffer.duration)*rate)
+        if(buffer.sampleRate!==sourceRate||Math.abs(begin-next)>1){
+          sourceRate=buffer.sampleRate
+          filter=speechFilter(sourceRate)
+        }
+        filter(mono)
         if(Math.abs(begin-next)>rate/5){
           if(offset){emitted=true;yield {samples:data.slice(0,offset),start}}
           offset=0;next=begin;data=new Float32Array(block)
         }
         while(next<end){
           if(!offset)start=Math.max(0,Math.round(next/16))
-          const i=Math.min(buffer.length-1,Math.max(0,Math.floor((next/rate-timestamp)*buffer.sampleRate)))
-          let sum=0
-          for(const ch of channels)sum+=ch[i]
-          data[offset++]=sum/channels.length
+          const position=Math.min(mono.length-1,Math.max(0,(next/rate-timestamp)*sourceRate))
+          const i=Math.floor(position)
+          data[offset++]=mono[i]+(position-i)*((mono[i+1]??mono[i])-mono[i])
           next++
           if(offset===block){
             const cut=boundary(data)

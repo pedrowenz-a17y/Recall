@@ -1,3 +1,4 @@
+import { invoke, isTauri } from '@tauri-apps/api/core'
 import { MotionControls } from './motion'
 import { Check, Database, Download, ExternalLink, FileText, Settings as SettingsIcon, FolderOpen, KeyRound, LoaderCircle, Monitor, Moon, Plus, ShieldCheck, Sun, Video } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -225,6 +226,8 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
 }) {
   const [view, setView] = useState(tab)
   const [settings, setSettings] = useState<Settings>()
+  const integrated = isTauri() && navigator.userAgent.includes('Windows')
+  const [downloading, setDownloading] = useState(false)
   const [ollama, setOllama] = useState<OllamaCheck>({ state: 'idle' })
   const [model, setModel] = useState('')
   const [embedding, setEmbedding] = useState('')
@@ -266,6 +269,22 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
     return () => { active = false; window.clearInterval(timer) }
   }, [token, expires, view, status.unlocked, onChanged])
 
+  useEffect(() => {
+    if (integrated && view === 'models' && ollama.state === 'idle') void refreshModels()
+  }, [integrated, view, ollama.state])
+
+  async function downloadModel() {
+    if (downloading) return
+    setError(''); setNotice(''); setDownloading(true)
+    try {
+      const name = await invoke<string>('install_local_model')
+      setModel(name)
+      setNotice('Modelo baixado. Clique em Salvar modelos para usar.')
+      await refreshModels()
+    } catch (reason) { setError(errorText(reason)) }
+    finally { setDownloading(false) }
+  }
+
   async function refreshModels() {
     if (ollama.state === 'checking') return
     setOllama({ state: 'checking' })
@@ -305,7 +324,7 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
             <span className="ollama-icon"><Database size={19} aria-hidden="true" /></span>
             <div>
               <h3 id="ollama-title">Ollama neste dispositivo</h3>
-              <p className="ollama-address"><code>127.0.0.1:11434</code></p>
+              <p className="ollama-address">{integrated ? 'Incluído no Recall · CPU' : <code>127.0.0.1:11434</code>}</p>
             </div>
           </div>
           <p className="ollama-status" role="status">
@@ -316,28 +335,33 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
           </p>
           {ollama.state === 'failed' && <div className="form-error ollama-error" role="alert">
             <strong>{ollama.message}</strong>
-            <p>Abra o Ollama neste computador e tente novamente. Para instalar, acesse <code>ollama.com/download</code>.</p>
+            {!integrated && <p>Abra o Ollama neste computador e tente novamente. Para instalar, acesse <code>ollama.com/download</code>.</p>}
           </div>}
-          {ollama.state === 'ready' && ollama.models.length === 0 && <p className="callout ollama-command">
+          {integrated && settings && ollama.state === 'ready' && !ollama.models.includes('qwen2.5:1.5b') &&
+            <button className="button primary" type="button" disabled={downloading || savingModels} onClick={() => void downloadModel()}>
+              {downloading ? <LoaderCircle className="spin" size={16} /> : <Download size={16} />}
+              {downloading ? 'Baixando Qwen…' : 'Baixar Qwen 2.5 1.5B · 1 GB'}
+            </button>}
+          {!integrated && ollama.state === 'ready' && ollama.models.length === 0 && <p className="callout ollama-command">
             Para instalar um modelo, execute no terminal e atualize a lista.
             <code>ollama pull qwen2.5:3b</code>
           </p>}
-          <button type="button" className="button secondary" aria-disabled={ollama.state === 'checking'} onClick={() => void refreshModels()}>
+          <button type="button" className="button secondary" disabled={downloading} aria-disabled={ollama.state === 'checking'} onClick={() => void refreshModels()}>
             {ollama.state === 'checking' ? <LoaderCircle className="spin" size={16} aria-hidden="true" /> : <Database size={16} aria-hidden="true" />}
             {ollama.state === 'checking' ? 'Verificando…' : ollama.state === 'failed' ? 'Tentar novamente'
               : ollama.state === 'ready' ? 'Atualizar lista de modelos' : 'Verificar modelos instalados'}
           </button>
         </section>
         {status.unlocked ? <form className="stack model-settings" onSubmit={saveModels}>
-          <label>Modelo de linguagem<input list="ollama-models" value={model} maxLength={120} disabled={!settings || savingModels}
-            onChange={event => setModel(event.target.value)} placeholder="Ex. qwen2.5:3b" /></label>
+          <label>Modelo de linguagem<input list="ollama-models" value={model} maxLength={120} disabled={!settings || savingModels || downloading}
+            onChange={event => setModel(event.target.value)} placeholder="Ex. qwen2.5:1.5b" /></label>
           <div className="model-field">
-            <label>Modelo de embeddings (opcional)<input list="ollama-models" value={embedding} maxLength={120} disabled={!settings || savingModels}
+            <label>Modelo de embeddings (opcional)<input list="ollama-models" value={embedding} maxLength={120} disabled={!settings || savingModels || downloading}
               aria-describedby="embedding-help" onChange={event => setEmbedding(event.target.value)} /></label>
             <small id="embedding-help" className="muted">Deixe em branco para usar a busca textual.</small>
           </div>
           <datalist id="ollama-models">{ollama.state === 'ready' && ollama.models.map(name => <option key={name} value={name} />)}</datalist>
-          <button className="button primary" disabled={!settings || savingModels}>{savingModels ? 'Salvando…' : 'Salvar modelos'}</button>
+          <button className="button primary" disabled={!settings || savingModels || downloading}>{savingModels ? 'Salvando…' : 'Salvar modelos'}</button>
         </form> : <p className="muted">Abra o cofre para salvar os modelos.</p>}
       </>}
       {view === 'meet' && <>

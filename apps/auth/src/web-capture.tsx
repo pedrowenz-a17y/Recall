@@ -1,3 +1,4 @@
+import { TutorialDialog } from '../../shared/tutorial'
 import { FileAudio,FileText, Copy, Video, X, Ellipsis, ShieldCheck, NotebookPen } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Signal,useSignalMotion } from './signal'
@@ -25,7 +26,7 @@ export function WebCapture({ guest,onBatch,onTranscript,onSaveReview, onImport, 
   const meetDialog = useRef<HTMLDialogElement>(null)
   return <>
     <div className="studio-head"><h1>Nova transcrição</h1><span title="O áudio é processado neste dispositivo"><ShieldCheck size={16}/>Áudio local</span></div>
-    <p className="studio-sub">Grave uma conversa, importe um arquivo ou capture uma reunião.</p>
+    <TutorialDialog/>
     <section className="console-hero" data-depth={motion.depth} data-background={motion.background}>
       <Signal paused={audioOpen || quick || !!review}/>
       <button className="start-session" disabled={busy} onClick={() => {setEntry('mic');setAudioOpen(true)}}>
@@ -45,9 +46,6 @@ export function WebCapture({ guest,onBatch,onTranscript,onSaveReview, onImport, 
       </div>
     </div>
     {guest&&<small className="session-note">Visitante · Exporte antes de sair ou recarregar. A lista é temporária.</small>}
-    <details className="guide"><summary>Primeiros passos</summary>
-      <p>Escolha o microfone ou um arquivo. O Recall usa Voxtral ou Whisper no dispositivo. O primeiro uso pode exigir um download. Revise os trechos e abra Relatórios para gerar o documento.</p>
-    </details>
     {(audioOpen || quick) && <Suspense fallback={<small role="status">Preparando áudio…</small>}>
       <AudioDialog onBatch={onBatch} startFile={entry==='file'&&!quick} startMic={entry==='mic'&&!quick} quick={quick} onTranscript={(title,text,privateReview,media)=>{
         setAudioOpen(false);finishQuick()

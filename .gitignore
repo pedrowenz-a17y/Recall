@@ -20,3 +20,5 @@ gha-creds-*.json
 firebase-debug.log
 firestore-debug.log
 .firebase/
+
+/apps/desktop/src-tauri/ollama/

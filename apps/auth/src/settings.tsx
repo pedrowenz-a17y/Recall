@@ -31,7 +31,7 @@ function DeviceSettings(){
     <p>{usage} O espaço para texto pode acabar antes desse limite.</p>
     <p>Originais, notas, mapas, relatórios e chats ficam neste navegador sem criptografia própria. No perfil, o backup da conta inclui o histórico local deste aparelho. Proteja o arquivo.</p>
     <h4>Processamento</h4>
-    <p>Voxtral e Whisper rodam no aparelho. O download inicial do modelo exige internet. Quando disponível, o Gemini só recebe conteúdo após autorização. Revise o resultado.</p>
+    <p>Whisper, Voxtral e Parakeet rodam no aparelho. O download inicial do modelo exige internet. Quando disponível, o Gemini só recebe conteúdo após autorização. Revise o resultado.</p>
   </>
 }
 

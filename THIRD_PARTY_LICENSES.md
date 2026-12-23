@@ -12,7 +12,8 @@ A relação completa de versões fica em `Cargo.lock` e `package-lock.json`. As 
 | Rusqlite e Axum | MIT | SQLite e serviços locais |
 | SQLCipher Community Edition | BSD-3-Clause | Banco criptografado |
 | OpenSSL 3 | Apache-2.0 | Criptografia do SQLCipher |
-| Ollama | MIT | Serviço instalado separadamente |
+| Ollama 0.40.25 e llama.cpp | MIT | Runtime CPU no instalador Windows x64. Avisos em scripts/licenses/ollama*.txt |
+| Qwen2.5 1.5B Instruct | Apache-2.0 | Modelo opcional baixado sob solicitação via Ollama |
 | VERO (dictionary-pt 4.0.0) | MPL-2.0 ou LGPL-3.0 | Vocabulário e flexões do português brasileiro |
 | Hunspell 1.7.3 e bindings @farscrl/hunspell-wasm 1.0.1 | Hunspell sob MPL/GPL/LGPL, bindings MIT | Revisão ortográfica offline |
 | Silero VAD 6.2 | MIT | Detecção local de voz antes da transcrição |

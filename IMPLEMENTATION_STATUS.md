@@ -1,5 +1,9 @@
 # Estado da implementação
 
+## Recall 0.6.0 · transcrição local e Windows
+
+A edição Windows inclui o runtime CPU do Ollama verificado por SHA-256 e mantém o download do modelo Qwen opcional. O instalador passa por testes de execução dos dois motores no workflow Windows. Na web, o Parakeet v3 é experimental. Foram exercitados o pré-processamento local, as proteções contra trechos inválidos e o filtro de áudio com dados sintéticos. Os testes de empacotamento cobrem a integridade do ZIP e a seleção do runtime. O tutorial está integrado nas duas edições e possui uma página pública. Essas verificações locais não confirmam o desempenho com vozes reais nem a instalação em PCs de terceiros.
+
 ## Compatibilidade com a configuração inicial do Firebase
 
 Na execução 51390542803, o Hosting publicou a versão 04e4af6 e a comparação do HTML e do service worker passou. O Firestore parou na consulta ao Service Usage. A execução 51390871029 recebeu 404 ao tentar usar a conta do guia antigo. O fluxo agora corrige essa combinação específica de conta e provedor. O assistente inclui Service Usage Consumer e mostra os papéis antes da confirmação. Após a atualização do IAM, a [execução 51391363518](https://github.com/pedrowenz-a17y/Recall/actions/runs/51391363518) da main em 125f62b autenticou e publicou as regras e os índices do Firestore com sucesso. Não houve mudanças nos arquivos do site desde a verificação no Hosting. Passaram nove testes locais do assistente, seis cenários de configuração e quatro simulações da CLI. A publicação não valida o login ou a sincronização de uma conversa em uma conta real.
