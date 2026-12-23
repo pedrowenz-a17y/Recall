@@ -1,0 +1,53 @@
+.tour-dock {position:sticky;bottom:0;flex:none;background:color-mix(in srgb,var(--panel) 64%,var(--bg))}
+.tour-dock .profile-dock {position:static}
+body:has(.tour-dialog[open]) .account-nav {transition:none}
+:is(.tour-dock,.sidebar-end) > button.tour-launch {
+  display:grid;grid-template-columns:20px 1fr auto;align-items:center;gap:9px 10px;
+  flex:none;width:100%;min-height:58px;border:0;padding:11px;margin:5px 0 9px;
+  border-radius:12px;background:transparent;color:var(--ink);text-align:left;
+  font-size:14px;font-weight:550;cursor:pointer;
+}
+button.tour-launch:hover:enabled { background:var(--hover) }
+.tour-launch>svg,.tour-top>svg {color:#ea782e}
+.tour-launch>small {color:var(--muted);font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
+.tour-launch progress {
+  appearance:none;grid-column:1/-1;height:5px;width:100%;border:0;
+  border-radius:8px;overflow:hidden;background:var(--line,var(--border));accent-color:#ef782e;
+}
+.tour-launch progress::-webkit-progress-bar {background:transparent}
+.tour-launch progress::-webkit-progress-value {background:#ef782e;border-radius:8px}
+.tour-launch progress::-moz-progress-bar {background:#ef782e;border-radius:8px}
+@media(min-width:901px) {
+  .account-nav.compact button.tour-launch {grid-template-columns:1fr;justify-items:center}
+  .account-nav.compact .tour-launch small {display:none}
+}
+dialog.tour-dialog[open] {
+  position:fixed;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;
+  margin:0;padding:0;background:transparent;overflow:hidden;border:none;box-shadow:none;
+  border-radius:0;color:var(--ink);animation:none;
+}
+.tour-dialog::backdrop {background:none;backdrop-filter:none}
+.tour-focus {position:absolute;border-radius:15px;border:2px solid #ff9048;box-shadow:0 0 0 200vmax #08090ccc;pointer-events:none}
+.tour-dialog:has(.tour-focus[hidden]) {background:#08090ca8}
+.tour-card {
+  position:absolute;width:min(355px,100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;
+  background:var(--panel,var(--surface));border:1px solid var(--line,var(--border));
+  border-radius:20px;padding:18px 21px 20px;box-shadow:0 18px 60px #05050840;text-align:left;
+}
+.tour-card .tour-top,.tour-actions,.tour-card button {display:flex;align-items:center;gap:8px}
+.tour-top {font-size:13px;font-weight:550;color:var(--muted)}
+.tour-card button {justify-content:center;cursor:pointer;border:0;border-radius:10px;min-height:36px;min-width:36px;background:none;color:var(--ink);padding:6px;font-size:14px}
+.tour-card button:hover:enabled {background:var(--hover)}
+.tour-top button {margin:-4px -6px -4px auto}
+.tour-steps {display:flex;gap:5px;margin:12px 0 20px}
+.tour-steps i {background:var(--line,var(--border));height:4px;flex:1;border-radius:8px}
+.tour-steps i[data-filled=true] {background:#ef782e}
+.tour-card h2 {font-size:22px;font-weight:630;letter-spacing:-.04em;line-height:1.2;margin:0 0 10px;color:var(--ink)}
+.tour-card p {font-size:14px;line-height:1.55;margin:0 0 12px;color:var(--ink)}
+.tour-card small {display:block;color:var(--muted);font-size:12px;line-height:1.5}
+.tour-actions {margin-top:19px}
+.tour-actions .tour-next {background:#ff914f;color:#211005;font-weight:600;margin-left:auto;padding:9px 15px;min-height:40px;border-radius:40px}
+.tour-actions .tour-next:hover:enabled {background:#ffa769}
+@media(prefers-reduced-motion:no-preference){
+  :root:not([data-panels=false]) .tour-launch progress::-webkit-progress-value {transition:width .25s ease-out}
+}

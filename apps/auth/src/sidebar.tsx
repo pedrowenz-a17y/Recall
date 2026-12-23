@@ -1,3 +1,4 @@
+import { useTour } from '../../shared/tour'
 import { Wrench,ChevronDown,Search,Plus, AudioLines, House, Menu, MessagesSquare, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { AccountMenu } from './account-menu'
@@ -61,15 +62,20 @@ export function Sidebar({ editing,navigation, view, select, children,search }: {
     setMenu(false)
     select(next, path)
   }
+  const tour = useTour(false,()=>{
+    setMenu(false)
+    if (!editing && (route!=='/app' || view!=='text')) go('/app')
+  })
+  const showMenu = menu || tour.target==='conversations' || tour.target==='tools'
   const current = (path: string) => view === 'text' && route === path ? 'page' : undefined
   const label = compact ? 'Expandir barra' : 'Recolher barra'
   return <>
     <header className="mobile-bar">
-      <button className="secondary menu-toggle" aria-label="Abrir menu" aria-expanded={menu} ref={toggle} onClick={() => setMenu(true)}><Menu size={20}/></button>
+      <button className="secondary menu-toggle" aria-label="Abrir menu" aria-expanded={showMenu} ref={toggle} onClick={() => setMenu(true)}><Menu size={20}/></button>
       <span className="brand"><AudioLines size={19}/>Recall AI</span>
     </header>
-    {menu && <div className="rail-shade" aria-hidden="true"/>}
-    <nav ref={rail} aria-label="Menu da conta" className={'account-nav' + (compact ? ' compact' : '') + (menu ? ' expanded' : '')}>
+    {showMenu && <div className="rail-shade" aria-hidden="true"/>}
+    <nav ref={rail} aria-label="Menu da conta" className={'account-nav' + (compact ? ' compact' : '') + (showMenu ? ' expanded' : '')}>
       <div className="rail-head">
         <a className="brand" href="/app" onClick={event => {
           if (!event.ctrlKey && !event.metaKey && !event.shiftKey) { event.preventDefault(); go('/app') }
@@ -82,14 +88,18 @@ export function Sidebar({ editing,navigation, view, select, children,search }: {
       <button className="rail-new" aria-current={current('/app')} title="Nova transcrição" onClick={()=>go('/app')}><Plus size={18}/><span>Nova transcrição</span></button>
       {route!=='/app'&&<button title="Início" onClick={() => go('/app')}><House size={18}/><span>Início</span></button>}
       <button title="Buscar" onClick={()=>{setMenu(false);search()}}><Search size={18}/><span>Buscar</span><kbd aria-hidden="true">Ctrl K</kbd></button>
-      <button aria-current={current('/conversas')} title="Conversas" onClick={() => go('/conversas')}><MessagesSquare size={18}/><span>Conversas</span></button>
+      <button aria-current={current('/conversas')} data-tour="conversations" title="Conversas" onClick={() => go('/conversas')}><MessagesSquare size={18}/><span>Conversas</span></button>
 
-      {!editing&&<button title="Ferramentas" aria-expanded={toolsOpen} onClick={()=>toggleTools(!toolsOpen)}><Wrench size={18}/><span>Ferramentas</span><ChevronDown className="rail-arrow" size={15}/></button>}
+      {!editing&&<button data-tour="tools" title="Ferramentas" aria-expanded={toolsOpen} onClick={()=>toggleTools(!toolsOpen)}><Wrench size={18}/><span>Ferramentas</span><ChevronDown className="rail-arrow" size={15}/></button>}
       {!editing&&toolsOpen&&tools.filter(t=>t.key!=="study"&&t.key!=="report").map(({key,label,Icon})=><button className="tool-shortcut" key={key} title={label} aria-current={view===key?'page':undefined}
         onClick={()=>{toggleTools(false);go('/conversas',key)}}><Icon size={16}/><span>{label}</span></button>)}
       <div onClick={e=>{if((e.target as Element).closest('.lib-entry > button:first-child'))setMenu(false)}}>{children}</div>
       <div className="rail-space"/>
-      <AccountMenu user={user} navigation={navigation} leave={leave} onNavigate={()=>setMenu(false)}/>
+      <div className="tour-dock">
+        {tour.meter}
+        <AccountMenu user={user} navigation={navigation} leave={leave} onNavigate={()=>setMenu(false)}/>
+      </div>
+      {tour.dialog}
     </nav>
     {!compact && <input className="rail-size" aria-label="Largura da barra" type="range" min="220" max="360" value={width}
       onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId)}}

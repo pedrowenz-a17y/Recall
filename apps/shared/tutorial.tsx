@@ -1,10 +1,10 @@
-import { useState, useRef } from 'react'
-import { ArrowLeft, ArrowRight, AudioLines, Check, FileText, FolderCheck, GraduationCap, Mic, MonitorPlay, X } from 'lucide-react'
-import { webLessons, windowsLessons } from './lessons'
+import { useState } from 'react'
+import { ArrowLeft, ArrowRight, AudioLines, FileText, FolderCheck, Mic, MonitorPlay } from 'lucide-react'
+import { webLessons } from './lessons'
 import './tutorial.css'
 
-export function Tutorial({desktop=false, done}:{desktop?:boolean; done?:()=>void}) {
-  const lessons = desktop ? windowsLessons : webLessons
+function Tutorial() {
+  const lessons = webLessons
   const [step, setStep] = useState(0)
   const current = lessons[step]
   const Icon = [MonitorPlay, Mic, AudioLines, FolderCheck, FileText][step]
@@ -31,23 +31,9 @@ export function Tutorial({desktop=false, done}:{desktop?:boolean; done?:()=>void
     <div className="lesson-actions">
       <button type="button" disabled={!step} onClick={()=>setStep(step-1)}><ArrowLeft size={16}/>Anterior</button>
       {step<lessons.length-1 ? <button type="button" onClick={()=>setStep(step+1)}>Próximo <ArrowRight size={16}/></button>
-        : done ? <button type="button" onClick={done}>Concluir <Check size={16}/></button> : <a href="/app">Abrir o Recall <ArrowRight size={16}/></a>}
+        : <a href="/app">Abrir o Recall <ArrowRight size={16}/></a>}
     </div>
   </div>
-}
-
-export function TutorialDialog() {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const [open,setOpen] = useState(false)
-  return <>
-    <button className="lesson-launch" type="button" onClick={()=>{setOpen(true);dialog.current?.showModal()}}>
-      <GraduationCap size={19}/>Tutorial
-    </button>
-    <dialog ref={dialog} className="lesson-dialog" aria-label="Tutorial" onClose={()=>setOpen(false)}>
-      <div className="lesson-head"><strong>Tutorial</strong><button className="secondary" aria-label="Fechar tutorial" onClick={()=>dialog.current?.close()}><X size={18}/></button></div>
-      {open&&<Tutorial done={()=>dialog.current?.close()}/>}
-    </dialog>
-  </>
 }
 
 export function TutorialPage() {

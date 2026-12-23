@@ -1,9 +1,9 @@
-import { Tutorial } from '../../shared/tutorial'
+import { useTour } from '../../shared/tour'
 import { useMotion } from './motion'
 import { LaunchIntro } from './launch-intro'
 import { SoundPrint } from './sound-print'
 import {
-  ArrowDownToLine, ArrowUpRight, AudioLines, ChevronRight, CircleHelp, Command,
+  ArrowDownToLine, ArrowUpRight, AudioLines, ChevronRight, Command,
   FileText, Folder, GitCompareArrows, HardDrive, House, LockKeyhole, MessageSquare, PanelLeft,
   Users, BookOpen, Pin, Plus, Search, Settings as SettingsIcon, ShieldCheck, Sparkles, Video,
 } from 'lucide-react'
@@ -19,7 +19,7 @@ import { ConversationWorkspace } from './workspace'
 import { SkillLibrary } from './skills'
 import type { Conversation, Settings, Skill, Status, Tab } from './types'
 
-type Dialog = 'manual' | 'import' | 'settings' | 'models' | 'meet' | 'edit' | 'delete' | 'help' | 'backup' | 'restore' | 'skills' | 'compare' | 'patients' | 'clients'
+type Dialog = 'manual' | 'import' | 'settings' | 'models' | 'meet' | 'edit' | 'delete' | 'backup' | 'restore' | 'skills' | 'compare' | 'patients' | 'clients'
 type Pending = 'manual' | 'import' | 'meet'
 const initialStatus: Status = { exists: false, unlocked: false, demo: false }
 
@@ -43,6 +43,8 @@ export function App() {
   const [skillLink, setSkillLink] = useState<{ tab: Tab; skill: string }>()
   const [settings, setSettings] = useState<Settings>()
   const [sidebar, setSidebar] = useState(() => window.innerWidth > 760 && localStorage.getItem('recall-sidebar') !== 'collapsed')
+  const tour = useTour(true,()=>{ if (innerWidth <= 760) setSidebar(false) })
+  const showSidebar = sidebar || tour.target==='history' || tour.target==='skills' || tour.target==='models'
   const [theme, setTheme] = useState<Theme>(storedTheme)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -144,21 +146,21 @@ export function App() {
   const recent = conversations.filter(c => !c.archived).sort((a, b) => b.updated_at - a.updated_at).slice(0, 5)
 
 
-  return <div data-motion={motion.mode} data-transitions={motion.panels} className={`app-shell ${sidebar && status.unlocked ? 'sidebar-open' : ''}`}>
+  return <div data-motion={motion.mode} data-transitions={motion.panels} className={`app-shell ${showSidebar && status.unlocked ? 'sidebar-open' : ''}`}>
     <LaunchIntro />
     {!status.unlocked ? <div className="main">
       {error && <div className="global-error" role="alert">{error}<button className="button secondary small" onClick={() => void boot()}>Tentar novamente</button></div>}
       {initialized ? <AccountScreen key={String(status.exists)} status={status} onOpened={opened} onRestore={() => setDialog('restore')}
         onSettings={() => setDialog('settings')} /> : <p className="account-loading" role="status">Carregando Recall…</p>}
     </div> : <>
-    <aside className="sidebar" aria-label="Navegação principal" inert={!sidebar}>
+    <aside className="sidebar" aria-label="Navegação principal" inert={!showSidebar}>
       <div className="sidebar-top">
         <button className="brand-button" aria-label="Recall AI, início" onClick={home}><Mark /><span>Recall<span className="word-ai"> AI</span></span></button>
         <button className="icon-button sidebar-toggle" aria-label="Recolher barra lateral" title="Recolher barra lateral" onClick={() => setSidebar(false)}><PanelLeft size={18} /></button>
       </div>
       <div className="sidebar-controls">
         <button className="button primary new-button" onClick={() => start('manual')}><Plus size={19} /> Nova conversa</button>
-        <form className="find" role="search" onSubmit={event => {
+        <form data-tour="history" className="find" role="search" onSubmit={event => {
           event.preventDefault()
         }}>
           <Search size={16} />
@@ -188,10 +190,10 @@ export function App() {
         </>}
       </div>
       <div className="sidebar-end">
-        <button className="nav-item" onClick={() => setDialog('skills')}><Sparkles size={17} /><span>Biblioteca de Skills</span></button>
-        <button className="nav-item" onClick={() => setDialog('models')}><Sparkles size={17} /><span>Modelos de IA</span></button>
+        <button data-tour="skills" className="nav-item" onClick={() => setDialog('skills')}><Sparkles size={17} /><span>Biblioteca de Skills</span></button>
+        <button data-tour="models" className="nav-item" onClick={() => setDialog('models')}><Sparkles size={17} /><span>Modelos de IA</span></button>
         <button className="nav-item" onClick={() => setDialog('settings')}><SettingsIcon size={17} aria-hidden="true" /><span>Configurações</span></button>
-        <button className="nav-item" onClick={() => setDialog('help')}><CircleHelp size={17} /><span>Tutorial</span></button>
+        {tour.meter}
         <button className="storage-tile" onClick={() => void lock()}>
           <div className="storage-icon"><ShieldCheck size={18} /></div>
           <div><strong>{status.guest ? 'Visitante' : status.demo ? 'Demonstração' : status.cloud ? 'Conta Recall' : 'Conta local'}</strong><small>{status.guest ? 'Encerrar sessão' : status.demo ? 'Sair da demonstração' : 'Sair da conta'}</small></div>
@@ -207,7 +209,7 @@ export function App() {
           <button onClick={home} className="breadcrumb-home"><House size={16} /> <span>Espaço de trabalho</span></button>
           <ChevronRight size={14} className="muted" /><span>{id ? 'Conversa' : 'Início'}</span>
         </div>
-        <button className="status-chip" onClick={() => start('meet')}><Video size={15}/>{settings?.paired && status.unlocked ? 'Extensão conectada' : 'Conectar extensão'}</button>
+        <button data-tour="connect" className="status-chip" onClick={() => start('meet')}><Video size={15}/>{settings?.paired && status.unlocked ? 'Extensão conectada' : 'Conectar extensão'}</button>
       </header>
       {error && <div className="global-error" role="alert">{error}<button className="button secondary small" onClick={() => initialized ? setError('') : void boot()}>{initialized ? 'Dispensar' : 'Tentar novamente'}</button></div>}
       {status.unlocked && id ? <ConversationWorkspace key={id} id={id} guest={status.guest}
@@ -223,7 +225,7 @@ export function App() {
               <div className="hero-content">
                 <h1>Suas conversas,<em>em palavras.</em></h1>
                 <p>Grave uma chamada ou organize uma transcrição.</p>
-                <div className="hero-actions"><button className="button primary hero-button" onClick={() => void openAudio()}><AudioLines size={18} /> Transcrever áudio</button><button className="button secondary" onClick={() => setDialog('help')}><BookOpen size={16} /> Tutorial</button></div>
+                <div className="hero-actions"><button data-tour="record" className="button primary hero-button" onClick={() => void openAudio()}><AudioLines size={18} /> Transcrever áudio</button><button className="button secondary" onClick={tour.start}><BookOpen size={16} /> {tour.label}</button></div>
               </div>
               <SoundPrint />
             </section>
@@ -234,7 +236,7 @@ export function App() {
                   <div className="quick-icon manual"><FileText size={21} /></div><ArrowUpRight className="quick-arrow" size={17} />
                   <strong>Inserir texto</strong><small>Cole e organize uma conversa.</small>
                 </button>
-                <button className="quick-card" onClick={() => start('import')}>
+                <button data-tour="file" className="quick-card" onClick={() => start('import')}>
                   <div className="quick-icon import"><ArrowDownToLine size={21} /></div><ArrowUpRight className="quick-arrow" size={17} />
                   <strong>Importar transcrição</strong><small>Abra um arquivo de transcrição.</small>
                 </button>
@@ -278,9 +280,7 @@ export function App() {
     {dialog === 'delete' && active && <DeleteDialog conversation={active} onClose={() => setDialog(undefined)} onDeleted={() => {
       setDialog(undefined); home(); reload(); setNotice('Conversa excluída.')
     }} />}
-    {dialog === 'help' && <Modal title="Tutorial" onClose={() => setDialog(undefined)}>
-      <div className="dialog-body"><Tutorial desktop done={()=>setDialog(undefined)}/></div>
-    </Modal>}
+    {status.unlocked && tour.dialog}
     {notice && <div className="toast" role="status"><ShieldCheck size={18} />{notice}</div>}
   </div>
 }

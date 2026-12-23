@@ -1,4 +1,3 @@
-import { TutorialDialog } from '../../shared/tutorial'
 import { FileAudio,FileText, Copy, Video, X, Ellipsis, ShieldCheck, NotebookPen } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Signal,useSignalMotion } from './signal'
@@ -26,18 +25,17 @@ export function WebCapture({ guest,onBatch,onTranscript,onSaveReview, onImport, 
   const meetDialog = useRef<HTMLDialogElement>(null)
   return <>
     <div className="studio-head"><h1>Nova transcrição</h1><span title="O áudio é processado neste dispositivo"><ShieldCheck size={16}/>Áudio local</span></div>
-    <TutorialDialog/>
     <section className="console-hero" data-depth={motion.depth} data-background={motion.background}>
       <Signal paused={audioOpen || quick || !!review}/>
-      <button className="start-session" disabled={busy} onClick={() => {setEntry('mic');setAudioOpen(true)}}>
+      <button data-tour="record" className="start-session" disabled={busy} onClick={() => {setEntry('mic');setAudioOpen(true)}}>
         <i aria-hidden="true"/>
         <span>Iniciar gravação</span>
       </button>
     </section>
     <div className="source-tray" role="group" aria-label="Acesso rápido">
-      <button className="secondary" disabled={busy} onClick={()=>{setEntry('file');setAudioOpen(true)}}><FileAudio size={19}/>Importar áudio ou vídeo</button>
-      <button className="secondary" disabled={busy} onClick={()=>{setEntry('system');setAudioOpen(true)}}><Video size={19}/>Capturar reunião</button>
-      <button className="secondary" disabled={busy} onClick={reviewNow} title="Revisão temporária, sem salvamento automático"><Copy size={18}/>Revisar e copiar</button>
+      <button data-tour="file" disabled={busy} className="secondary" onClick={()=>{setEntry('file');setAudioOpen(true)}}><FileAudio size={19}/>Importar áudio ou vídeo</button>
+      <button data-tour="meeting" disabled={busy} className="secondary" onClick={()=>{setEntry('system');setAudioOpen(true)}}><Video size={19}/>Capturar reunião</button>
+      <button data-tour="review" disabled={busy} className="secondary" onClick={reviewNow} title="Revisão temporária, sem salvamento automático"><Copy size={18}/>Revisar e copiar</button>
       <button className="secondary more-input" disabled={busy} aria-label="Mais opções" title="Mais opções" popoverTarget="other-inputs"><Ellipsis size={21}/></button>
       <div id="other-inputs" popover="auto" className="input-popup" onClick={e=>e.currentTarget.hidePopover()}>
         <button onClick={onCreate}><NotebookPen size={17}/>Nova conversa</button>
