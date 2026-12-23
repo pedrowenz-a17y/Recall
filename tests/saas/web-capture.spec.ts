@@ -173,15 +173,22 @@ test('Parakeet real reconhece português no navegador sem enviar o áudio',async
     }
     try {
       await send({type:'load'})
-      return [
-        score('Hoje vamos fazer um teste de áudio. A reunião começa às três horas da tarde.',await send({samples})),
-        score('Vamos gravar o primeiro episódio na terça-feira. A Júlia ficou de revisar o roteiro até segunda. O Pedro vai testar os microfones antes da gravação.',await send({samples:demo}))
-      ]
+      const trials=[]
+      for(const silence of [0,0.25,0.5,1]){
+        const padded=(source:Float32Array)=>{
+          const n=silence*16000, output=new Float32Array(source.length+2*n)
+          output.set(source,n)
+          return output
+        }
+        trials.push([
+          score('Hoje vamos fazer um teste de áudio. A reunião começa às três horas da tarde.',await send({samples:padded(samples)})),
+          score('Vamos gravar o primeiro episódio na terça-feira. A Júlia ficou de revisar o roteiro até segunda. O Pedro vai testar os microfones antes da gravação.',await send({samples:padded(demo)}))
+        ])
+      }
+      return trials
     } finally { worker.terminate() }
   },asset)
   expect(denied).toEqual([])
-  for(const {errors,words} of scores){
-    console.log('::notice::Avaliação sintética — '+errors+' erros em '+words+' palavras')
-    expect(errors/words,trace.slice(-6).join(', ')).toBeLessThanOrEqual(0.15)
-  }
+  const counts=scores.map(pair=>pair.map(({errors,words})=>errors+'/'+words).join(' e ')).join(' | ')
+  expect(scores[0].every(({errors,words})=>errors/words<=0.15),counts+' '+trace.slice(-6).join(', ')).toBe(true)
 })
