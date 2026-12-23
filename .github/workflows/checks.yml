@@ -42,7 +42,7 @@ jobs:
           RECALL_TEST_FIRESTORE: '1'
           RECALL_TEST_GOOGLE_POPUP: '1'
   windows:
-    runs-on: windows-2025
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -53,8 +53,22 @@ jobs:
       - run: rustup target add x86_64-pc-windows-msvc
       - run: npm ci
       - run: python -B -m unittest discover -s tests -p test_prepare_ollama.py
-      - run: cargo test --locked -p recall-core
-      - run: npm run desktop -- build --target x86_64-pc-windows-msvc --bundles nsis -- --locked
+      - name: Testar o núcleo no Windows
+        shell: pwsh
+        run: |
+          cargo test --locked -p recall-core 2>&1 | Tee-Object -FilePath core.log
+          if ($LASTEXITCODE) {
+            Get-Content core.log | Where-Object { $_ -match '^(error|test .* FAILED|thread .* panicked)' } | Select-Object -First 8 | ForEach-Object { Write-Output "::error::$_" }
+            exit 1
+          }
+      - name: Gerar o instalador NSIS
+        shell: pwsh
+        run: |
+          npm run desktop -- build --target x86_64-pc-windows-msvc --bundles nsis -- --locked 2>&1 | Tee-Object -FilePath desktop.log
+          if ($LASTEXITCODE) {
+            Get-Content desktop.log | Where-Object { $_ -match '^(error|ValueError|FileNotFoundError|urllib.error.HTTPError|.*error TS[0-9])' } | Select-Object -First 8 | ForEach-Object { Write-Output "::error::$_" }
+            exit 1
+          }
       - name: Verificar arquivos instalados
         shell: pwsh
         run: |

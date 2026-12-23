@@ -1,5 +1,9 @@
 # Estado da implementação
 
+## Ajuste 0.6.1
+
+A inspeção em Chromium mostrou que o ícone do tutorial cobria o rótulo da ação. A regra de tamanho da onda agora se aplica somente ao fundo e há uma asserção sobre o ícone. A fila da 0.6.0 foi cancelada antes da distribuição. Passaram 37 testes Node, 11 do Python e o build web. O Whisper Small reconheceu “A reunião” na amostra sintética com zumbido de 60 Hz após a filtragem. O acento em “áudio” ainda se perdeu nessa amostra.
+
 ## Recall 0.6.0 · transcrição local e Windows
 
 A edição Windows inclui o runtime CPU do Ollama verificado por SHA-256 e mantém o download do modelo Qwen opcional. O instalador passa por testes de execução dos dois motores no workflow Windows. Na web, o Parakeet v3 é experimental. Foram exercitados o pré-processamento local, as proteções contra trechos inválidos e o filtro de áudio com dados sintéticos. Os testes de empacotamento cobrem a integridade do ZIP e a seleção do runtime. O tutorial está integrado nas duas edições e possui uma página pública. Essas verificações locais não confirmam o desempenho com vozes reais nem a instalação em PCs de terceiros.

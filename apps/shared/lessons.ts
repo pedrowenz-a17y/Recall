@@ -27,6 +27,6 @@ export const windowsLessons = [
     body:'Pare a captura e aguarde o Whisper terminar. Confira o texto, especialmente nomes e datas. Salve a conversa e abra o registro no Recall para confirmar.',
     tip:'Se já tiver o texto, escolha Importar transcrição no início.'},
   {label:'Assistente', title:'Consulte a conversa', action:'Modelos de IA',
-    body:'O Whisper transcreve a fala. Para fazer perguntas sobre o texto, abra Modelos de IA e escolha um modelo local do Ollama. Volte à conversa e faça uma pergunta sobre um trecho.',
+    body:'O Whisper transcreve a fala. Para fazer perguntas sobre o texto, abra Modelos de IA, escolha um modelo ou baixe o Qwen e clique em Salvar modelos. Volte à conversa e faça uma pergunta sobre um trecho.',
     tip:'Confira as respostas no texto original antes de usá-las.'}
 ]

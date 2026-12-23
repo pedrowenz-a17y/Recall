@@ -301,6 +301,7 @@ test('tutorial público tem etapas acessíveis, dados estruturados e versão sem
   expect(schema.step).toHaveLength(5)
   for (const step of schema.step) {
     await expect(page.getByRole('heading',{name:step.name})).toBeVisible()
+    await expect(page.locator('.lesson-demo b svg')).toHaveCSS('width','18px')
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
     if (step!==schema.step.at(-1)) await page.getByRole('button',{name:'Próximo'}).click()
   }

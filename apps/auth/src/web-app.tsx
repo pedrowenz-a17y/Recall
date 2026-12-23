@@ -169,7 +169,6 @@ function Login({ auth }: { auth: Auth }) {
   return <>
     <h1>{titles[view]}</h1>
     {view === 'methods' ? <>
-      <p className="tagline">Da conversa ao próximo passo.</p>
       <div className="providers" aria-label="Métodos de entrada">
         {providers.map(([method, label]) => <button key={method} className={method === 'google' ? 'provider' : 'secondary provider'} type="button" disabled={busy}
           onClick={() => method === 'email' ? show('email') : void run(method)}>
