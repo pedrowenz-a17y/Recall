@@ -170,6 +170,6 @@ mod tests {
         let text = super::transcribe(pcm).await.expect("Whisper must run");
         let text = text.to_lowercase();
         assert!(text.contains("teste de áudio"));
-        assert!(text.contains("três horas da tarde"));
+        assert!(text.contains("três horas da tarde") || text.contains("3 horas da tarde"));
     }
 }

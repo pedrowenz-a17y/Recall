@@ -40,7 +40,7 @@ O comando de produção é `npm run build:auth`. O conteúdo publicado vem de `a
 
 ## Download para Windows
 
-O instalador 0.6.1 para Windows x64 inclui o Recall, o Whisper Small, o Ollama para CPU e a extensão Chrome em um único arquivo. [Instalação e primeiro uso](docs/WINDOWS_OLLAMA.md) · [Versões para Windows](https://github.com/pedrowenz-a17y/Recall/releases)
+O instalador 0.6.2 para Windows x64 inclui o Recall, o Whisper Small, o Ollama para CPU e a extensão Chrome em um único arquivo. [Instalação e primeiro uso](docs/WINDOWS_OLLAMA.md) · [Versões para Windows](https://github.com/pedrowenz-a17y/Recall/releases)
 
 Para usar Google, Apple ou e-mail pelo Firebase, configure um projeto e publique a página de entrada do Recall. [Configurar Firebase Authentication](docs/FIREBASE_AUTH.md)
 

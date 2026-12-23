@@ -1,5 +1,11 @@
 # Estado da implementação
 
+## Windows e publicação 0.6.2
+
+O GitHub publicou o Hosting em [51395789927](https://github.com/pedrowenz-a17y/Recall/actions/runs/51395789927) e conferiu HTML, tutorial, sitemap e service worker. Passaram 38 testes Node e 21 testes web. No teste separado [51395399928](https://github.com/pedrowenz-a17y/Recall/actions/runs/51395399928), a quantidade de erros do Parakeet permaneceu em 5/15 e 0/26 inclusive com silêncio adicional. A primeira voz ainda ultrapassa a meta. O teste opcional da extensão descompactada não detectou o service worker no Chromium disponível.
+
+O teste do Windows [51393922955](https://github.com/pedrowenz-a17y/Recall/actions/runs/51393922955) detectou que o delimitador das skills não era reconhecido em arquivos CRLF. O leitor aceita ambos os formatos e ganhou um teste de regressão. O teste de fala considera o numeral 3 equivalente a três. Passaram 17 testes Rust e o Clippy em Linux, com os dois testes do binário Windows ignorados nessa máquina. A compilação cruzada da tag 0.6.1 com fontes LF produziu um NSIS de 250028071 bytes. O executável contém as seis skills e os arquivos extraídos de Ollama, Whisper, WebView2 e extensão correspondem aos originais. A 0.6.2 será compilada pelo fluxo nativo para validação no Windows.
+
 ## Avaliação do reconhecimento local
 
 O teste manual [51394759955](https://github.com/pedrowenz-a17y/Recall/actions/runs/51394759955) no Chromium executou o Parakeet v3 com pesos reais em CPU. Sem pausas extras, a distância por palavra foi de 5/15 e 0/26 nas duas amostras sintéticas. Na primeira amostra, acrescentar um segundo de silêncio digital em cada ponta elevou os erros para 9/15. A versão experimental agora remove silêncio digital nas bordas e sinaliza incerteza. A meta de no máximo 15% de erros por amostra não foi atingida nessa avaliação. Mantemos o Whisper Small como recomendação para português. Essa medição não prevê resultados de chamadas reais.

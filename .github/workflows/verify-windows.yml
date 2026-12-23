@@ -1,0 +1,89 @@
+name: Testar instalador publicado do Recall
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Versão publicada (vX.Y.Z)
+        required: true
+      sha256:
+        description: SHA-256 verificado antes do upload
+        required: true
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.repository_id == '1483749611'
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verificar o download e instalar em uma pasta temporária
+        env:
+          TAG: ${{ inputs.tag }}
+          EXPECTED: ${{ inputs.sha256 }}
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          if ($env:TAG -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$' -or $env:EXPECTED -notmatch '^[0-9a-f]{64}$') { throw 'Parâmetros inválidos' }
+          $exe = 'Recall-AI-Setup-Windows-x64.exe'
+          gh release download $env:TAG -p $exe -D $env:RUNNER_TEMP
+          if ($LASTEXITCODE) { throw 'Falha no download' }
+          $installer = Join-Path $env:RUNNER_TEMP $exe
+          if ((Get-FileHash $installer).Hash -ne $env:EXPECTED) { throw 'SHA-256 divergente' }
+          $folder = Join-Path $env:RUNNER_TEMP 'recall-test'
+          $install = Start-Process -FilePath $installer -ArgumentList @('/S', "/D=$folder") -Wait -PassThru
+          if ($install.ExitCode) { throw 'Falha na instalação' }
+          foreach ($name in @('recall-desktop.exe','chrome-extension/manifest.json','ollama/ollama.exe','ollama/lib/ollama/llama-server.exe','whisper/whisper-cli.exe','whisper/ggml-small-q5_1.bin')) {
+            if (-not (Test-Path (Join-Path $folder $name) -PathType Leaf)) { throw "Falta $name" }
+          }
+          "RECALL_TEST_ROOT=$folder" >> $env:GITHUB_ENV
+      - name: Iniciar o Ollama local e consultar os modelos
+        shell: pwsh
+        run: |
+          $env:OLLAMA_HOST = '127.0.0.1:12483'
+          $env:OLLAMA_NO_CLOUD = '1'
+          $binary = Join-Path $env:RECALL_TEST_ROOT 'ollama/ollama.exe'
+          $server = Start-Process -FilePath $binary -ArgumentList 'serve' -PassThru -WindowStyle Hidden
+          try {
+            for ($attempt=0; $attempt -lt 20; $attempt++) {
+              if ($server.HasExited) { throw 'Ollama encerrou' }
+              try {
+                $response = Invoke-RestMethod 'http://127.0.0.1:12483/api/tags' -TimeoutSec 2
+                if ($response.PSObject.Properties.Name -contains 'models') { break }
+              } catch {}
+              Start-Sleep -Seconds 1
+            }
+            if ($attempt -ge 20) { throw 'Ollama sem resposta' }
+          } finally {
+            if (-not $server.HasExited) { Stop-Process -Id $server.Id }
+          }
+      - name: Transcrever fala sintética em português com o Whisper instalado
+        shell: python
+        run: |
+          import os, pathlib, subprocess, wave
+          base = pathlib.Path(os.environ['RECALL_TEST_ROOT']) / 'whisper'
+          with wave.open('sample.wav','wb') as wav:
+              wav.setparams((1,2,16000,0,'NONE',''))
+              wav.writeframes(pathlib.Path('tests/fixtures/whisper-pt.pcm').read_bytes())
+          result = subprocess.run([str(base/'whisper-cli.exe'), '-m', str(base/'ggml-small-q5_1.bin'),
+              '-l', 'pt', '--temperature','0','--no-fallback','--suppress-nst','-f','sample.wav'],
+              capture_output=True,check=True,timeout=150)
+          if b'teste' not in result.stdout.lower():
+              raise RuntimeError('Amostra de fala não reconhecida')
+      - name: Abrir o aplicativo e conferir a janela
+        shell: pwsh
+        run: |
+          $app = Start-Process (Join-Path $env:RECALL_TEST_ROOT 'recall-desktop.exe') -PassThru
+          try {
+            for ($i=0; $i -lt 30; $i++) {
+              Start-Sleep -Seconds 1
+              $app.Refresh()
+              if ($app.HasExited) { throw "Recall encerrou com código $($app.ExitCode)" }
+              if ($app.MainWindowHandle -ne 0 -and $app.Responding) { break }
+            }
+            if ($i -ge 30) { throw 'Janela do Recall não abriu' }
+          } finally {
+            if (-not $app.HasExited) { Stop-Process -Id $app.Id }
+          }

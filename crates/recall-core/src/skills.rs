@@ -68,6 +68,15 @@ const BUILTIN: [(&str, &str, &str, &str, &str); 6] = [
         include_str!("../../../skills/privacy-guardian/SKILL.md"),
     ),
 ];
+// Git may check out embedded Markdown with CRLF on Windows.
+fn instructions(file: &str) -> String {
+    let normalized = file.replace("\r\n", "\n");
+    normalized
+        .split_once("\n---\n")
+        .map(|(_, body)| body.trim().to_owned())
+        .unwrap_or_default()
+}
+
 fn native() -> impl Iterator<Item = Skill> {
     BUILTIN
         .into_iter()
@@ -77,11 +86,7 @@ fn native() -> impl Iterator<Item = Skill> {
             description: description.into(),
             action: action.into(),
             version: "1.0.0".into(),
-            instructions: file
-                .split_once("\n---\n")
-                .map(|(_, body)| body.trim())
-                .unwrap_or_default()
-                .into(),
+            instructions: instructions(file),
             enabled: true,
             native: true,
         })
@@ -163,6 +168,14 @@ pub fn record(db: &Connection, conversation: &str, skill: &Skill) -> Result<()> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn embedded_instructions_support_windows_and_unix_line_endings() {
+        let skill = "---\nname: demo\n---\nPrimeira linha.\nSegunda linha.\n";
+        for text in [skill.to_string(), skill.replace('\n', "\r\n")] {
+            assert_eq!(instructions(&text), "Primeira linha.\nSegunda linha.");
+        }
+    }
 
     #[test]
     fn native_skills_are_embedded_with_their_supported_actions() {
