@@ -52,3 +52,28 @@ export const assistantTour: TourPage = {
       body:'Na busca local, use palavras da conversa. Se optar pelo Gemini, leia a autorização de envio antes de confirmar. Confira as citações no texto original.'}
   ]
 }
+
+export const chooseSourceTour:TourPage={
+  id:'choose-source',label:'Escolher conversa',steps:[
+    {target:'search-list',title:'Qual conversa você quer usar?',place:'Ferramentas → Escolha uma conversa',
+      body:'Procure pelo título ou por uma palavra do texto. Abra um resultado para ver a ferramenta escolhida e seu tutorial.'},
+    {target:'import-text',title:'Trabalhe com outro texto',place:'Escolha uma conversa → Importar texto',
+      body:'Se ainda não tiver uma conversa, importe uma transcrição e escolha a aba no editor. Também dá para praticar com os exemplos quando a lista está vazia.'}
+  ]
+}
+export const emptyToolTour:TourPage={
+  id:'empty-tool',label:'Preparar texto',steps:[
+    {target:'text-tab',title:'Adicione a transcrição',place:'Editor → Transcrição',
+      body:'Abra Transcrição e digite ou cole o texto que deseja analisar. O guia não modifica o conteúdo.'},
+    {target:'edit-tools',title:'Escolha uma ferramenta',place:'Editor → Abas',
+      body:'Depois de inserir o texto, volte à ferramenta. Você verá um passo a passo específico para ela.'}
+  ]
+}
+export const prepareLinksTour:TourPage={
+  id:'prepare-links',label:'Conexões',steps:[
+    {target:'links-source',title:'O que é uma conexão?',place:'Conexões → Conversas salvas',
+      body:'Conexões permite relacionar duas conversas salvas e comparar os assuntos. Para começar, guarde os textos que você tem autorização para salvar.'},
+    {target:'save-text',title:'Guarde esta conversa',place:'Editor → Salvar conversa',
+      body:'Confira o título e o texto antes de salvar. Depois, reabra a conversa em Conexões para ver como comparar os registros. No modo visitante, a sessão é temporária.'}
+  ]
+}

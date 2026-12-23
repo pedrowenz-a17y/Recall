@@ -6,6 +6,8 @@ Os guias acompanham a página, aba ou janela aberta. A barra lateral não força
 
 O teste desktop com o backend descartável passou para troca de aba, progresso e fechamento por Esc. Em Chromium com API simulada foram percorridos os 22 guias novos da interface desktop, incluindo os sete painéis de conversa e as janelas de configurações e edição. A versão web compilou e foi percorrida com exemplos fictícios. A verificação do instalador em Windows é uma etapa separada.
 
+Na web, selecionar uma ferramenta antes de abrir um registro mostra o guia de escolha de conversa. Um texto vazio recebe instruções de preparação e Conexões explica como salvar registros ainda não guardados. Testei no Chromium com acesso fictício, preservando um texto alterado e sem iniciar a captura ao concluir o guia. Verifiquei 13 áreas com largura de 320 px, incluindo a abertura e o fechamento dos guias dentro de diálogos, sem tela mais larga que o dispositivo. O teste de retomada na web passou após a geração completa dos arquivos da versão.
+
 ## Distribuição 0.6.4
 
 O [instalador x64](https://github.com/pedrowenz-a17y/Recall/releases/download/v0.6.4/Recall-AI-Setup-Windows-x64.exe) foi [compilado e publicado](https://github.com/pedrowenz-a17y/Recall/actions/runs/51455269225) pelo GitHub. O arquivo tem 221782295 bytes e SHA-256 `48f4af6fa0398878903ef0df5e6549a989220aa63da8accba689ac6b1649f2b3`. Uma [segunda instalação no Windows](https://github.com/pedrowenz-a17y/Recall/actions/runs/51458114248) verificou o hash do download público, consultou o Ollama local, transcreveu fala sintética em português e confirmou que a janela do Recall abriu e respondeu. O instalador é uma pré-release sem assinatura. O Qwen opcional requer download. O teste de uma sessão real continua pendente.

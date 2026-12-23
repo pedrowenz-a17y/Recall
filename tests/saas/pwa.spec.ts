@@ -314,7 +314,7 @@ test('tutorial público tem etapas acessíveis, dados estruturados e versão sem
   await expect(page.locator('.lesson-actions a')).toHaveAttribute('href','/app')
 })
 
-test('tutorial interno retoma o progresso acima do perfil sem iniciar uma captura', async ({page})=>{
+async function enterTutorialSession(page: import('@playwright/test').Page) {
   await page.emulateMedia({reducedMotion:'reduce'})
   const requests:string[]=[]
   page.on('request',request=>requests.push(new URL(request.url()).pathname))
@@ -328,6 +328,11 @@ test('tutorial interno retoma o progresso acima do perfil sem iniciar uma captur
   await page.goto('/?signin=methods')
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click()
   await click('Continuar como visitante')
+  return {click,requests}
+}
+
+test('tutorial interno retoma o progresso acima do perfil sem iniciar uma captura', async ({page})=>{
+  const {click,requests}=await enterTutorialSession(page)
   await click('Conversas')
   await click('Tutorial')
   await expect(page.getByRole('heading',{name:'Encontre uma conversa'})).toBeVisible()
@@ -407,6 +412,33 @@ test('tutorial interno retoma o progresso acima do perfil sem iniciar uma captur
   await expect(page.getByText('Tutorial reativado em Conversas.')).toBeVisible()
   await click('Fechar configurações')
   await expect(meter).toContainText('1/5')
+})
+
+test('tutorial móvel diferencia escolha de fonte, editor vazio e ferramentas', async ({page})=>{
+  await page.setViewportSize({width:375,height:812})
+  const {click}=await enterTutorialSession(page)
+  async function checkGuide(title:string) {
+    await click('Abrir menu')
+    await click('Tutorial')
+    await expect(page.getByRole('heading',{name:title})).toBeVisible()
+    await expect(page.locator('.tour-focus')).toBeVisible()
+    await click('Fechar tutorial')
+  }
+  await click('Abrir menu')
+  await click('Ferramentas')
+  await click('Resumo')
+  await checkGuide('Qual conversa você quer usar?')
+  await click('Nova conversa')
+  await click('Resumo')
+  await checkGuide('Adicione a transcrição')
+  await click('Transcrição')
+  await page.getByRole('textbox',{name:'Transcrição',exact:true}).fill('A reunião do grupo de estudos será amanhã.')
+  await click('Mapa mental')
+  await checkGuide('Explore um tópico')
+  await click('Mais')
+  await click('Conexões')
+  await checkGuide('O que é uma conexão?')
+  await expect(page.getByRole('button',{name:'Salvar conversa'})).toBeVisible()
 })
 
 test('instalar oferece o executável verificado e a opção de continuar no navegador', async ({page})=>{

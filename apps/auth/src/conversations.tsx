@@ -328,7 +328,7 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
   const Container = onLocalCopy ? 'section' : 'main'
   const selectedTool = tools.find(tool => tool.key === view)
   return <>
-    {navigation && <Sidebar editing={!!draft} navigation={navigation} view={view} select={select} search={()=>setPanel(true)}>
+    {navigation && <Sidebar editing={!!draft} hasText={!!draft?.text.trim()} stored={!!draft?.conversation?.id} navigation={navigation} view={view} select={select} search={()=>setPanel(true)}>
       <Library scope={scope} current={draft?.conversation?.id} favorite={id=>marks.update(id,{tags:marks.items[id]?.tags??[],star:!marks.items[id]?.star})} items={conversations} stars={id=>!!marks.items[id]?.star} shelf={shelf} visit={libraryOpen}
         edit={(i,duplicate)=>libraryOpen(i,duplicate?'duplicate':'rename')} remove={i=>libraryOpen(i,'delete')}/>
     </Sidebar>}
@@ -420,7 +420,7 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
           <Playback cue={cue} key={draft.conversation?.id??'draft'} reading={view==='text'} scope={scope} id={draft.conversation?.id} media={draft.media} retain={!!draft.retain} onRetain={retain=>setDraft({...draft,retain})} text={draft.text} change={text=>setDraft({...draft,text})}/>
         </div></Suspense>}
         {navigation && <div className="reading-tabs" role="group" aria-label="Visualização">
-          <button type="button" className="secondary" aria-pressed={view === 'text'} onClick={() => setView('text')}><FileText size={16}/> Transcrição</button>
+          <button type="button" data-tour="text-tab" className="secondary" aria-pressed={view === 'text'} onClick={() => setView('text')}><FileText size={16}/> Transcrição</button>
           {tools.filter(t=>mainTools.includes(t.key)||(!moreTools&&t.key===view)).map(({key,label,Icon}) => <button type="button" key={key} className="secondary" aria-pressed={view === key} onClick={() => {setView(key);expandTools(false)}}><Icon size={16}/>{label}</button>)}
           <button type="button" className="secondary" data-tour="edit-tools" aria-expanded={moreTools} onClick={()=>expandTools(!moreTools)}>Mais <ChevronDown size={15}/></button>
           {moreTools&&<div className="extra-tabs">{tools.filter(t=>!mainTools.includes(t.key)).map(({key,label,Icon})=><button type="button" key={key} className="secondary" aria-pressed={view===key} onClick={()=>{setView(key);expandTools(false)}}><Icon size={16}/>{label}</button>)}</div>}

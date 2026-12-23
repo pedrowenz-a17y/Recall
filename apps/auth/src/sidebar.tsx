@@ -1,4 +1,4 @@
-import { conversationsTour, editorTour } from './workspace-tours'
+import { conversationsTour, editorTour, chooseSourceTour, emptyToolTour, prepareLinksTour } from './workspace-tours'
 import { profileTour } from './capture-tours'
 import { toolTours } from './tool-tours'
 import { useTour } from '../../shared/tour'
@@ -14,8 +14,10 @@ export type Navigation = {
   leave: () => void
 }
 
-export function Sidebar({ editing,navigation, view, select, children,search }: {
+export function Sidebar({ editing,hasText,stored,navigation, view, select, children,search }: {
   editing:boolean
+  hasText:boolean
+  stored:boolean
   children:React.ReactNode
   search:()=>void
   navigation: Navigation
@@ -65,10 +67,18 @@ export function Sidebar({ editing,navigation, view, select, children,search }: {
     setMenu(false)
     select(next, path)
   }
-  const page = route==='/perfil' && !user.isAnonymous ? profileTour
-    : editing ? (view==='text' ? editorTour : toolTours[view])
-    : route==='/app' && view==='text' ? undefined : conversationsTour
-  const tour = useTour(false,()=>setMenu(false),page)
+  function currentGuide() {
+    if(route==='/perfil' && !user.isAnonymous) return profileTour
+    if(!editing) {
+      if(view!=='text') return chooseSourceTour
+      return route==='/app' ? undefined : conversationsTour
+    }
+    if(view==='text') return editorTour
+    if(view==='links' && !stored) return prepareLinksTour
+    if(!hasText && view!=='skills' && view!=='reports') return emptyToolTour
+    return toolTours[view]
+  }
+  const tour = useTour(false,()=>setMenu(false),currentGuide())
   const showMenu = menu || tour.target==='conversations' || tour.target==='tools'
   const current = (path: string) => view === 'text' && route === path ? 'page' : undefined
   const label = compact ? 'Expandir barra' : 'Recolher barra'

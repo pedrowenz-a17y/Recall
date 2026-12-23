@@ -28,7 +28,7 @@ function Connections({scope,current,id,others,visit}:Props){
   if(!id)return <p data-tour="links-source">Salve a conversa para criar uma conexão.</p>
   function save(next:Link[]){if(store(scope,'links',next)){set(next);choose('');describe('');suggest(undefined)}}
   return <section className="precision">
-    <h2>Conexões</h2>
+    <h2 data-tour={connected.length?undefined:"links-history"}>Conexões</h2>
     <p>Escolha uma conversa para comparar os termos aqui no dispositivo.</p>
     <div className="row-tools">
       <select data-tour="links-source" value={target} aria-label="Conversa relacionada" onChange={e=>{choose(e.target.value);suggest(undefined);describe('')}}>
