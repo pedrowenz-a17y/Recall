@@ -272,8 +272,12 @@ progress::-moz-progress-bar { background:var(--accent); }
 .study .workspace-actions>div button {width:100%;padding:0 8px}
 .study .workspace-actions>div small {display:block;color:var(--muted);margin-top:7px}
 .copy-action small {display:block;color:var(--muted);font-size:13px;font-weight:450;margin-top:4px}
-.quick-review textarea {width:100%;max-height:48dvh;resize:vertical;line-height:1.6}
-.quick-review .workspace-actions {align-items:flex-start}
+.review-warnings {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.review-warnings .text-button {font-size:13px;min-height:34px}
+.quick-review textarea {width:100%;max-height:48dvh;resize:vertical;line-height:1.6;margin:12px 0}
+.quick-review .workspace-actions {align-items:flex-start;gap:8px}
+.quick-review > .text-button {margin-top:10px;color:var(--alert)}
+.quick-review .workspace-actions button {padding-inline:12px;font-size:13px}
 .copy-action {text-align:center}
 .text-actions {flex-wrap:wrap}
 .text-actions .copy-action {margin-left:auto}

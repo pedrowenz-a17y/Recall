@@ -2,11 +2,13 @@ import { FileAudio,FileText, Copy, Video, X, Ellipsis, ShieldCheck, NotebookPen 
 import { useRef, useState } from 'react'
 import { Signal,useSignalMotion } from './signal'
 import { lazy, Suspense } from 'react'
+import type { Transcript } from './conversations'
 import { QuickReview } from './quick-review'
 const AudioDialog=lazy(()=>import('./audio-dialog').then(m=>({default:m.AudioDialog})))
 
-export function WebCapture({ guest,onBatch,onTranscript, onImport, onCreate, busy, quick, reviewNow, finishQuick }: {
+export function WebCapture({ guest,onBatch,onTranscript,onSaveReview, onImport, onCreate, busy, quick, reviewNow, finishQuick }: {
   guest:boolean
+  onSaveReview?:(value:Transcript)=>Promise<void>
   onBatch:(result:import("./audio-dialog").BatchResult)=>void
   reviewNow:()=>void
   quick:boolean
@@ -19,7 +21,7 @@ export function WebCapture({ guest,onBatch,onTranscript, onImport, onCreate, bus
   const [entry,setEntry]=useState('mic')
   const motion=useSignalMotion()
   const [audioOpen, setAudioOpen] = useState(false)
-  const [review,setReview]=useState<string>()
+  const [review,setReview]=useState<Transcript>()
   const meetDialog = useRef<HTMLDialogElement>(null)
   return <>
     <div className="studio-head"><h1>Nova transcrição</h1><span title="O áudio é processado neste dispositivo"><ShieldCheck size={16}/>Áudio local</span></div>
@@ -34,7 +36,7 @@ export function WebCapture({ guest,onBatch,onTranscript, onImport, onCreate, bus
     <div className="source-tray" role="group" aria-label="Acesso rápido">
       <button className="secondary" disabled={busy} onClick={()=>{setEntry('file');setAudioOpen(true)}}><FileAudio size={19}/>Importar áudio ou vídeo</button>
       <button className="secondary" disabled={busy} onClick={()=>{setEntry('system');setAudioOpen(true)}}><Video size={19}/>Capturar reunião</button>
-      <button className="secondary" disabled={busy} onClick={reviewNow} title="Revisão temporária, sem histórico"><Copy size={18}/>Revisar e copiar</button>
+      <button className="secondary" disabled={busy} onClick={reviewNow} title="Revisão temporária, sem salvamento automático"><Copy size={18}/>Revisar e copiar</button>
       <button className="secondary more-input" disabled={busy} aria-label="Mais opções" title="Mais opções" popoverTarget="other-inputs"><Ellipsis size={21}/></button>
       <div id="other-inputs" popover="auto" className="input-popup" onClick={e=>e.currentTarget.hidePopover()}>
         <button onClick={onCreate}><NotebookPen size={17}/>Nova conversa</button>
@@ -49,11 +51,11 @@ export function WebCapture({ guest,onBatch,onTranscript, onImport, onCreate, bus
     {(audioOpen || quick) && <Suspense fallback={<small role="status">Preparando áudio…</small>}>
       <AudioDialog onBatch={onBatch} startFile={entry==='file'&&!quick} startMic={entry==='mic'&&!quick} quick={quick} onTranscript={(title,text,privateReview,media)=>{
         setAudioOpen(false);finishQuick()
-        if (privateReview) setReview(text)
+        if (privateReview) setReview({title,text})
         else onTranscript(title,text,media)
       }} onClose={()=>{setAudioOpen(false);finishQuick()}}/>
     </Suspense>}
-    {review!==undefined && <QuickReview initial={review} close={()=>setReview(undefined)}/>}
+    {review!==undefined && <QuickReview initial={review} save={onSaveReview} close={()=>setReview(undefined)}/>}
     <dialog ref={meetDialog} aria-labelledby="meet-title">
       <button className="secondary close" aria-label="Fechar" onClick={() => meetDialog.current?.close()}><X size={18}/></button>
       <Video className="dialog-icon"/>

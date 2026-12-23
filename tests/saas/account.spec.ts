@@ -619,3 +619,88 @@ test('sem WebGPU o Recall sinaliza a limitação e mantém a escolha anterior', 
   await dialog.getByLabel('Modelo de transcrição').selectOption('small')
   await expect(prepare).toBeEnabled()
 })
+
+// Accelerate the worklet clock and hold the recognizer. Real capture, WAV
+// assembly and queue code run in Chromium without any microphone or account data.
+test('uma hora de captura continua com fila lenta e falha do reconhecedor',async({page})=>{
+  test.setTimeout(150000)
+  await page.goto('/?signin=methods')
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click()
+  await click('Continuar como visitante')
+  await page.getByRole('heading',{name:'Nova transcrição'}).waitFor()
+  await page.evaluate(()=>{
+    const ctx=new AudioContext({sampleRate:16000})
+    const stream=ctx.createMediaStreamDestination().stream
+    Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>stream})
+    let stops=0, processed=0, workers=0
+    let port:{onmessage:(event:{data:unknown})=>void}
+    let crash:()=>void
+    Object.defineProperty(window,'AudioWorkletNode',{value:class extends GainNode{
+      port={
+        onmessage:(_e:{data:unknown})=>{},
+        close(){},
+        postMessage(data:string){
+          if(data==='stop'){stops++;queueMicrotask(()=>port.onmessage({data:'stopped'}))}
+        }
+      }
+      constructor(context:AudioContext){super(context);port=this.port}
+    }})
+    Object.defineProperty(window,'Worker',{value:class{
+      id=++workers
+      onmessage=(_event:{data:unknown})=>{}
+      terminate(){}
+      postMessage(job:{type?:string;samples:Float32Array}){
+        const respond=(data:unknown)=>queueMicrotask(()=>this.onmessage({data}))
+        if(job.type==='load') return respond({ready:true})
+        if(this.id===1){crash=()=>respond({error:'Falha simulada.'});return}
+        if(job.samples.length!==192000)throw Error('Bloco incompleto')
+        respond({text:'Teste '+(++processed)})
+      }
+    }})
+    Object.assign(window,{
+      failRecognition:()=>crash(),
+      generate:(blocks:number)=>{
+        const tone=new Float32Array(192000).fill(.125)
+        const spare=new Float32Array(tone.length)
+        for(let i=0;i<blocks;i++)port.onmessage({data:[tone,spare]})
+        return stops
+      }
+    })
+  })
+  await click('Iniciar gravação')
+  await page.getByLabel('Modelo de transcrição').selectOption('small')
+  await page.getByLabel(/tenho autorização/i).check()
+  await click('Preparar transcrição')
+  await click('Iniciar captura')
+  await expect(page.getByText('Capturando',{exact:true})).toBeVisible()
+  const generate=(n:number)=>page.evaluate(count=>(window as unknown as {generate:(n:number)=>number}).generate(count),n)
+  expect(await generate(10)).toBe(0)
+  await expect(page.getByText(/O texto está atrasado/)).toBeVisible()
+  await page.evaluate(()=>(window as unknown as {failRecognition:()=>void}).failRecognition())
+  await expect(page.getByText(/Falha simulada/)).toBeVisible()
+  expect(await generate(290)).toBe(0)
+  await expect(page.locator('.studio time')).toHaveText('60:00')
+  await click('Parar captura')
+  const event=page.waitForEvent('download')
+  await click('Baixar gravação WAV')
+  const path=await (await event).path()
+  const file=await (await import('node:fs/promises')).open(path!,'r')
+  try{
+    const bytes=3600*16000*2
+    expect((await file.stat()).size).toBe(bytes+44)
+    const header=Buffer.alloc(46)
+    await file.read(header,0,46,0)
+    expect(header.readUInt32LE(40)).toBe(bytes)
+    expect(header.readInt16LE(44)).toBe(4095)
+    await file.read(header,0,2,bytes+42)
+    expect(header.readInt16LE(0)).toBe(4095)
+  }finally{await file.close()}
+  await click('Tentar transcrição novamente')
+  await page.getByRole('button',{name:'Revisar transcrição'}).click({timeout:70000})
+  const text=await page.getByLabel('Transcrição',{exact:true}).inputValue()
+  expect(text.split('\n\n')).toEqual(Array.from({length:300},(_,i)=>{
+    const time=String(Math.floor(i/5)).padStart(2,'0')+':'+String(i%5*12).padStart(2,'0')
+    return '['+time+'] Microfone: Teste '+(i+1)
+  }))
+  await expect.poll(()=>page.locator('.precision audio').evaluate((a:HTMLAudioElement)=>a.duration)).toBe(3600)
+})

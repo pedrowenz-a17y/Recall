@@ -91,3 +91,32 @@ test('Silero e Whisper Small ignoram ruído e preservam o tempo da fala em portu
   expect(result.start).toBeGreaterThan(1500)
   expect(result.end).toBeLessThan(7000)
 })
+
+test('o WAV de uma hora volta em blocos de até 24 segundos sem precisar de WebCodecs',async({page})=>{
+  test.setTimeout(75000)
+  const {outputFiles}=await build({
+    stdin:{resolveDir:process.cwd(),contents:`
+      import {PlaybackCopy,frames} from './apps/auth/src/media'
+      window.checkWave=async()=>{
+        const copy=new PlaybackCopy()
+        const second=new Float32Array(16000).fill(.25)
+        for(let s=0;s<3600;s++)copy.append([second])
+        const file=new File([copy.finish().blob],'backup.wav')
+        let count=0,total=0
+        for await(const {start,samples} of frames(file)){
+          if(start!==total/16||samples.length>24*16000||samples[0]!==8191/32768)throw Error('Bloco inválido')
+          total+=samples.length
+          count++
+        }
+        return {total,count}
+      }
+    `},format:'esm',bundle:true,write:false,external:['mediabunny']
+  })
+  await page.route('**/wave-check',route=>route.fulfill({contentType:'text/html',body:'<script type="module" src="/check-wave.js"></script>'}))
+  await page.route('**/check-wave.js',route=>route.fulfill({contentType:'text/javascript',body:outputFiles[0].text}))
+  await page.goto('/wave-check')
+  expect(await page.evaluate(async()=>{
+    Reflect.deleteProperty(window,'AudioDecoder')
+    return (window as unknown as {checkWave:()=>Promise<unknown>}).checkWave()
+  })).toEqual({total:3600*16000,count:150})
+})

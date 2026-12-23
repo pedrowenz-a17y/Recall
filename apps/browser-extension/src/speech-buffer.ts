@@ -41,7 +41,21 @@ export class SpeechBuffer {
   }
 
   private cutNearPause() {
-    // Prefer a dip between syllables to chopping a loud vowel at 12 seconds.
+    // A sustained pause between words is safer than a single quiet consonant.
+    // Keep half the pause on each side, with no overlap or duplicated speech.
+    const tail = this.levels.slice(-200)
+    const meanLevel = tail.reduce((sum, level) => sum + level, 0) / tail.length
+    const threshold = Math.max(minLevel, meanLevel * 0.22)
+    let run = 0, longest = 0, middle = 0
+    for (let i = 0; i < tail.length; i++) {
+      run = tail[i] < threshold ? run + 1 : 0
+      if (run >= 5 && run >= longest) {
+        longest = run
+        middle = i + 1 - Math.floor(run / 2)
+      }
+    }
+    if (longest) return this.used - (tail.length - middle) * windowSize
+    // With no clear pause, prefer a dip near the end to chopping a loud vowel.
     const recent = this.levels.slice(-100)
     const mean = recent.reduce((sum, level) => sum + level, 0) / recent.length
     const lowest = Math.min(...recent)

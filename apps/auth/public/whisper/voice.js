@@ -16,7 +16,7 @@ export function speechWindows(intervals, length) {
 
 export function needsReview(text, seconds, score) {
   // Don't replace a word because of vocabulary, spelling or a short repetition.
-  if (score?.avgLogprob < -1.2 || (score?.avgLogprob < -0.75 && score?.noSpeechProb > 0.65)) return true
+  if (score?.avgLogprob < -0.85 || (score?.avgLogprob < -0.55 && score?.noSpeechProb > 0.65)) return true
   const words = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
   if (words.length > 7 * seconds + 6) return true
   for (let size = 1; size <= Math.min(10, words.length / 4); size++) {
@@ -39,13 +39,16 @@ export async function transcribeSpeech(samples, detector, recognize) {
     const result = await recognize(samples.subarray(from,to))
     const text = result.text?.trim()
     if (!text) continue
+    // Whisper may extend the last timestamp into its zero padding. Clamp it
+    // without throwing away confidence and timing for the entire utterance.
+    const duration = end-start
     const timed = result.parts?.length && result.parts.every(p=>Number.isFinite(p.start)&&p.start>=0&&
-      p.end>p.start&&p.end<=end-start+20&&p.text)
-    const rows = timed ? result.parts : [{start:0,end:end-start,text}]
+      p.start<duration&&Number.isFinite(p.end)&&p.end>p.start&&p.text)
+    const rows = timed ? result.parts : [{start:0,end:duration,text}]
     for (const row of rows) {
       const limit = Math.min(end,start+row.end)
-      if (limit<=start+row.start) continue
-      const uncertain = needsReview(row.text,(row.end-row.start)/1000,row)
+      const uncertain = needsReview(row.text,(limit-start-row.start)/1000,row) ||
+        (!timed && result.parts?.some(p=>needsReview(p.text || '',duration/1000,p)))
       parts.push({start:start+row.start,end:limit,text:uncertain?'[Revisar áudio] '+row.text:row.text})
     }
   }

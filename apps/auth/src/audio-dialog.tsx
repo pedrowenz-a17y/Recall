@@ -1,10 +1,11 @@
 import {speechDefault,speechOptions} from './device-preferences'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AudioLines, ChevronDown, CircleStop, FileAudio, Mic, MonitorSpeaker, Play, SlidersHorizontal, X } from 'lucide-react'
 import { supportsVoxtral } from './voxtral'
 import { Signal } from './signal'
 import { clock, LiveAudio, type InputMode, type Meter, type Segment } from './live-audio'
 
+import {downloadFile} from './plan'
 import {PlaybackCopy,frames,peaksOf,type Media} from './media'
 function stamp(ms:number){return clock(ms)+'.'+String(Math.floor(ms)%1000).padStart(3,'0')}
 const sources = [
@@ -23,7 +24,8 @@ function preferredRecognizer(): Recognizer | undefined {
 }
 
 type Phase = 'setup' | 'loading' | 'ready' | 'requesting' | 'listening' | 'paused' | 'failed'
-type Job = { samples: Float32Array; source: string; start: number }
+// Live PCM stays compact and retryable until the worker acknowledges this block.
+type Job = {source:string;start:number} & ({samples:Float32Array}|{pcm:Blob})
 
 export type BatchResult={key:string;title:string;text:string;media?:Media}
 type Selection={file:File;title:string;key:string;status:string}
@@ -44,6 +46,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
   const copy=useRef(new PlaybackCopy())
   const iterator=useRef<ReturnType<typeof frames>|null>(null)
   useEffect(()=>{navigator.mediaDevices?.enumerateDevices?.().then(d=>setDevices(d.filter(m=>m.kind==='audioinput'&&m.deviceId))).catch(()=>{})},[])
+  const [stalled,setStalled]=useState('')
   const jobs = useRef<Job[]>([])
   const [pending, setPending] = useState(0)
   const [phase, setPhase] = useState<Phase>('setup')
@@ -94,7 +97,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
   const usesMicrophone = mode === 'mic' || (mode === 'system' && microphone)
   const listening = phase === 'listening'
   const busy = listening || phase === 'requesting' || phase === 'loading' || pending > 0
-  const result = segments.map(part => '[' + (part.end===undefined?clock(part.start):stamp(part.start)+'–'+stamp(part.end)) + '] ' + part.source + ': ' + part.text).join('\n\n')
+  const result = useMemo(()=>segments.map(part => '[' + (part.end===undefined?clock(part.start):stamp(part.start)+'–'+stamp(part.end)) + '] ' + part.source + ': ' + part.text).join('\n\n'),[segments])
 
   function release() {
     micTest.current?.close();micTest.current=null
@@ -118,22 +121,40 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
     }
   }, [])
   useEffect(() => {
-    if (!busy && !segments.length) return
+    if (!busy && !segments.length && !meter.elapsed) return
     function warn(event: BeforeUnloadEvent) { event.preventDefault() }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [busy, segments.length])
+  }, [busy, segments.length,!!meter.elapsed])
   useEffect(() => {
     if (preview.current) preview.current.scrollTop = preview.current.scrollHeight
   }, [segments])
 
   function close() {
-    if ((busy || segments.length) && !window.confirm('Descartar os trechos desta transcrição?')) return
+    if ((busy || segments.length || meter.elapsed) && !window.confirm('Descartar a gravação e os trechos desta transcrição?')) return
     release()
     onClose()
   }
 
+  function downloadAudio(){
+    const media=copy.current.finish()
+    if(!media)return
+    const link=document.createElement('a')
+    link.href=URL.createObjectURL(media.blob)
+    link.download='Recall-'+Date.now()+'.wav'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+  }
+
   function fail(message: string) {
+    // A recognition failure must not stop the microphone or clear queued audio.
+    if (!isFile && capture.current) {
+      worker.current?.terminate()
+      worker.current=null
+      setStalled(message)
+      setStatus('')
+      return
+    }
     release()
     setPhase('failed')
     setPending(0)
@@ -141,18 +162,28 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
     setStatus('')
   }
 
-  function sendNext() {
-    const job = jobs.current[0]
-    if (job) worker.current?.postMessage({ samples: job.samples }, [job.samples.buffer])
+  async function sendNext() {
+    const engine=worker.current
+    const job=jobs.current[0]
     setPending(jobs.current.length)
+    if (!job || !engine) return
+    try {
+      const samples='samples' in job ? job.samples :
+        Float32Array.from(new Int16Array(await job.pcm.arrayBuffer()), value=>value/32768)
+      if (worker.current===engine && jobs.current[0]===job)
+        engine.postMessage({samples},[samples.buffer])
+    } catch {
+      if (worker.current===engine) fail('Não foi possível ler o trecho pendente.')
+    }
   }
 
-  async function prepare() {
-    setError('')
+  async function prepare(retry=false) {
+    if (!retry) setError('')
+    setStalled('')
     stopTest()
     const pendingFiles=files.filter(v=>v.status!=='Concluído')
     setStatus(model ? 'Verificando o modelo do PC…' : 'Preparando ' + engineName + '…')
-    setPhase('loading')
+    if(!retry) setPhase('loading')
     let engine: Worker
     const startupError = 'O navegador não conseguiu iniciar o ' + engineName + '.'
     try {
@@ -231,6 +262,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
       }
       if (data.status) { setStatus(data.status); return }
       if (data.ready) {
+        if (retry) { setStatus('');void sendNext();return }
         if (choice && !model) {
           try { localStorage.setItem(preference, choice) } catch {}
         }
@@ -270,11 +302,9 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
       },
       pcm:privateReview?undefined:channels=>copy.current.append(channels),
       speech(block, source) {
-        const samples = Float32Array.from(block.pcm, value => value / 32768)
-        jobs.current.push({ samples, start: block.start_ms, source })
+        jobs.current.push({ pcm:new Blob([block.pcm]), start: block.start_ms, source })
         if (jobs.current.length === 1) sendNext()
         else setPending(jobs.current.length)
-        if (jobs.current.length >= 6) session.pause('Pausa automática para concluir os trechos pendentes.')
       },
       paused(elapsed, reason) {
         setPhase('paused')
@@ -305,6 +335,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
     setStatus('')
     showFile('')
     setFiles(f=>f.map(v=>v.status==='Transcrevendo'?{...v,status:'Cancelado'}:v))
+    setStalled('')
     copy.current=new PlaybackCopy()
     setMeter({ elapsed: 0, levels: [] })
     setPhase('setup')
@@ -325,16 +356,16 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
       </div>
       {(!canShare || !canRecord) && <p>Para capturar o som do PC, use o Chrome ou Edge no computador.</p>}
       {mode === 'system' && <div className="source-options">
-        <p>Escolha uma aba ou tela com <strong>Compartilhar áudio</strong>.</p>
+        <p>Escolha a aba da reunião e marque <strong>Compartilhar áudio</strong>.</p>
         <label className="check"><input type="checkbox" checked={microphone} onChange={e => {
           if (!e.target.checked) stopTest()
           setMicrophone(e.target.checked)
-        }}/> Incluir meu microfone</label>
+        }}/><span>Incluir meu microfone<small>{microphone?'Use fones para evitar que a fala da outra pessoa entre duas vezes.':'Desmarcado, o Recall ouve apenas o som compartilhado.'}</small></span></label>
       </div>}
       {isFile&&<>
         <label className="audio-picker" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();selectFiles(e.dataTransfer.files)}}>
           <FileAudio size={22}/>Escolher ou soltar arquivos
-          <small>Até 512 MB por arquivo com WebCodecs · outros formatos até 64 MB</small>
+          <small>Até 512 MB para WAV do Recall ou com WebCodecs · demais arquivos até 64 MB</small>
           <input type="file" multiple={!privateReview} accept="audio/*,video/*,.m4a,.wav,.mp3,.webm,.flac,.mov,.ogg,.aac" onChange={e=>{selectFiles(e.target.files);e.target.value=''}}/>
         </label>
         {files.length > 0 && <div className="batch">{files.map(item=><div key={item.key}>
@@ -390,7 +421,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
       <div className="recorder-permissions">
         <label className="check">
           <input type="checkbox" disabled={files.length>1} checked={privateReview} onChange={event=>setPrivateReview(event.target.checked)}/>
-          <span>Só revisar e copiar<small>Sem histórico, rascunhos ou IA na nuvem.</small></span>
+          <span>Só revisar e copiar<small>Sem rascunho automático. Você decide se guarda o texto na revisão.</small></span>
         </label>
         {!isFile && <label className="check"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)}/> Tenho autorização dos participantes para transcrever.</label>}
       </div>
@@ -408,24 +439,30 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
           {quiet&&<p role="status">Sem sinal há 5 segundos. Confira a entrada.</p>}</>}
         {mode === 'system' && <label>Som compartilhado<meter min="0" max="100" value={meter.levels[0] ?? 0}/></label>}
         {(mode === 'mic' || microphone) && <label>Microfone<meter min="0" max="100" value={meter.levels[mode === 'mic' ? 0 : 1] ?? 0}/></label>}
-        {segments.length > 0 && <div className="live-text" ref={preview}>{segments.map(({start,source,text},i) =>
+        {segments.length > 0 && <div className="live-text" ref={preview}>{segments.slice(-20).map(({start,source,text},i) =>
           <p key={i}><strong>{clock(start)} · {source}</strong>{text}</p>)}</div>}
-        {pending > 0 && <p role="status">{status || 'Transcrevendo…'} · {pending} na fila</p>}
+        {pending > 0 && !stalled && <p role="status">{status || 'Transcrevendo…'} · {pending} na fila</p>}
+        {listening && pending >= 6 && !stalled && <p>A gravação continua. O texto está atrasado e pode terminar depois da sessão.</p>}
+        {phase==='paused' && pending>0 && !stalled && <p>Áudio capturado. Mantenha esta janela aberta até terminar a transcrição.</p>}
+        {stalled && <p role="alert">{stalled} {listening?'A gravação continua. ':''}Os trechos pendentes estão nesta janela.</p>}
         {listening && !segments.length && !pending && <p>Aguardando o primeiro trecho…</p>}
         {phase === 'paused' && !pending && !segments.length && <p>Nenhuma fala reconhecida. Confira o nível de áudio e tente novamente.</p>}
       </div>}
       <div className="workspace-actions">
         {phase === 'loading' && <button className="secondary" onClick={reset}>Cancelar transcrição</button>}
         {listening && <button onClick={() => capture.current?.pause()}><CircleStop size={18}/> Parar captura</button>}
-        {(phase === 'ready' || phase === 'paused') && <button className={segments.length ? 'secondary' : ''} disabled={pending > 0} onClick={() => void start()}>
+        {stalled && <button className="secondary" onClick={()=>void prepare(true)}>Tentar transcrição novamente</button>}
+        {!privateReview && phase==='paused' && meter.elapsed>0 && <button className="secondary" onClick={downloadAudio}>Baixar gravação WAV</button>}
+        {(phase === 'ready' || phase === 'paused') && <button className={segments.length ? 'secondary' : ''} disabled={!!stalled} onClick={() => void start()}>
           <Play size={16}/>{phase === 'ready' ? 'Iniciar captura' : 'Retomar captura'}
         </button>}
         {!busy && !segments.length && <button className="secondary" onClick={reset}>Alterar fonte ou modelo</button>}
         {!busy && segments.length > 0 && <button disabled={result.length > 100000} onClick={() => onTranscript('Conversa de ' + new Date().toLocaleDateString('pt-BR'), result, privateReview,privateReview?undefined:copy.current.finish())}>Revisar transcrição</button>}
       </div>
     </>}
-    {!privateReview&&meter.elapsed>1800000&&<p role="status">Acima de 30 min, só o texto fica disponível na revisão.</p>}
-    {result.length > 100000 && <p role="alert">A transcrição excede o limite do editor. Copie o texto em partes.</p>}
+    {!privateReview && phase==='paused' && meter.elapsed>0 && <p className="privacy">O WAV contém o áudio da sessão. Baixe apenas com autorização e guarde em local protegido.</p>}
+    {result.length > 100000 && <p role="alert">O texto excede o limite de 100 mil caracteres. Baixe o TXT completo ao terminar e importe em partes.</p>}
+    {!isFile && !listening && result && (result.length>100000 || pending>0 || stalled) && <button className="secondary" onClick={()=>downloadFile('Recall',result,'txt')}>{pending?'Baixar TXT parcial':'Baixar TXT completo'}</button>}
     {error && <p role="alert">{error}</p>}
     {!voxtral && phase==='setup' && language!=='pt' && <button className="text-button" onClick={()=>setLanguage('pt')}>Conversando em português? Usar Português</button>}
     {phase==='setup'&&isFile&&files.some(v=>v.status==='Concluído')&&<button className="secondary" onClick={close}>Ver arquivos prontos</button>}

@@ -28,3 +28,17 @@ test('usa uma pausa curta antes do limite e reaproveita todas as amostras de fal
   assert.equal(blocks[1].end_ms, 13000)
   assert.equal(blocks[0].pcm.length + blocks[1].pcm.length, signal.length)
 })
+
+test('prefere o centro de uma pausa entre palavras a um corte curto mais silencioso',()=>{
+  const blocks:SpeechBlock[]=[]
+  const b=new SpeechBuffer(0,block=>blocks.push(block))
+  const signal=new Float32Array(13*16000).fill(.2)
+  signal.fill(.004,9*16000,9*16000+3200)
+  signal.fill(0,11*16000,11*16000+320)
+  b.push(signal)
+  b.flush()
+  assert.equal(blocks.length,2)
+  assert.equal(blocks[0].end_ms,9100)
+  assert.equal(blocks[1].start_ms,9100)
+  assert.equal(blocks[0].pcm.length+blocks[1].pcm.length,signal.length)
+})

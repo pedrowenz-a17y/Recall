@@ -102,7 +102,8 @@ export class LiveAudio {
     node.port.onmessage = ({ data }: MessageEvent<Float32Array[] | 'stopped'>) => {
       if (this.closed) return
       if (data === 'stopped') { this.finish(this.reason); return }
-      this.events.pcm?.(data)
+      // The worklet always posts two arrays, including a silent spare in single-input mode.
+      this.events.pcm?.(data.slice(0,this.buffers.length))
       this.frames += data[0].length
       const levels = this.buffers.map((buffer, index) => {
         buffer.push(data[index])

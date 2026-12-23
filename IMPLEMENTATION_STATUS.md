@@ -1,5 +1,17 @@
 # Estado da implementação
 
+## Gravação contínua e salvamento na revisão temporária
+
+A captura web não desliga as fontes quando a fila chega a seis trechos. Cada trecho de voz permanece em PCM de 16 bits até o reconhecimento terminar. Atrasos aparecem no painel. Em caso de erro do reconhecedor, a captura pode continuar e a pessoa pode repetir o processamento da fila. Interrupções físicas, suspensão do dispositivo e encerramento da aba ainda podem parar a captura. A fila é temporária, usa recursos proporcionais ao atraso e não resiste ao fechamento da aba.
+
+No modo normal, o áudio deixou de ser descartado ao ultrapassar 30 minutos. Após parar, é possível baixar uma cópia WAV antes de terminar a transcrição. Um arquivo de uma hora ocupa aproximadamente 115 MB. O leitor em blocos reconhece o WAV mono PCM de 16 kHz gerado pelo Recall, inclusive sem WebCodecs. O arquivo baixado não é criptografado. O texto continua limitado a 100 mil caracteres por conversa. A captura ao vivo oferece TXT completo acima desse limite. A reprodução e a fila dependem dos recursos do dispositivo.
+
+Na revisão temporária, salvar na conta exige autorização explícita e envia o título e texto revisados. A tela aguarda a confirmação do Firebase e preserva a edição em caso de erro. Sem essa ação, não cria rascunho nem cópia de áudio para revisão. O TXT está disponível inclusive ao visitante. A versão não recupera gravações ausentes nem revisões descartadas.
+
+O corte entre blocos prioriza pausas sustentadas. A revisão permite avançar entre alertas de baixa confiança. Os tempos finais além do áudio são limitados sem perder os alertas anteriores. O Whisper Small ainda cometeu erros com ruído sintético. Não há medida de precisão em consultas reais.
+
+Passaram o build de produção, 29 testes Node, 18 testes de navegador da PWA, captura e editor, um teste adicional de reimportação de WAV e cinco testes com o emulador de Auth e Hidane. Os testes usaram dados fictícios. Em Chromium, uma simulação acelerada de 3.600 segundos manteve a captura durante falha injetada no reconhecedor. O WAV incluiu a primeira e a última amostras, a reprodução durou uma hora e os 300 blocos chegaram à revisão em ordem. A reimportação recuperou as 57.600.000 amostras em 150 blocos. A integração real do Whisper Small foi testada com fala sintética curta em português. A simulação de uma hora usou reconhecedor simulado. O teste de conta cobriu erro offline, download, nova tentativa e reabertura após recarregar. O simulador não validou regras oficiais do Firestore. Sem publicação em produção.
+
 ## Confirmação de gravação e reconhecimento de voz no app web
 
 Após a confirmação da gravação pelo Firebase, o Recall abre Conversas sem filtros e permite reabrir a versão salva. Se a lista demorar, o recibo oferece atualização e download do TXT. Falhas de gravação preservam a edição. A opção “Procurar originais neste navegador” consulta, sob demanda, os originais locais desta conta que não constam na lista carregada. Um original pode preceder edições ou corresponder a um documento excluído em outro dispositivo. A recuperação abre uma cópia e não a publica automaticamente. Não há garantia de recuperação se o original nunca foi gravado ou se os dados do navegador foram removidos.

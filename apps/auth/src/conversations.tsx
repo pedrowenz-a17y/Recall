@@ -5,7 +5,7 @@ import {displayTime} from './segments'
 import {Library,useShelf} from './library'
 import './precision.css'
 import './focus.css'
-import { CopyText } from './quick-review'
+import { CopyText, ReviewWarnings } from './quick-review'
 import { searchKey, snippet } from './search'
 import { CommandSearch } from './organizer'
 import './premium.css'
@@ -221,6 +221,20 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
     finally { setBusy(false) }
   }
 
+  function showSaved(id:string, value:Transcript) {
+    setSearch('')
+    marks.resetFilters()
+    setReceipt({id,...value})
+    navigation?.navigate('/conversas')
+  }
+
+  // A temporary review must never enter the draft or notebook recovery paths.
+  const saveReview = source && navigation && !navigation.user.isAnonymous ? async (value:Transcript) => {
+    const id = await source.write(undefined,value)
+    if (!id) throw new Error('Salvamento sem confirmação.')
+    showSaved(id,value)
+  } : undefined
+
   async function write(draft: Draft<Version | null>, remove = false) {
     const title = draft.title.trim()
     if (!remove && draft.tasks?.some(t => !validTask(t))) {
@@ -275,10 +289,7 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
       setDraft(undefined)
       setView('text')
       if (navigation && source && !remove && savedId) {
-        setSearch('')
-        marks.resetFilters()
-        setReceipt({id:savedId,title,text})
-        navigation.navigate('/conversas')
+        showSaved(savedId,{title,text})
       } else if (!previous) setSearch('')
     } catch (reason) {
       const firebaseError = reason && typeof reason === 'object' && 'code' in reason
@@ -356,7 +367,7 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
         enqueue(q=>q.filter(v=>v.key!==item.key))
       }}>{item.title}</button><button className="text-button" onClick={()=>exportText(item)}>TXT</button></div>)}
     </section>}
-    {classicHome && !draft && <WebCapture guest={guest} onBatch={result=>enqueue(q=>[...q,result])} reviewNow={()=>setQuick(true)} quick={quick} finishQuick={()=>setQuick(false)} busy={busy} onCreate={() => open()} onImport={() => importInput.current?.click()} onTranscript={(title, text, media) => {
+    {classicHome && !draft && <WebCapture guest={guest} onSaveReview={saveReview} onBatch={result=>enqueue(q=>[...q,result])} reviewNow={()=>setQuick(true)} quick={quick} finishQuick={()=>setQuick(false)} busy={busy} onCreate={() => open()} onImport={() => importInput.current?.click()} onTranscript={(title, text, media) => {
       setConsent(false)
       setConfirmDelete(false)
       setError('')
@@ -400,7 +411,7 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
           <span>{draft.example ? 'Exemplo' : guest ? 'Sessão temporária' : editTitle}{edited ? recovery.failed?' · Falha ao guardar rascunho':' · Rascunho nesta aba' : ''}</span>
         </div>}
 
-        {navigation && draft.text.includes('[Revisar áudio]') && <small role="status">Confira os trechos marcados com [Revisar áudio] antes de salvar ou gerar relatórios.</small>}
+        {navigation && <ReviewWarnings area={editor} text={draft.text} reveal={reveal}/>}
         {navigation && draft.conversation && <Organize mark={marks.items[draft.conversation.id]} save={m=>marks.update(draft.conversation!.id,m)}/>}
         {onLocalCopy && <h2>{editTitle}</h2>}
         <label className="title-input"><span>Título</span><input placeholder="Título da conversa" required value={draft.title} maxLength={maxTitle} disabled={busy}

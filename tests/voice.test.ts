@@ -24,3 +24,12 @@ test('avisa sobre confiança baixa e repetição sem apagar a fala',async()=>{
   assert.equal(data.text,'[Revisar áudio] Talvez.')
   assert.equal(data.parts[0].start,40)
 })
+
+test('o fim além da gravação não elimina o alerta de confiança nem os horários anteriores',async()=>{
+  const data=await transcribeSpeech(new Float32Array(32000).fill(.02),{detectSpeechData:async()=>[{t0:0,t1:200}]},
+    async()=>({text:'Hoje. Talvez.',parts:[
+      {start:0,end:800,text:'Hoje.',avgLogprob:-.2,noSpeechProb:.1},
+      {start:900,end:2400,text:'Talvez.',avgLogprob:-.9,noSpeechProb:.3}
+    ]}))
+  assert.deepEqual(data.parts,[{start:0,end:800,text:'Hoje.'},{start:900,end:2000,text:'[Revisar áudio] Talvez.'}])
+})
