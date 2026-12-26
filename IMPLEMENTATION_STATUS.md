@@ -1,5 +1,11 @@
 # Estado da implementação
 
+## Distribuição 0.6.5
+
+O [GitHub publicou a versão 0.6.5](https://github.com/pedrowenz-a17y/Recall/actions/runs/51460085608). Em uma [segunda verificação no Windows](https://github.com/pedrowenz-a17y/Recall/actions/runs/52017888008), o download público passou na verificação de integridade, na instalação, na abertura da janela, na consulta ao Ollama e na transcrição de uma amostra sintetizada em português. A pré-release para Windows x64 tem 221931356 bytes, sem assinatura digital. SHA-256 `7962cf2c360f2dfe63c379343c6a4f8f228209454ac238dcd13507ee03e25db9`.
+
+O [Hosting recebeu os guias por página](https://github.com/pedrowenz-a17y/Recall/actions/runs/51460557165). O build de produção com o botão de download atualizado passou nos quatro testes de tutorial público, retomada independente, navegação móvel e link do instalador. A suíte web e captura teve 21 aprovações e um teste opcional do Parakeet não executado. Testes de interface usaram dados fictícios.
+
 ## Guias por página · 0.6.5
 
 Os guias acompanham a página, aba ou janela aberta. A barra lateral não força mais a navegação para o início. O marcador numérico anterior continua válido para o início. Cada outra área persiste apenas rótulo estático, etapa e total em armazenamento local. O botão some ao concluir e a reativação individual fica em Configurações → Geral. Quando um controle depende de uma ação prévia, o guia mostra o caminho sem executá-la.

@@ -445,7 +445,7 @@ test('instalar oferece o executável verificado e a opção de continuar no nave
   await page.goto('/?signin=methods')
   await page.getByRole('button',{name:'Instalar aplicativo'}).click()
   const installer=page.getByRole('link',{name:/Baixar para Windows/})
-  await expect(installer).toHaveAttribute('href','https://github.com/pedrowenz-a17y/Recall/releases/download/v0.6.4/Recall-AI-Setup-Windows-x64.exe')
+  await expect(installer).toHaveAttribute('href','https://github.com/pedrowenz-a17y/Recall/releases/download/v0.6.5/Recall-AI-Setup-Windows-x64.exe')
   await page.getByRole('button',{name:'Continuar pelo navegador'}).click()
   await expect(installer).not.toBeVisible()
 })
