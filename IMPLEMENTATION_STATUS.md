@@ -4,7 +4,9 @@
 
 O instalador passa a incluir o modelo multilíngue Q5_0 de 574.041.195 bytes. A preparação valida o SHA-256 e remove pesos antigos da pasta de empacotamento. O núcleo usa o Turbo em português para as duas fontes, verifica o tamanho e informa o modelo à extensão na conexão. O modelo do navegador continua selecionável. Não há download adicional nem cobrança por minuto. O consumo de memória e a latência podem aumentar. A precisão em atendimentos reais permanece sem medição.
 
-Passaram 17 testes do núcleo em Linux e o Clippy. Os dois testes que dependem do motor empacotado são executados na instalação de teste do Windows antes de publicar a versão.
+O [GitHub publicou a prévia 0.6.7](https://github.com/pedrowenz-a17y/Recall/actions/runs/52142548733) após verificar o detector de voz e a transcrição em português pelo núcleo Rust com os binários instalados. A [segunda instalação no Windows](https://github.com/pedrowenz-a17y/Recall/actions/runs/52145845162) verificou o download público, o modelo e a abertura do aplicativo. O [instalador x64 sem assinatura digital](https://github.com/pedrowenz-a17y/Recall/releases/download/v0.6.7/Recall-AI-Setup-Windows-x64.exe) tem 556.999.677 bytes e SHA-256 `8b8b4303cde99500e62b42031ed9702fab8146b6be44ba38551e39bc5c6b762e`.
+
+Passaram 17 testes do núcleo em Linux e o Clippy, 38 testes JavaScript, 14 testes da interface desktop e 18 testes da PWA. O teste opcional com extensão carregada no Chrome foi omitido. A captura de duas fontes foi testada com áudio sintético no Chromium. Na [comparação no Windows](docs/TRANSCRICAO_LOCAL.md), o Turbo e o Small acertaram as 41 palavras sem ruído. Com ruído branco o Turbo teve três erros e o Small dois. A captura pode pausar em computadores que não acompanham a conversa.
 
 ## Distribuição 0.6.6
 

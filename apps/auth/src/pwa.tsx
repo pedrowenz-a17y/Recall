@@ -59,10 +59,10 @@ export function InstallApp({beforeOpen}:{beforeOpen?:()=>void}) {
       <h2 id="install-title">Instalar Recall</h2>
       <button className="secondary close" aria-label="Agora não" onClick={()=>dialog.current?.close()}><X size={18}/></button>
       {!/iPad|iPhone|iPod|Android/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)&&<>
-      <a className="exe-download" href="https://github.com/pedrowenz-a17y/Recall/releases/download/v0.6.6/Recall-AI-Setup-Windows-x64.exe">
+      <a className="exe-download" href="https://github.com/pedrowenz-a17y/Recall/releases/download/v0.6.7/Recall-AI-Setup-Windows-x64.exe">
         <MonitorDown size={20}/> Baixar para Windows x64 <span>.exe</span>
       </a>
-      <p>Inclui Whisper e Ollama. O Windows pode avisar que o instalador não tem assinatura digital.</p>
+      <p>Inclui Whisper Large v3 Turbo e Ollama. O Windows pode avisar que o instalador não tem assinatura digital.</p>
       <h3>Aplicativo web</h3>
       </>}
       {state.available ? <button className="secondary" onClick={() => void install()}>Instalar aplicativo</button> : <p>{manualInstall()}</p>}

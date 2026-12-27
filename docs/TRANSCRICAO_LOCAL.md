@@ -18,6 +18,19 @@ Peça autorização para gravar. Depois de parar a captura, aguarde a fila termi
 
 Com uma conta verificada, use **Salvar conversa** e confira o registro em **Conversas**. O texto salvo na conta vai para a nuvem. No modo **Só revisar e copiar**, não há rascunho automático. Use a opção de salvar quando disponível ou baixe o TXT antes de fechar. Proteja os arquivos exportados.
 
+## Desempenho do Turbo no Windows
+
+Antes de uma reunião, faça um teste de alguns minutos com uma conversa fictícia. Se a fila atingir seis trechos, a extensão pausa a captura. Aguarde o processamento e clique em **Retomar captura**. Durante a pausa, a conversa não é captada. Para computadores lentos, considere o Whisper Small na versão web.
+
+A [comparação no Windows](https://github.com/pedrowenz-a17y/Recall/actions/runs/52142683902) usou duas gravações sintéticas em português que totalizam 13,24 segundos e 41 palavras de referência. O teste mediu o tempo do executável com carregamento dos pesos para cada trecho. Não inclui o detector de voz, a extensão ou a interface. A contagem considera trocas, omissões e inserções, ignorando acentos, caixa e pontuação. O numeral 3 equivale a “três”.
+
+| Modelo em CPU | Erros no áudio limpo | Erros com ruído branco a 10 dB | Tempo no áudio limpo |
+| --- | ---: | ---: | ---: |
+| Small Q5_1 | 0 | 2 | 15,01 s |
+| Large v3 Turbo Q5_0 | 0 | 3 | 60,02 s |
+
+Em [outro teste](https://github.com/pedrowenz-a17y/Recall/actions/runs/52143184930), reduzir o contexto do Turbo diminuiu a latência, mas aumentou os erros com ruído para 7 ou 8. Mantivemos o contexto completo. A velocidade varia conforme a máquina. Essas duas gravações não demonstram ganho de precisão em consultas reais.
+
 ## Como os testes foram feitos
 
 O [teste do Turbo no Chromium](https://github.com/pedrowenz-a17y/Recall/actions/runs/52136793485) verificou a integridade dos pesos, o reconhecimento de uma frase em português, os tempos de fala e a rejeição de ruído isolado. Esse teste sintético não mede a precisão em consultas reais.
