@@ -1,0 +1,23 @@
+name: Comparar Whisper Small e Turbo no Windows
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install --only-binary=:all: imageio-ffmpeg==0.6.0
+      - run: python scripts/prepare-whisper.py
+      - name: Preparar o modelo de referência fora do instalador
+        shell: pwsh
+        run: |
+          curl.exe -fsSL --retry 3 https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin -o small.bin
+          if ($LASTEXITCODE -or (Get-FileHash small.bin).Hash -ne 'ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb') { throw 'Whisper Small inválido' }
+      - name: Medir erros de palavras e tempo com duas vozes sintéticas
+        run: python scripts/compare-whisper-windows.py
+        env:
+          PYTHONUTF8: '1'
