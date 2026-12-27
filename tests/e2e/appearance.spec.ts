@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 test.beforeEach(async ({page},info)=>{
-  if (info.title.startsWith('tutorial')) return
+  if (info.tags.includes('@tutorial')) return
   await page.addInitScript(()=>localStorage.setItem('recall:tour:auto:v1','off'))
 })
 
@@ -174,7 +174,7 @@ test('a entrada online volta ao app e abre as conversas da conta', async ({ page
   await expect(page.getByLabel('Senha atual do cofre')).toBeVisible()
 })
 
-test('tutorial do Windows abre no início e orienta sobre extensão e IA local', async ({page})=>{
+test('tutorial do Windows abre no início e orienta sobre extensão e IA local', {tag:'@tutorial'}, async ({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.goto('/')
   expect((await page.request.post('/api/call',{data:{op:'demo'}})).ok()).toBeTruthy()

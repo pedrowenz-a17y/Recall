@@ -69,7 +69,7 @@ jobs:
               $body = @{model=$model; stream=$false; messages=@(@{role='user'; content='A reuniao ficticia foi em Lisboa. Em que cidade ocorreu? Responda apenas com o nome da cidade.'}); options=@{temperature=0; num_predict=32}} | ConvertTo-Json -Depth 5
               $answer = Invoke-RestMethod 'http://127.0.0.1:12483/api/chat' -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 150
               if (!$answer.done -or $answer.message.content -notmatch 'Lisboa') { throw 'Resposta inesperada do Granite' }
-              Write-Host 'Granite respondeu ao teste local em portugues.'
+              Write-Host '::notice::Granite respondeu ao teste local em portugues.'
             }
           } finally {
             if (-not $server.HasExited) { Stop-Process -Id $server.Id }

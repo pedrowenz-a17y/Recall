@@ -1,5 +1,11 @@
 # Estado da implementação
 
+## Distribuição 0.6.6
+
+O [instalador para Windows x64](https://github.com/pedrowenz-a17y/Recall/releases/download/v0.6.6/Recall-AI-Setup-Windows-x64.exe) é uma prévia sem assinatura digital de 221.921.441 bytes. SHA-256 `b7327f9e3edb43404d84b03da5aadfc763ec3cd297fe1d444d7f49365753c609`. Passaram a [compilação e os testes no Windows](https://github.com/pedrowenz-a17y/Recall/actions/runs/52137179924) e a [verificação após o download](https://github.com/pedrowenz-a17y/Recall/actions/runs/52139968111) com o teste opcional do Granite habilitado. O site recebeu a [atualização dos tutoriais e do Whisper Turbo pelo Firebase Hosting](https://github.com/pedrowenz-a17y/Recall/actions/runs/52137367449). As regras do Firestore permaneceram inalteradas.
+
+Em Chromium, os 14 guias exercitados abriram automaticamente e destacaram os controles em 1280 e 320 px. Na suíte local passaram 25 testes da web, 19 com o emulador de autenticação, 14 da interface desktop e 17 do núcleo Rust. Os testes específicos de cadastro, reabertura e conclusão também passaram no build final. Foram omitidos os cenários opcionais com a janela externa do Google, extensão carregada no navegador, Parakeet real e os binários instalados no Linux. O Turbo foi validado separadamente no GitHub. Os testes utilizaram conteúdo fictício.
+
 ## Tutoriais por área e opções de IA local · 0.6.6
 
 O Recall abre o guia na primeira visita a cada área que tem tutorial. Ao fechar, inclusive no primeiro passo, a retomada é manual. Ao concluir, o botão some. Configurações → Geral permite desativar a abertura automática ou reativar um guia concluído. O progresso antigo é preservado e fica por navegador ou instalação, sem conteúdo da conversa. A limpeza dos dados locais reinicia os guias.

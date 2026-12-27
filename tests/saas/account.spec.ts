@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test'
-test.beforeEach(async ({page})=>{
+test.beforeEach(async ({page},info)=>{
+  if (info.tags.includes('@tutorial')) return
   await page.addInitScript(()=>localStorage.setItem('recall:tour:auto:v1','off'))
 })
 
 const auth = 'http://127.0.0.1:9099'
 test.skip(!process.env.RECALL_TEST_DIST, 'Requer o build isolado para o Firebase Auth Emulator.')
-test('cadastro, verificação, sessão, recuperação de senha e saída', async ({ page, request }) => {
+test('cadastro, verificação, sessão, recuperação de senha e saída', {tag:'@tutorial'}, async ({ page, request }) => {
   const email = 'recall-' + crypto.randomUUID() + '@example.invalid'
   const password = 'senha-sintetica-1234'
   const codes = async (requestType: string) => {
@@ -26,12 +27,17 @@ test('cadastro, verificação, sessão, recuperação de senha e saída', async 
   await expect(page.getByRole('heading',{name:'Confirme seu e-mail'})).toBeVisible()
   await expect.poll(() => codes('VERIFY_EMAIL')).toBeTruthy()
   await redeem('update',{oobCode:await codes('VERIFY_EMAIL')})
+  const guide=page.locator('dialog.tour-dialog')
+  await expect(guide).toHaveCount(0)
   await page.getByRole('button',{name:'Já confirmei'}).click()
+  await expect(guide).toContainText('Ajuste suas preferências')
+  await page.keyboard.press('Escape')
   await expect(page.getByLabel('Nome',{exact:true})).toHaveValue('Pessoa de teste')
   await page.reload()
   await expect(page.getByRole('heading',{name:'Meu perfil'})).toBeVisible()
   await expect(page.getByRole('button',{name:'Sair da conta'})).toHaveCount(0)
   const profileMenu = page.getByRole('button',{name:'Menu do perfil'})
+  await expect(guide).toHaveCount(0)
   await profileMenu.click()
   await expect(page.getByRole('button',{name:'Meu perfil',exact:true})).toBeVisible()
   await page.keyboard.press('Escape')
@@ -50,6 +56,8 @@ test('cadastro, verificação, sessão, recuperação de senha e saída', async 
   await page.getByLabel('E-mail').fill(email)
   await page.getByLabel('Senha',{exact:true}).fill(password+'2')
   await page.getByRole('button',{name:'Entrar',exact:true}).click()
+  await expect(guide).toContainText('Grave pelo microfone')
+  await page.keyboard.press('Escape')
   await expect(page.getByRole('heading',{name:'Nova transcrição'})).toBeVisible()
 })
 test('login Google pela janela do provedor do emulador', async ({page}) => {

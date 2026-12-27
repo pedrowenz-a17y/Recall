@@ -78,7 +78,7 @@ export function Sidebar({ editing,hasText,stored,navigation, view, select, child
     if(!hasText && view!=='skills' && view!=='reports') return emptyToolTour
     return toolTours[view]
   }
-  const tour = useTour(false,()=>setMenu(false),currentGuide())
+  const tour = useTour(false,()=>setMenu(false),currentGuide(),['/app','/conversas','/perfil'].includes(route))
   const showMenu = menu || tour.target==='conversations' || tour.target==='tools'
   const current = (path: string) => view === 'text' && route === path ? 'page' : undefined
   const label = compact ? 'Expandir barra' : 'Recolher barra'
