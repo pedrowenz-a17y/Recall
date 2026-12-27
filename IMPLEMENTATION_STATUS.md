@@ -1,5 +1,9 @@
 # Estado da implementação
 
+## Validação de novos modelos opcionais
+
+O fluxo manual verify-models.yml confere o tamanho e a integridade declarada do Whisper Large v3 Turbo Q5 e o tamanho do IBM Granite 3.3 2B. Usa apenas catálogos públicos, sem áudio ou conteúdo das conversas.
+
 ## Distribuição 0.6.5
 
 O [GitHub publicou a versão 0.6.5](https://github.com/pedrowenz-a17y/Recall/actions/runs/51460085608). Em uma [segunda verificação no Windows](https://github.com/pedrowenz-a17y/Recall/actions/runs/52017888008), o download público passou na verificação de integridade, na instalação, na abertura da janela, na consulta ao Ollama e na transcrição de uma amostra sintetizada em português. A pré-release para Windows x64 tem 221931356 bytes, sem assinatura digital. SHA-256 `7962cf2c360f2dfe63c379343c6a4f8f228209454ac238dcd13507ee03e25db9`.

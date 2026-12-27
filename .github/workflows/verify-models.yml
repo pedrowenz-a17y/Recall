@@ -1,0 +1,20 @@
+name: Conferir modelos locais opcionais
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Conferir o arquivo multilíngue no catálogo do whisper.cpp
+        run: |
+          set -euo pipefail
+          curl -fsS --retry 3 'https://huggingface.co/api/models/ggerganov/whisper.cpp?blobs=true' -o catalog.json
+          jq -er '.siblings[] | select(.rfilename=="ggml-large-v3-turbo-q5_0.bin") | .lfs | select(.sha256|test("^[a-f0-9]{64}$")) | "::notice::Whisper Turbo checksum=\(.sha256) bytes=\(.size|tonumber)"' catalog.json
+      - name: Conferir o modelo de texto no registro do Ollama
+        if: always()
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 'https://registry.ollama.ai/v2/library/granite3.3/manifests/2b' -o model.json
+          jq -er '"::notice::Granite 3.3 2B bytes=\([.layers[].size|tonumber]|add)"' model.json
