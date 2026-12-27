@@ -3,21 +3,25 @@ import { transcribeSpeech } from './voice.js'
 import { configureWasm, initWhisper, initWhisperVad } from './local/index.js'
 let recognize, detector, language='pt'
 
-const smallSize = 190085487
-const smallUrl = 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin'
-async function downloadSmall() {
-  const cache = await self.caches?.open('recall-whisper-small-v1').catch(() => null)
-  const cached = await cache?.match(smallUrl).catch(() => null)
+const small = {label:'Whisper Small', size:190085487, file:'ggml-small-q5_1.bin', cache:'recall-whisper-small-v1',
+  sha:'ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb'}
+const turbo = {label:'Whisper Large v3 Turbo', size:574041195, file:'ggml-large-v3-turbo-q5_0.bin', cache:'recall-whisper-turbo-v1',
+  sha:'394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2'}
+
+async function downloadModel(spec) {
+  const url = 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/' + spec.file
+  const cache = await self.caches?.open(spec.cache).catch(() => null)
+  const cached = await cache?.match(url).catch(() => null)
   if (cached) {
-    try { return await localModel(await cached.blob()) }
+    try { return await localModel(spec, await cached.blob()) }
     catch (err) {
       if (err.message !== 'model') throw err
-      await cache.delete(smallUrl).catch(()=>{})
+      await cache.delete(url).catch(()=>{})
     }
   }
-  const response = await fetch(smallUrl, {credentials:'omit', referrerPolicy:'no-referrer'})
+  const response = await fetch(url, {credentials:'omit', referrerPolicy:'no-referrer'})
   if (!response.ok || !response.body) throw Error('download')
-  const bytes = new Uint8Array(smallSize)
+  const bytes = new Uint8Array(spec.size)
   const reader = response.body.getReader()
   let offset = 0, last = -1
   for (;;) {
@@ -30,22 +34,22 @@ async function downloadSmall() {
     bytes.set(value, offset)
     offset += value.length
     const percent = Math.floor(offset * 100 / bytes.length)
-    if (percent !== last) self.postMessage({status:'Carregando Whisper Small · ' + percent + '%'})
+    if (percent !== last) self.postMessage({status:'Carregando ' + spec.label + ' · ' + percent + '%'})
     last = percent
   }
   if (offset !== bytes.length) throw Error('download')
   const blob = new Blob([bytes])
-  const transcribe = await localModel(blob, bytes.buffer)
-  await cache?.put(smallUrl, new Response(blob)).catch(()=>{})
+  const transcribe = await localModel(spec, blob, bytes.buffer)
+  await cache?.put(url, new Response(blob)).catch(()=>{})
   return transcribe
 }
 
-async function localModel(file, buffer) {
-  if (file.size !== smallSize) throw new Error('model')
+async function localModel(spec, file, buffer) {
+  if (file.size !== spec.size) throw new Error('model')
   const bytes = buffer ?? await file.arrayBuffer()
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
   const hash = Array.from(digest, part => part.toString(16).padStart(2, '0')).join('')
-  if (hash !== 'ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb') throw new Error('model')
+  if (hash !== spec.sha) throw new Error('model')
   const url = URL.createObjectURL(file)
   try {
     const model = await initWhisper({ filePath: url, worker: false, cacheModel: false, useGpu: false })
@@ -79,11 +83,13 @@ async function automaticModel() {
 }
 
 self.onmessage = async ({ data }) => {
+  const spec = data.recognizer === 'turbo' ? turbo : small
   try {
     if (data.type === 'load') {
       configureWasm({worker:false,threads:false})
       language=data.language || "pt"
-      recognize = await (data.file ? localModel(data.file) : data.recognizer === 'small' ? downloadSmall() : automaticModel())
+      recognize = await (data.file ? localModel(spec,data.file)
+        : data.recognizer === 'small' || data.recognizer === 'turbo' ? downloadModel(spec) : automaticModel())
       detector = await initWhisperVad({
         filePath: new URL('./local/silero-v6.2.0-ggml.bin',import.meta.url).href,
         worker:false, cacheModel:false, nThreads:1,
@@ -97,7 +103,8 @@ self.onmessage = async ({ data }) => {
     if (data.type === 'load') message = data.file
       ? 'O navegador não conseguiu abrir o modelo local. Verifique a memória disponível ou use o modo automático.'
       : 'O download do modelo falhou. Confira a conexão ou selecione o modelo do Recall no PC.'
-    if (data.file && error.message === 'model') message = 'Selecione o arquivo ggml-small-q5_1.bin original da pasta whisper do Recall.'
+    if (data.type==='load' && spec===turbo) message = 'Não foi possível preparar o modelo Turbo. Confira a conexão e a memória disponível ou escolha Whisper Small.'
+    if (data.file && error.message === 'model') message = 'Selecione o arquivo original ' + spec.file + '.'
     self.postMessage({ error: message })
   }
 }

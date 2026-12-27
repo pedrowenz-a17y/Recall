@@ -16,12 +16,12 @@ const sources = [
   { key: 'file', label: 'Arquivo', Icon: FileAudio },
 ] as const
 
-type Recognizer = 'parakeet' | 'voxtral' | 'small' | 'tiny'
+type Recognizer = 'turbo' | 'parakeet' | 'voxtral' | 'small' | 'tiny'
 const preference = 'recall:recognizer:v1'
 function preferredRecognizer(): Recognizer | undefined {
   try {
     const saved = localStorage.getItem(preference)
-    if (saved === 'parakeet' || saved === 'voxtral' || saved === 'small' || saved === 'tiny') return saved
+    if (saved === 'turbo' || saved === 'parakeet' || saved === 'voxtral' || saved === 'small' || saved === 'tiny') return saved
   } catch {}
 }
 
@@ -65,8 +65,9 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
   const recognizer = choice ?? (gpu ? 'voxtral' : 'small')
   const voxtral = recognizer === 'voxtral'
   const parakeet = recognizer === 'parakeet'
+  const turbo = recognizer === 'turbo'
   const whisper = !voxtral && !parakeet
-  const engineName = parakeet ? 'Parakeet' : voxtral ? 'Voxtral' : recognizer === 'small' ? 'Whisper Small' : 'Whisper Tiny'
+  const engineName = parakeet ? 'Parakeet' : voxtral ? 'Voxtral' : turbo ? 'Whisper Large v3 Turbo' : recognizer === 'small' ? 'Whisper Small' : 'Whisper Tiny'
   const [files,setFiles]=useState<Selection[]>([])
   const [keep,setKeep]=useState(true)
   const [activeFile,showFile]=useState('')
@@ -392,6 +393,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
           }}>
             <option value="voxtral" disabled={!gpu}>Mistral · Voxtral Mini 4B</option>
             <option value="small">Whisper Small{model ? ' · PC' : ''}</option>
+            <option value="turbo">Whisper Large v3 Turbo{model ? ' · PC' : ' · Beta'}</option>
             <option value="parakeet">NVIDIA · Parakeet v3 (beta)</option>
             <option value="tiny">Whisper Tiny · Leve</option>
           </select>
@@ -400,7 +402,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
           {gpu === undefined ? 'Verificando compatibilidade…' : <>
             {voxtral ? gpu ? 'Idioma automático · vários GB no primeiro uso.' : 'Voxtral requer WebGPU. Selecione outro modelo.'
               : parakeet ? <>Cerca de 650 MB · Revise falas curtas · <a target="_blank" rel="noopener noreferrer" href="/parakeet-license.txt">Licença</a></>
-              : model ? model.name : recognizer === 'small' ? '190 MB no primeiro uso.' : 'Mais leve, com menor precisão.'}
+              : model ? model.name : turbo ? '574 MB no primeiro uso · Exige mais memória. Prefira um computador.' : recognizer === 'small' ? '190 MB no primeiro uso.' : 'Mais leve, com menor precisão.'}
           </>}
         </p>
       </div>
@@ -419,8 +421,8 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
             <button className="secondary" onClick={()=>void testMic()}>{test===undefined?'Testar microfone':'Encerrar teste'}</button>
             {test!==undefined&&<meter aria-label="Nível do teste" value={test} min={0} max={100}/>}
           </div>}
-          {recognizer === 'small' && <div className="model-row">
-            <div><strong>Whisper Small</strong><small>ggml-small-q5_1.bin</small></div>
+          {(turbo || recognizer === 'small') && <div className="model-row">
+            <div><strong>{engineName}</strong><small>{turbo?'ggml-large-v3-turbo-q5_0.bin':'ggml-small-q5_1.bin'}</small></div>
             {model ? <button className="text-button" onClick={() => setModel(undefined)}>Usar download</button> :
             <label className="import-file secondary">Usar modelo do PC<input type="file" accept=".bin" onChange={event => setModel(event.target.files?.[0])}/></label>}
           </div>}

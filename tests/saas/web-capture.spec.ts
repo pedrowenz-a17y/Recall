@@ -34,34 +34,34 @@ test('worker Whisper inicia e solicita os arquivos do modelo sob a política do 
   expect(result).toContain('modelo')
 })
 
-test('Whisper Small rejeita um download incompleto sem armazená-lo nem baixar o Tiny', async ({page,context}) => {
+for (const [recognizer,filename] of [['small','ggml-small-q5_1.bin'],['turbo','ggml-large-v3-turbo-q5_0.bin']]) test('Whisper '+recognizer+' rejeita um download incompleto sem armazená-lo nem baixar o Tiny', async ({page,context}) => {
   const urls: string[] = []
   await context.route('https://huggingface.co/**', route => {
     urls.push(route.request().url())
     return route.fulfill({status:200, headers:{'Access-Control-Allow-Origin':'*'},body:'incompleto'})
   })
   await page.goto('/')
-  const error = await page.evaluate(() => new Promise<string>((resolve,reject) => {
+  const error = await page.evaluate(recognizer => new Promise<string>((resolve,reject) => {
     const worker = new Worker('/whisper/audio-v2.js',{type:'module'})
     worker.onerror = () => {worker.terminate();reject(Error('Worker'))}
     worker.onmessage = e => {
       if (e.data.error) {worker.terminate();resolve(e.data.error)}
     }
-    worker.postMessage({type:'load',recognizer:'small',language:'pt'})
-  }))
+    worker.postMessage({type:'load',recognizer,language:'pt'})
+  }),recognizer)
   expect(error).toContain('modelo')
-  expect(urls).toEqual(['https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin'])
-  expect(await page.evaluate(async () => (await (await caches.open('recall-whisper-small-v1')).keys()).length)).toBe(0)
+  expect(urls).toEqual(['https://huggingface.co/ggerganov/whisper.cpp/resolve/main/'+filename])
+  expect(await page.evaluate(async name => (await (await caches.open('recall-whisper-'+name+'-v1')).keys()).length,recognizer)).toBe(0)
 })
 
-test('Silero e Whisper Small ignoram ruído e preservam o tempo da fala em português',async({page})=>{
-  const file=process.env.RECALL_TEST_WHISPER_MODEL
-  test.skip(!file,'Requer Whisper Small local')
-  test.setTimeout(150000)
+for(const recognizer of ['small','turbo']) test('Silero e Whisper '+recognizer+' ignoram ruído e preservam o tempo da fala em português',async({page})=>{
+  const file=recognizer==='turbo'?process.env.RECALL_TEST_TURBO_MODEL:process.env.RECALL_TEST_WHISPER_MODEL
+  test.skip(!file,'Requer o modelo Whisper local correspondente')
+  test.setTimeout(300000)
   await page.goto('/app')
   await page.setContent('<input type="file" multiple>')
   await page.locator('input').setInputFiles([file!,'tests/fixtures/whisper-pt.pcm'])
-  const result=await page.evaluate(async()=>{
+  const result=await page.evaluate(async(recognizer)=>{
     const [model,pcm]=Array.from(document.querySelector('input')!.files!)
     const fixture=Float32Array.from(new Int16Array(await pcm.arrayBuffer()),s=>s/32768)
     const padded=new Float32Array(fixture.length+80000)
@@ -80,12 +80,12 @@ test('Silero e Whisper Small ignoram ruído e preservam o tempo da fala em portu
       })
     }
     try{
-      await send({type:'load',file:model,language:'pt',recognizer:'small'})
+      await send({type:'load',file:model,language:'pt',recognizer})
       const noise=await send({samples:hum})
       const response=await send({samples:padded})
       return {noiseEmpty:!noise.text,ok:/teste de [áa]udio/i.test(response.text),start:response.parts?.[0].start,end:response.parts?.at(-1)?.end}
     }finally{worker.terminate()}
-  })
+  },recognizer)
   expect(result.noiseEmpty).toBe(true)
   expect(result.ok).toBe(true)
   expect(result.start).toBeGreaterThan(1500)
