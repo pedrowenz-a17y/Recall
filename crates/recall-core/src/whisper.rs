@@ -5,6 +5,9 @@ use std::{
 };
 use tokio::{io::AsyncWriteExt, process::Command, sync::Semaphore};
 
+pub(crate) const MODEL_ID: &str = "large-v3-turbo-q5_0";
+const MODEL_BYTES: u64 = 574_041_195;
+
 static WORKER: Semaphore = Semaphore::const_new(1);
 
 pub(crate) async fn transcribe(pcm: &[u8]) -> Result<String, &'static str> {
@@ -21,9 +24,14 @@ pub(crate) async fn transcribe(pcm: &[u8]) -> Result<String, &'static str> {
     } else {
         "whisper-cli"
     });
-    let model = dir.join("ggml-small-q5_1.bin");
-    if !cli.is_file() || !model.is_file() {
-        return Err("Instale a versão do Recall com Whisper neste computador.");
+    let model = dir.join(format!("ggml-{MODEL_ID}.bin"));
+    // The installer verifies SHA-256. Check the length without rereading 574 MB per block.
+    if !cli.is_file()
+        || !model
+            .metadata()
+            .is_ok_and(|m| m.is_file() && m.len() == MODEL_BYTES)
+    {
+        return Err("Reinstale o Recall para restaurar o Whisper Large v3 Turbo.");
     }
 
     let _guard = WORKER
@@ -167,6 +175,7 @@ mod tests {
     async fn transcribes_synthetic_portuguese_through_pipes() {
         // Synthetic pt-BR speech, mono 16 kHz signed 16-bit little-endian PCM.
         let pcm = include_bytes!("../../../tests/fixtures/whisper-pt.pcm");
+        assert_eq!(super::transcribe(&[]).await.unwrap(), "");
         let text = super::transcribe(pcm).await.expect("Whisper must run");
         let text = text.to_lowercase();
         assert!(text.contains("teste de áudio"));

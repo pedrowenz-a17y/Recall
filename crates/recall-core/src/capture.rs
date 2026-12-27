@@ -504,6 +504,10 @@ async fn audio(
             .into_response();
     }
     let (status, body) = match result {
+        Ok(text) if pcm.is_empty() => (
+            StatusCode::OK,
+            json!({"text":text,"model":super::whisper::MODEL_ID}),
+        ),
         Ok(text) => (StatusCode::OK, json!({"text":text})),
         Err(error) => (StatusCode::BAD_REQUEST, json!({"error":error})),
     };

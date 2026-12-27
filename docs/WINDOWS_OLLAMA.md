@@ -1,10 +1,10 @@
 # Recall para Windows x64
 
-Use o arquivo de instalação `.exe` da versão 0.6.6 ou posterior. O instalador NSIS reúne a interface nativa, o Whisper Small, a extensão do Chrome e o Ollama para CPU. O aplicativo web instalado pelo navegador continua sendo um PWA. Ele não instala serviços nativos. O WebView2 pode precisar de conexão no primeiro uso em máquinas que não o tenham.
+Use o arquivo de instalação `.exe` da versão 0.6.7 ou posterior. O instalador NSIS reúne a interface nativa, o Whisper Large v3 Turbo, a extensão do Chrome e o Ollama para CPU. O aplicativo web instalado pelo navegador continua sendo um PWA. Ele não instala serviços nativos. O WebView2 pode precisar de conexão no primeiro uso em máquinas que não o tenham.
 
 ## Primeira conversa
 
-1. Instale o Recall, abra o aplicativo e entre na sua conta. Para transcrever, abra **Tutorial** e siga as instruções da extensão. Obtenha autorização antes de gravar. O Whisper já vem no instalador.
+1. Instale o Recall, abra o aplicativo e entre na sua conta. Para transcrever, abra **Tutorial** e siga as instruções da extensão. Obtenha autorização antes de gravar. O Whisper Large v3 Turbo já vem no instalador e é usado automaticamente. Se já tiver a extensão, clique em **Recarregar** em `chrome://extensions` para ver a identificação do modelo.
 2. Para gerar resumos ou fazer perguntas sobre o texto, entre em **Modelos de IA**. Escolha um modelo já instalado ou clique em **Baixar Qwen 2.5 1.5B** (cerca de 1 GB) ou **Baixar IBM Granite 3.3 2B** (cerca de 1,55 GB). Basta um modelo. O download é opcional, requer internet e só começa quando você clica no botão correspondente.
 3. Confira o nome no campo **Modelo de linguagem**, clique em **Salvar modelos** e abra a conversa. Confira as respostas na transcrição antes de usá-las.
 

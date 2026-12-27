@@ -14,14 +14,20 @@ cache.mkdir(parents=True, exist_ok=True)
 out.mkdir(parents=True, exist_ok=True)
 
 
+def sha256(path):
+    with path.open("rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest()
+
+
 def verified(name, digest, url):
     path = cache / name
-    if path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() == digest:
+    if path.exists() and sha256(path) == digest:
         return path
     with tempfile.TemporaryDirectory(dir=cache) as folder:
         download = Path(folder) / name
-        urllib.request.urlretrieve(url, download)
-        if hashlib.sha256(download.read_bytes()).hexdigest() != digest:
+        with urllib.request.urlopen(url, timeout=120) as response, download.open("wb") as target:
+            shutil.copyfileobj(response, target, length=1024 * 1024)
+        if sha256(download) != digest:
             raise ValueError("Falha de integridade: " + name)
         download.replace(path)
     return path
@@ -29,8 +35,8 @@ def verified(name, digest, url):
 
 archive = verified("whisper-bin-x64.zip", "49dcc16de826f20bd53d44f947a1ae49dfa81f86cad67a64d80820cb192d674a",
                    "https://github.com/ggml-org/whisper.cpp/releases/download/v1.9.2/whisper-bin-x64.zip")
-model = verified("ggml-small-q5_1.bin", "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb",
-                 "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin")
+model = verified("ggml-large-v3-turbo-q5_0.bin", "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
+                 "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin")
 vad = verified("silero-v6.2.0-ggml.bin", "2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987",
                "https://raw.githubusercontent.com/ggml-org/whisper.cpp/v1.9.2/models/for-tests-silero-v6.2.0-ggml.bin")
 with zipfile.ZipFile(archive) as bundle:
@@ -41,6 +47,7 @@ with zipfile.ZipFile(archive) as bundle:
 shutil.copyfile(model, out / model.name)
 shutil.copyfile(vad, out / vad.name)
 # Drop the previous bundled model when rebuilding in the same checkout.
-(out / "ggml-tiny.bin").unlink(missing_ok=True)
+for obsolete in ("ggml-tiny.bin", "ggml-small-q5_1.bin"):
+    (out / obsolete).unlink(missing_ok=True)
 for license_file in (root / "scripts/licenses").glob("whisper*.txt"):
     shutil.copyfile(license_file, out / license_file.name)

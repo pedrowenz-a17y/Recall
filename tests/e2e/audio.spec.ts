@@ -37,7 +37,7 @@ test('requer autorização, capta as duas fontes e salva apenas o texto revisado
         }
       }
     }
-    await route.fulfill({ json: { text: 'Fala fictícia.' }, headers: { 'Access-Control-Allow-Origin': origin } })
+    await route.fulfill({ json: request.postDataBuffer()?.length ? { text: 'Fala fictícia.' } : { text: '', model: 'large-v3-turbo-q5_0' }, headers: { 'Access-Control-Allow-Origin': origin } })
   })
   await page.addInitScript(() => {
     AudioContext.prototype.createScriptProcessor = () => { throw new Error('API de áudio antiga') }
@@ -75,7 +75,7 @@ test('requer autorização, capta as duas fontes e salva apenas o texto revisado
     state: await page.getByRole('status').textContent(),
     error: await page.getByRole('alert').textContent(),
     errors: browserErrors.filter(message => !message.includes('favicon.ico')),
-  }), { timeout: 8000 }).toMatchObject({ state: expect.stringContaining('Whisper pronto'), error: '', errors: [] })
+  }), { timeout: 8000 }).toMatchObject({ state: expect.stringContaining('Whisper Large v3 Turbo pronto'), error: '', errors: [] })
   await expect(start).toBeEnabled()
   await start.click()
   await expect(page.getByRole('status')).toContainText('Captando')

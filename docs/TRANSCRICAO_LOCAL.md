@@ -1,11 +1,11 @@
 # Como escolher o modelo de transcrição
 
-Para começar em português, escolha **Whisper Small**. Abra **Configurações de áudio**, marque Português e teste o microfone. Em chamadas, use fones, inclua o microfone e compartilhe o áudio da aba. Faça um teste curto com uma frase fictícia e alguns segundos de silêncio.
+No Windows, o instalador 0.6.7 já usa **Whisper Large v3 Turbo** em português. Para começar no navegador com menos memória, escolha **Whisper Small**. Abra **Configurações de áudio**, marque Português e teste o microfone. Em chamadas, use fones, inclua o microfone e compartilhe o áudio da aba. Faça um teste curto com uma frase fictícia e alguns segundos de silêncio.
 
 | Modelo | Onde usar | Quando experimentar |
 | --- | --- | --- |
-| [Whisper Small](https://huggingface.co/ggerganov/whisper.cpp) | Navegador e Windows | Primeira opção em português. O instalador inclui o modelo. A versão web baixa 190 MB no primeiro uso. |
-| [Whisper Large v3 Turbo Q5](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-large-v3-turbo-q5_0.bin) | Navegador, CPU | Experimental. Requer 574 MB de download e mais memória que o Small. Em computadores com pouca memória, prefira o Small. |
+| [Whisper Small](https://huggingface.co/ggerganov/whisper.cpp) | Navegador | Opção mais leve que o Turbo, com download de 190 MB no primeiro uso. |
+| [Whisper Large v3 Turbo Q5](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-large-v3-turbo-q5_0.bin) | Windows e navegador | Padrão no instalador Windows, com os 574 MB já incluídos. Opcional no navegador. Requer mais memória que o Small. |
 | [Whisper Tiny](https://huggingface.co/Xenova/whisper-tiny) | Navegador | Para computadores com pouca memória. Pode errar mais palavras. |
 | [NVIDIA Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) | Navegador, CPU | Alternativa experimental com idioma automático. A [versão INT8](https://huggingface.co/ysdede/parakeet-tdt-0.6b-v3-onnx) baixa cerca de 650 MB. Confira as falas curtas. |
 | Voxtral Mini 4B | Navegador com WebGPU | Para computadores com memória gráfica disponível. O primeiro download usa vários GB. |

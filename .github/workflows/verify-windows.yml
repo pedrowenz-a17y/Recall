@@ -39,7 +39,7 @@ jobs:
           $folder = Join-Path $env:RUNNER_TEMP 'recall-test'
           $install = Start-Process -FilePath $installer -ArgumentList @('/S', "/D=$folder") -Wait -PassThru
           if ($install.ExitCode) { throw 'Falha na instalação' }
-          foreach ($name in @('recall-desktop.exe','chrome-extension/manifest.json','ollama/ollama.exe','ollama/lib/ollama/llama-server.exe','whisper/whisper-cli.exe','whisper/ggml-small-q5_1.bin')) {
+          foreach ($name in @('recall-desktop.exe','chrome-extension/manifest.json','ollama/ollama.exe','ollama/lib/ollama/llama-server.exe','whisper/whisper-cli.exe','whisper/silero-v6.2.0-ggml.bin')) {
             if (-not (Test-Path (Join-Path $folder $name) -PathType Leaf)) { throw "Falta $name" }
           }
           "RECALL_TEST_ROOT=$folder" >> $env:GITHUB_ENV
@@ -76,17 +76,29 @@ jobs:
           }
       - name: Transcrever fala sintética em português com o Whisper instalado
         shell: python
+        env:
+          TAG: ${{ inputs.tag }}
         run: |
-          import os, pathlib, subprocess, wave
+          import hashlib, os, pathlib, subprocess, wave
           base = pathlib.Path(os.environ['RECALL_TEST_ROOT']) / 'whisper'
+          if tuple(map(int, os.environ['TAG'][1:].split('.'))) >= (0,6,7):
+              name, model = 'Whisper Large v3 Turbo', base / 'ggml-large-v3-turbo-q5_0.bin'
+              expected = '394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2'
+          else:
+              name, model = 'Whisper Small', base / 'ggml-small-q5_1.bin'
+              expected = 'ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb'
+          with model.open('rb') as f:
+              if hashlib.file_digest(f, 'sha256').hexdigest() != expected:
+                  raise RuntimeError(name + ' inválido')
           with wave.open('sample.wav','wb') as wav:
               wav.setparams((1,2,16000,0,'NONE',''))
               wav.writeframes(pathlib.Path('tests/fixtures/whisper-pt.pcm').read_bytes())
-          result = subprocess.run([str(base/'whisper-cli.exe'), '-m', str(base/'ggml-small-q5_1.bin'),
+          result = subprocess.run([str(base/'whisper-cli.exe'), '-m', str(model),
               '-l', 'pt', '--temperature','0','--no-fallback','--suppress-nst','-f','sample.wav'],
               capture_output=True,check=True,timeout=150)
-          if b'teste' not in result.stdout.lower():
+          if 'teste de áudio' not in result.stdout.decode('utf-8').lower():
               raise RuntimeError('Amostra de fala não reconhecida')
+          print(f'::notice::{name} validado com fala sintética em português.')
       - name: Abrir o aplicativo e conferir a janela
         shell: pwsh
         run: |

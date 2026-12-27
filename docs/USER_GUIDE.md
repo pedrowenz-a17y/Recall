@@ -52,7 +52,7 @@ Em **Configurações → Geral**, baixe uma cópia criptografada de até 12 MB. 
 
 ### Transcrição de áudio com Whisper no Windows
 
-Instale a versão do Recall para Windows x64 disponível na página de downloads do projeto. O instalador contém o Whisper Small multilíngue (Q5_1). O motor usa o Microsoft Visual C++ Redistributable x64. No Chrome, carregue a extensão incluída ou recarregue a sua cópia atualizada em chrome://extensions.
+Instale a versão do Recall para Windows x64 disponível na página de downloads do projeto. A partir da versão 0.6.7, o Whisper Large v3 Turbo multilíngue (Q5_0) vem no instalador e é usado automaticamente em português. A transcrição roda no computador e pode levar mais tempo em processadores lentos. O motor usa o Microsoft Visual C++ Redistributable x64. No Chrome, carregue a extensão incluída ou recarregue a sua cópia atualizada em chrome://extensions.
 
 1. Abra o cofre, clique em **Conectar extensão → Gerar código** e digite os oito números na extensão Recall AI do Chrome. O código é de uso único e vale por dois minutos. Ao bloquear o cofre, a conexão é encerrada. Para reconectar, gere outro código.
 2. Abra o Meet ou o Click Life em uma aba do Chrome. Na extensão, escolha **Transcrever áudio de uma aba**. Selecione o microfone desejado e confira os indicadores **Microfone** e **Áudio da aba** durante a captura.

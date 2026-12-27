@@ -247,10 +247,11 @@ save.onclick = async () => {
 }
 window.addEventListener('pagehide', release)
 try {
-  await request('', new Uint8Array(), 'application/octet-stream')
+  const info = await request('', new Uint8Array(), 'application/octet-stream')
   void listMicrophones()
   ready = true
-  state.textContent = 'Whisper pronto. A transcrição prioriza pausas na fala em blocos de até 12 segundos.'
+  const model = info.model === 'large-v3-turbo-q5_0' ? 'Whisper Large v3 Turbo' : 'Whisper'
+  state.textContent = model + ' pronto. A transcrição prioriza pausas na fala em blocos de até 12 segundos.'
 } catch (reason) { explain(reason); state.textContent = 'Confira o Recall e recarregue esta página.' }
 render()
 export {}

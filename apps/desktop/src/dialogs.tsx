@@ -331,6 +331,10 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
         <div className="callout"><Mark size={24} /><p>{status.guest ? 'Sessão de visitante em memória. As alterações são descartadas ao sair.' : status.demo ? 'Demonstração em memória com dados fictícios.' : status.unlocked ? 'Seu cofre SQLCipher está desbloqueado.' : 'Seu cofre local está fechado.'}</p></div>
       </>}
       {view === 'models' && <>
+        {integrated && <div className="settings-row"><div>
+          <strong>Whisper Large v3 Turbo</strong>
+          <p>Transcrição padrão em português · incluído no Recall</p>
+        </div></div>}
         <section className="ollama-card" aria-labelledby="ollama-title">
           <div className="ollama-header">
             <span className="ollama-icon"><Database size={19} aria-hidden="true" /></span>

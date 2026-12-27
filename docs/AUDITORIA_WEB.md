@@ -16,7 +16,7 @@
 ## Como usar o áudio do PC
 
 1. Abra **Transcrever áudio** no Chrome ou Edge do computador. Escolha **Som do PC** e marque **Incluir meu microfone** se também quiser transcrever sua voz.
-2. Para usar o modelo da edição Windows, escolha **Usar modelo do PC**. Na pasta de instalação do Recall, abra **whisper** e selecione **ggml-small-q5_1.bin**. O navegador precisa que você selecione o arquivo. O site verifica o modelo pelo SHA-256 e o carrega em memória. O modo automático baixa o Whisper Tiny no primeiro uso.
+2. Para usar os pesos do instalador Windows 0.6.7 no navegador, selecione **Whisper Large v3 Turbo** e escolha **Usar modelo do PC** em **Configurações de áudio**. Na pasta de instalação, abra **whisper** e selecione **ggml-large-v3-turbo-q5_0.bin**. Para versões anteriores com **ggml-small-q5_1.bin**, selecione **Whisper Small**. O site verifica o arquivo pelo SHA-256 antes de carregá-lo.
 3. Depois de obter autorização dos participantes, confirme a opção no painel. Clique em **Preparar Whisper** e aguarde **Iniciar captura**.
 4. Escolha a aba ou tela e habilite **Compartilhar áudio**. A opção de tela inteira com som depende do sistema e do navegador. Se ela estiver indisponível, escolha a aba da chamada.
 5. Confira os medidores. O áudio é processado em blocos no dispositivo. Os trechos indicam o tempo e a origem do som. O tempo de processamento depende do computador. Com seis trechos pendentes, a captura pausa para concluir a fila. Retome quando quiser continuar.

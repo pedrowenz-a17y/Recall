@@ -30,7 +30,7 @@ const windows: Stop[] = [
   {target:'history', title:'Retome uma conversa', place:'Barra lateral → Buscar conversas',
     body:'Confira o registro em Conversas recentes. Para reencontrá-lo depois, pesquise pelo título ou por um trecho e selecione o resultado.'},
   {target:'models', title:'Prepare o assistente', place:'Barra lateral → Modelos de IA',
-    body:'O Whisper já transcreve a fala. Para fazer perguntas sobre o texto, selecione um modelo instalado ou baixe o Qwen ou o Granite e clique em Salvar modelos.'},
+    body:'O Whisper Large v3 Turbo já transcreve a fala. Para fazer perguntas sobre o texto, selecione um modelo instalado ou baixe o Qwen ou o Granite e clique em Salvar modelos.'},
   {target:'skills', title:'Conheça as Skills', place:'Barra lateral → Biblioteca de Skills',
     body:'Veja as instruções disponíveis para analisar conversas. Abra a conversa desejada e escolha uma Skill. Confira o resultado no texto original.'}
 ]

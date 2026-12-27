@@ -1,5 +1,11 @@
 # Estado da implementação
 
+## Whisper Large v3 Turbo no Windows · 0.6.7
+
+O instalador passa a incluir o modelo multilíngue Q5_0 de 574.041.195 bytes. A preparação valida o SHA-256 e remove pesos antigos da pasta de empacotamento. O núcleo usa o Turbo em português para as duas fontes, verifica o tamanho e informa o modelo à extensão na conexão. O modelo do navegador continua selecionável. Não há download adicional nem cobrança por minuto. O consumo de memória e a latência podem aumentar. A precisão em atendimentos reais permanece sem medição.
+
+Passaram 17 testes do núcleo em Linux e o Clippy. Os dois testes que dependem do motor empacotado são executados na instalação de teste do Windows antes de publicar a versão.
+
 ## Distribuição 0.6.6
 
 O [instalador para Windows x64](https://github.com/pedrowenz-a17y/Recall/releases/download/v0.6.6/Recall-AI-Setup-Windows-x64.exe) é uma prévia sem assinatura digital de 221.921.441 bytes. SHA-256 `b7327f9e3edb43404d84b03da5aadfc763ec3cd297fe1d444d7f49365753c609`. Passaram a [compilação e os testes no Windows](https://github.com/pedrowenz-a17y/Recall/actions/runs/52137179924) e a [verificação após o download](https://github.com/pedrowenz-a17y/Recall/actions/runs/52139968111) com o teste opcional do Granite habilitado. O site recebeu a [atualização dos tutoriais e do Whisper Turbo pelo Firebase Hosting](https://github.com/pedrowenz-a17y/Recall/actions/runs/52137367449). As regras do Firestore permaneceram inalteradas.
