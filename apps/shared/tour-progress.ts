@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react'
 type Entry = { label:string; step:number; total:number }
 type Progress = Record<string,Entry>
 const memory = new Map<string,string>()
+const autoKey = 'recall:tour:auto:v1'
 const changed = 'recall:tour-changed'
 
 function read(key:string) {
@@ -37,11 +38,17 @@ function parse(raw:string): Progress {
 export function useTourProgress(desktop:boolean) {
   const key = 'recall:tour:v1:' + (desktop?'windows':'web')
   const pagesKey = key+':pages'
-  const home = Number(useSyncExternalStore(subscribe,()=>read(key)))
+  const automatic = useSyncExternalStore(subscribe,()=>read(autoKey))!=='off'
+  function setAutomatic(enabled:boolean) {
+    write(autoKey,enabled?'on':'off')
+    window.dispatchEvent(new Event(changed))
+  }
+  const rawHome = useSyncExternalStore(subscribe,()=>read(key))
+  const home = Number(rawHome)
   const pages = parse(useSyncExternalStore(subscribe,()=>read(pagesKey)))
-  if (Number.isInteger(home) && home>0 && home<=6) pages.home={label:'Início',step:home,total:6}
+  if (rawHome!=='' && Number.isInteger(home) && home>=0 && home<=6) pages.home={label:'Início',step:home,total:6}
   function save(id:string,entry?:Entry) {
-    if (id==='home') write(key,String(entry?.step??0))
+    if (id==='home') write(key,entry?String(entry.step):'')
     else {
       const all=parse(read(pagesKey))
       if(entry) all[id]=entry
@@ -50,5 +57,5 @@ export function useTourProgress(desktop:boolean) {
     }
     window.dispatchEvent(new Event(changed))
   }
-  return {pages,save}
+  return {pages,save,automatic,setAutomatic}
 }

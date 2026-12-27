@@ -1,4 +1,8 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+test.beforeEach(async ({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('recall:tour:auto:v1','off'))
+})
+
 
 test.skip(process.env.RECALL_TEST_FIRESTORE !== '1', 'Requer os emuladores oficiais de Auth e Firestore.')
 const project = 'demo-recall-saas'
@@ -28,6 +32,7 @@ test('sincronização entre duas sessões, backup e exclusão da conta', async (
   const second = await browser.newContext({baseURL})
   try {
     const other = await second.newPage()
+    await other.addInitScript(()=>localStorage.setItem("recall:tour:auto:v1","off"))
     await login(other,a.email)
     await page.getByRole('button',{name:'Mais opções'}).click()
     await page.getByRole('button',{name:'Nova conversa'}).click()

@@ -1,8 +1,12 @@
 # Estado da implementação
 
-## Validação de novos modelos opcionais
+## Tutoriais por área e opções de IA local · 0.6.6
 
-O fluxo manual verify-models.yml confere o tamanho e a integridade declarada do Whisper Large v3 Turbo Q5 e o tamanho do IBM Granite 3.3 2B. Usa apenas catálogos públicos, sem áudio ou conteúdo das conversas.
+O Recall abre o guia na primeira visita a cada área que tem tutorial. Ao fechar, inclusive no primeiro passo, a retomada é manual. Ao concluir, o botão some. Configurações → Geral permite desativar a abertura automática ou reativar um guia concluído. O progresso antigo é preservado e fica por navegador ou instalação, sem conteúdo da conversa. A limpeza dos dados locais reinicia os guias.
+
+O [teste em Chromium com os pesos do Whisper Large v3 Turbo Q5](https://github.com/pedrowenz-a17y/Recall/actions/runs/52136793485) passou com uma amostra sintética em português e ruído isolado. O modelo é opcional na web (574 MB), requer mais memória que o Small e não foi avaliado com consultas reais. O mesmo fluxo verificou o catálogo do IBM Granite 3.3 2B, uma opção de texto para o Ollama do Windows (1,55 GB). A seleção e o controle de downloads passaram em teste de interface com a ponte do Windows simulada.
+
+Passaram os 38 testes unitários JavaScript e o teste do tutorial na interface do Windows com dados fictícios e o backend de desenvolvimento. O fluxo de verificação do instalador permite também baixar o Granite no runner Windows e testar uma pergunta fictícia.
 
 ## Distribuição 0.6.5
 

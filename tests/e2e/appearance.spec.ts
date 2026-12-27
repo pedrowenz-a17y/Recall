@@ -1,4 +1,9 @@
 import { expect, test } from '@playwright/test'
+test.beforeEach(async ({page},info)=>{
+  if (info.title.startsWith('tutorial')) return
+  await page.addInitScript(()=>localStorage.setItem('recall:tour:auto:v1','off'))
+})
+
 
 test('a abertura permite interação e respeita a preferência de movimento', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -175,8 +180,7 @@ test('tutorial do Windows abre no início e orienta sobre extensão e IA local',
   expect((await page.request.post('/api/call',{data:{op:'demo'}})).ok()).toBeTruthy()
   try {
     await page.reload()
-    await page.locator('.hero-actions').getByRole('button',{name:'Tutorial'}).click()
-    const dialog=page.getByRole('dialog')
+    const dialog=page.locator('.tour-dialog')
     await expect(dialog.getByRole('heading',{name:'Conecte a extensão'})).toBeVisible()
     const meter=page.locator('.sidebar-end .tour-launch')
     await dialog.getByRole('button',{name:'Próximo'}).click()
@@ -193,24 +197,29 @@ test('tutorial do Windows abre no início e orienta sobre extensão e IA local',
     await expect(meter).toHaveCount(0)
     await expect(page.getByRole('button',{name:/tutorial/i})).toHaveCount(0)
     await page.getByRole('button',{name:'Configurações'}).click()
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press('Escape')
     await page.getByRole('button',{name:'Refazer tutorial'}).click()
     await expect(dialog.getByRole('heading',{name:'Conecte a extensão'})).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(meter).toContainText('0/6')
     await page.getByRole('button',{name:'Configurações'}).click()
-    await dialog.getByRole('button',{name:'Modelos',exact:true}).click()
-    await dialog.getByRole('button',{name:'Tutorial · Modelos'}).click()
+    await page.getByRole('button',{name:'Modelos',exact:true}).click()
+    await expect(dialog).toContainText('Confira o Ollama')
     await expect(page.locator('.tour-focus')).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog',{name:'Configurações'})).toBeVisible()
     await page.keyboard.press('Escape')
     await page.getByRole('button',{name:/Alinhamento do projeto Aurora/}).first().click()
+    await expect(dialog).toContainText('Explore a conversa')
+    await page.keyboard.press('Escape')
     await page.getByRole('tab',{name:'Transcrição'}).click()
-    await meter.click()
     await expect(page.getByText('Encontre uma fala')).toBeVisible()
     await dialog.getByRole('button',{name:'Próximo'}).click()
     await page.keyboard.press('Escape')
     await page.getByRole('tab',{name:'Anotações'}).click()
+    await expect(dialog).toContainText('Anotações')
+    await page.keyboard.press('Escape')
     await expect(meter).toContainText('Anotações')
     await page.getByRole('tab',{name:'Transcrição'}).click()
     await expect(meter).toContainText('1/3')

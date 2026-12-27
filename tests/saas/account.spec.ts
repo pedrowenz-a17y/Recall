@@ -1,4 +1,8 @@
 import { test, expect } from '@playwright/test'
+test.beforeEach(async ({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('recall:tour:auto:v1','off'))
+})
+
 const auth = 'http://127.0.0.1:9099'
 test.skip(!process.env.RECALL_TEST_DIST, 'Requer o build isolado para o Firebase Auth Emulator.')
 test('cadastro, verificação, sessão, recuperação de senha e saída', async ({ page, request }) => {

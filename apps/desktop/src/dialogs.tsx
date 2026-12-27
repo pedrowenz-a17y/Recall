@@ -19,6 +19,12 @@ type OllamaCheck =
   | { state: 'ready'; models: string[] }
   | { state: 'failed'; message: string }
 
+const downloadableModels = [
+  { id: 'qwen2.5:1.5b', name: 'Qwen 2.5 1.5B', size: '1 GB' },
+  { id: 'granite3.3:2b', name: 'IBM Granite 3.3 2B', size: '1,55 GB' },
+] as const
+type DownloadableModel = typeof downloadableModels[number]['id']
+
 const accountProviders = [
   ['google', 'Continuar com Google'],
   ['apple', 'Continuar com Apple'],
@@ -230,7 +236,8 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
   const [view, setView] = useState(tab)
   const [settings, setSettings] = useState<Settings>()
   const integrated = isTauri() && navigator.userAgent.includes('Windows')
-  const [downloading, setDownloading] = useState(false)
+  const [downloadId, setDownloadId] = useState<DownloadableModel>()
+  const downloading = downloadId !== undefined
   const [ollama, setOllama] = useState<OllamaCheck>({ state: 'idle' })
   const [model, setModel] = useState('')
   const [embedding, setEmbedding] = useState('')
@@ -276,16 +283,16 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
     if (integrated && view === 'models' && ollama.state === 'idle') void refreshModels()
   }, [integrated, view, ollama.state])
 
-  async function downloadModel() {
-    if (downloading) return
-    setError(''); setNotice(''); setDownloading(true)
+  async function downloadModel(id: DownloadableModel) {
+    if (downloading || savingModels) return
+    setError(''); setNotice(''); setDownloadId(id)
     try {
-      const name = await invoke<string>('install_local_model')
+      const name = await invoke<string>('install_local_model', { model: id })
       setModel(name)
       setNotice('Modelo baixado. Clique em Salvar modelos para usar.')
       await refreshModels()
     } catch (reason) { setError(errorText(reason)) }
-    finally { setDownloading(false) }
+    finally { setDownloadId(undefined) }
   }
 
   async function refreshModels() {
@@ -298,7 +305,7 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
   }
   async function saveModels(event: FormEvent) {
     event.preventDefault()
-    if (!settings || savingModels) return
+    if (!settings || savingModels || downloading) return
     setSavingModels(true); setError(''); setNotice('')
     try {
       await call('set_models', { model, embedding })
@@ -342,11 +349,14 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
             <strong>{ollama.message}</strong>
             {!integrated && <p>Abra o Ollama neste computador e tente novamente. Para instalar, acesse <code>ollama.com/download</code>.</p>}
           </div>}
-          {integrated && settings && ollama.state === 'ready' && !ollama.models.includes('qwen2.5:1.5b') &&
-            <button className="button primary" type="button" disabled={downloading || savingModels} onClick={() => void downloadModel()}>
-              {downloading ? <LoaderCircle className="spin" size={16} /> : <Download size={16} />}
-              {downloading ? 'Baixando Qwen…' : 'Baixar Qwen 2.5 1.5B · 1 GB'}
-            </button>}
+          {integrated && settings && ollama.state === 'ready' && downloadableModels
+            .filter(({ id }) => !ollama.models.includes(id))
+            .map(({ id, name, size }) => (
+              <button key={id} className="button primary" type="button" disabled={downloading || savingModels} onClick={() => void downloadModel(id)}>
+                {downloadId === id ? <LoaderCircle className="spin" size={16} /> : <Download size={16} />}
+                {downloadId === id ? `Baixando ${name}…` : `Baixar ${name} · ${size}`}
+              </button>
+            ))}
           {!integrated && ollama.state === 'ready' && ollama.models.length === 0 && <p className="callout ollama-command">
             Para instalar um modelo, execute no terminal e atualize a lista.
             <code>ollama pull qwen2.5:3b</code>

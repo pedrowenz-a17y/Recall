@@ -78,7 +78,7 @@ export const desktopGuides = {
     ['appearance', 'Escolha o tema', 'Aparência', 'Use Claro ou Escuro ou selecione Sistema para acompanhar a aparência do computador.'],
     ['settings-tabs', 'Encontre outros ajustes', 'Seções de configurações', 'Abra Modelos para configurar o assistente local ou Chamadas para conectar a extensão. Cada seção tem seu próprio guia.']),
   models: guide('local-models', 'Modelos',
-    ['models-refresh', 'Confira o Ollama', 'Modelos instalados', 'Verifique os modelos disponíveis. No instalador com Ollama, você pode baixar o Qwen opcional. O Whisper funciona sem esse download.'],
+    ['models-refresh', 'Confira o Ollama', 'Modelos instalados', 'Para resumos e perguntas, escolha um modelo instalado ou baixe o Qwen ou o IBM Granite no Windows. O Whisper funciona sem esses downloads.'],
     ['models-name', 'Selecione um modelo', 'Modelo de linguagem', 'Escolha um modelo instalado para perguntas e resumos. Deixe o campo de embeddings vazio para usar a busca textual.'],
     ['models-save', 'Confirme a seleção', 'Salvar modelos', 'Salve os modelos e abra o Assistente de uma conversa com transcrição para fazer uma pergunta.']),
   meet: guide('calls', 'Chamadas',

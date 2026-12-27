@@ -170,7 +170,9 @@ jobs:
 
           Depois de instalar, abra **Configurações → Chamadas** para localizar a pasta da extensão e fazer o pareamento. Para transcrever uma chamada do Google Meet ou do Click Life no Chrome, escolha **Transcrever áudio**.
 
-          Em **Modelos de IA**, baixe o modelo de texto opcional Qwen 2.5 1.5B (cerca de 1 GB) e salve a seleção. A transcrição pelo Whisper funciona sem o Qwen.
+          Na primeira visita a cada área, o tutorial abre sozinho. Em **Configurações → Geral**, é possível desligar a abertura automática ou reativar um guia concluído.
+
+          Em **Modelos de IA**, escolha Qwen 2.5 1.5B (cerca de 1 GB) ou IBM Granite 3.3 2B (1,55 GB) e salve a seleção. Os dois downloads de texto são opcionais. A transcrição pelo Whisper funciona sem eles.
 
           O instalador está sem assinatura digital. A instalação e os arquivos distribuídos foram verificados no runner Windows. A captura em uma reunião real ainda precisa de validação.
 

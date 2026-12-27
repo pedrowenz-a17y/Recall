@@ -314,7 +314,8 @@ test('tutorial público tem etapas acessíveis, dados estruturados e versão sem
   await expect(page.locator('.lesson-actions a')).toHaveAttribute('href','/app')
 })
 
-async function enterTutorialSession(page: import('@playwright/test').Page) {
+async function enterTutorialSession(page: import('@playwright/test').Page, automatic=false) {
+  if(!automatic) await page.addInitScript(()=>localStorage.setItem('recall:tour:auto:v1','off'))
   await page.emulateMedia({reducedMotion:'reduce'})
   const requests:string[]=[]
   page.on('request',request=>requests.push(new URL(request.url()).pathname))
@@ -330,6 +331,45 @@ async function enterTutorialSession(page: import('@playwright/test').Page) {
   await click('Continuar como visitante')
   return {click,requests}
 }
+
+test('tutorial abre uma vez por área, respeita conclusão e pode ser desligado', async ({page})=>{
+  const {click}=await enterTutorialSession(page,true)
+  const guide=page.locator('.tour-dialog')
+  const meter=page.locator('.tour-launch')
+  await expect(guide).toContainText('Grave pelo microfone')
+  await click('Fechar tutorial')
+  await click('Conversas')
+  await expect(guide).toContainText('Encontre uma conversa')
+  await click('Próximo')
+  await click('Próximo')
+  await click('Concluir')
+  await expect(meter).toHaveCount(0)
+  await click('Início')
+  await expect(meter).toContainText('0/6')
+  await page.reload()
+  await click('Continuar como visitante')
+  await expect(meter).toContainText('0/6')
+  await page.waitForTimeout(650)
+  await expect(guide).toHaveCount(0)
+  await click('Conversas')
+  await expect(meter).toHaveCount(0)
+  await click('Nova conversa')
+  await expect(guide).toContainText('Dê um título à conversa')
+  await page.keyboard.press('Escape')
+  await click('Menu do perfil')
+  await click('Configurações')
+  await expect(guide).toContainText('Ajuste a leitura')
+  await page.keyboard.press('Escape')
+  await page.getByLabel('Abrir tutoriais na primeira visita').uncheck()
+  await click('Fechar configurações')
+  await page.getByRole('textbox',{name:'Transcrição',exact:true}).fill('Exemplo para o tutorial.')
+  await click('Resumo')
+  await expect(meter).toContainText('Resumo')
+  await page.waitForTimeout(650)
+  await expect(guide).toHaveCount(0)
+  await click('Tutorial')
+  await expect(guide).toContainText('Confira um destaque')
+})
 
 test('tutorial interno retoma o progresso acima do perfil sem iniciar uma captura', async ({page})=>{
   const {click,requests}=await enterTutorialSession(page)
@@ -376,6 +416,8 @@ test('tutorial interno retoma o progresso acima do perfil sem iniciar uma captur
   await page.keyboard.press('Escape')
   await expect(dialog).toBeVisible()
   const model=dialog.getByLabel('Modelo de transcrição')
+  await model.selectOption('turbo')
+  await expect(dialog.getByText(/574 MB/)).toBeVisible()
   await model.selectOption('parakeet')
   await expect(dialog.getByText(/650 MB/)).toBeVisible()
   await expect(dialog.getByLabel('Idioma')).toHaveCount(0)

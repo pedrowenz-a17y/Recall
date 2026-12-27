@@ -5,6 +5,7 @@ Para começar em português, escolha **Whisper Small**. Abra **Configurações d
 | Modelo | Onde usar | Quando experimentar |
 | --- | --- | --- |
 | [Whisper Small](https://huggingface.co/ggerganov/whisper.cpp) | Navegador e Windows | Primeira opção em português. O instalador inclui o modelo. A versão web baixa 190 MB no primeiro uso. |
+| [Whisper Large v3 Turbo Q5](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-large-v3-turbo-q5_0.bin) | Navegador, CPU | Experimental. Requer 574 MB de download e mais memória que o Small. Em computadores com pouca memória, prefira o Small. |
 | [Whisper Tiny](https://huggingface.co/Xenova/whisper-tiny) | Navegador | Para computadores com pouca memória. Pode errar mais palavras. |
 | [NVIDIA Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) | Navegador, CPU | Alternativa experimental com idioma automático. A [versão INT8](https://huggingface.co/ysdede/parakeet-tdt-0.6b-v3-onnx) baixa cerca de 650 MB. Confira as falas curtas. |
 | Voxtral Mini 4B | Navegador com WebGPU | Para computadores com memória gráfica disponível. O primeiro download usa vários GB. |
@@ -18,6 +19,8 @@ Peça autorização para gravar. Depois de parar a captura, aguarde a fila termi
 Com uma conta verificada, use **Salvar conversa** e confira o registro em **Conversas**. O texto salvo na conta vai para a nuvem. No modo **Só revisar e copiar**, não há rascunho automático. Use a opção de salvar quando disponível ou baixe o TXT antes de fechar. Proteja os arquivos exportados.
 
 ## Como os testes foram feitos
+
+O [teste do Turbo no Chromium](https://github.com/pedrowenz-a17y/Recall/actions/runs/52136793485) verificou a integridade dos pesos, o reconhecimento de uma frase em português, os tempos de fala e a rejeição de ruído isolado. Esse teste sintético não mede a precisão em consultas reais.
 
 No Chromium, o Whisper Small com Silero foi exercitado com fala sintética em português e interferência de 50 e 60 Hz. O filtro rejeita uma frequência de rede apenas quando ela tem energia relevante no trecho. O reconhecimento preserva o arquivo original. A redução de taxa de amostragem de arquivos de áudio usa um filtro antes de converter para 16 kHz.
 

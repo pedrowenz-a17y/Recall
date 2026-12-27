@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeft, ArrowRight, Check, GraduationCap, RotateCcw, X } from 'lucide-react'
 import { useTourProgress } from './tour-progress'
@@ -30,28 +30,57 @@ const windows: Stop[] = [
   {target:'history', title:'Retome uma conversa', place:'Barra lateral → Buscar conversas',
     body:'Confira o registro em Conversas recentes. Para reencontrá-lo depois, pesquise pelo título ou por um trecho e selecione o resultado.'},
   {target:'models', title:'Prepare o assistente', place:'Barra lateral → Modelos de IA',
-    body:'O Whisper já transcreve a fala. Para fazer perguntas sobre o texto, selecione um modelo instalado ou baixe o Qwen e clique em Salvar modelos.'},
+    body:'O Whisper já transcreve a fala. Para fazer perguntas sobre o texto, selecione um modelo instalado ou baixe o Qwen ou o Granite e clique em Salvar modelos.'},
   {target:'skills', title:'Conheça as Skills', place:'Barra lateral → Biblioteca de Skills',
     body:'Veja as instruções disponíveis para analisar conversas. Abra a conversa desejada e escolha uma Skill. Confira o resultado no texto original.'}
 ]
 
-export function useTour(desktop = false, prepare?:()=>void, page?:TourPage) {
+export function useTour(desktop = false, prepare?:()=>void, page?:TourPage, enabled=true) {
   const {id,label,steps} = page ?? {id:'home',label:'Início',steps:desktop ? windows : web}
-  const {pages,save} = useTourProgress(desktop)
+  const {pages,save,automatic} = useTourProgress(desktop)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const seen = !!pages[id]
   const progress = Math.min(pages[id]?.step ?? 0,steps.length)
   const finished = progress===steps.length
   const [active,setActive] = useState<string>()
   const open = active===id && !finished
   useLayoutEffect(()=>{setActive(undefined)},[id])
+  useLayoutEffect(()=>{if (!enabled) setActive(undefined)},[enabled])
   function move(step:number) {
     save(id,{label,step,total:steps.length})
     if (step===steps.length) setActive(undefined)
   }
   function start() {
     prepare?.()
-    if (finished) move(0)
+    if (finished || !seen) move(0)
     setActive(id)
   }
+  // Keep the delay independent of progress updates and inline callbacks.
+  const firstVisit = useEffectEvent(()=>{
+    if (!enabled || !automatic || seen || open) return
+    const button=trigger.current
+    if (button && !button.getClientRects().length) return
+    const modal=button?.closest('dialog')
+    if (Array.from(document.querySelectorAll('dialog[open]')).some(node=>node!==modal)) return
+    start()
+  })
+  useEffect(()=>{
+    if (!enabled || !automatic || seen || open) return
+    // Don't interrupt typing or a recording started during the page transition.
+    let timer:number
+    const cancel=()=>window.clearTimeout(timer)
+    function show() {
+      if (document.querySelector('.launch-intro,.opening')) {
+        timer=window.setTimeout(show,300)
+      } else firstVisit()
+    }
+    timer=window.setTimeout(show,350)
+    document.addEventListener('input',cancel,true)
+    return ()=>{
+      cancel()
+      document.removeEventListener('input',cancel,true)
+    }
+  },[id,enabled,automatic,seen,open])
   const meter = !finished && <button className="tour-launch" type="button" title={'Tutorial · '+label} aria-label="Tutorial"
     aria-description={label+' · '+progress+' de '+steps.length+' etapas concluídas'} onClick={start}>
     <GraduationCap size={19}/>
@@ -59,14 +88,14 @@ export function useTour(desktop = false, prepare?:()=>void, page?:TourPage) {
     <progress aria-label="Progresso do tutorial" value={progress} max={steps.length}/>
   </button>
   const dialog = open && createPortal(<TourDialog key={id} label={label} steps={steps} index={progress} move={move} dismiss={()=>setActive(undefined)}/>,document.body)
-  return { meter, dialog, start, finished, progress, replay: finished ? start : undefined, target: open ? steps[progress].target : undefined }
+  return { trigger, meter, dialog, start, finished, progress, replay: finished ? start : undefined, target: open ? steps[progress].target : undefined }
 }
 
 export function PageGuide({page,desktop=false}:{page:TourPage;desktop?:boolean}) {
   const tour=useTour(desktop,undefined,page)
   if(tour.finished) return null
   return <>
-    <button type="button" className="page-guide" aria-label={'Tutorial · '+page.label} onClick={tour.start}>
+    <button ref={tour.trigger} type="button" className="page-guide" aria-label={'Tutorial · '+page.label} onClick={tour.start}>
       <GraduationCap size={16}/> Tutorial <small>{tour.progress}/{page.steps.length}</small>
     </button>
     {tour.dialog}
@@ -74,10 +103,14 @@ export function PageGuide({page,desktop=false}:{page:TourPage;desktop?:boolean})
 }
 
 export function GuideSettings({desktop=false}:{desktop?:boolean}) {
-  const {pages,save}=useTourProgress(desktop)
+  const {pages,save,automatic,setAutomatic}=useTourProgress(desktop)
   const [restored,setRestored]=useState('')
   const done=Object.entries(pages).filter(([,p])=>p.step===p.total)
   return <>
+    <label className="guide-automatic">
+      <input type="checkbox" checked={automatic} onChange={e=>setAutomatic(e.currentTarget.checked)}/>
+      Abrir tutoriais na primeira visita a cada área
+    </label>
     {done.length>0 && <details className="guide-settings">
       <summary>Tutoriais concluídos ({done.length})</summary>
       <p>Reative o guia para vê-lo de novo na página correspondente.</p>

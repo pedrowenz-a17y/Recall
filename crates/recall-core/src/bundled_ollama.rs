@@ -9,7 +9,13 @@ use std::{
 };
 use tokio::sync::Mutex;
 
-const MODEL: &str = "qwen2.5:1.5b";
+// Validate the IPC argument before starting Ollama or contacting its registry.
+fn validate_download(model: &str) -> Result<()> {
+    match model {
+        "qwen2.5:1.5b" | "granite3.3:2b" => Ok(()),
+        _ => Err(Error::user("Modelo indisponível para download no Recall.")),
+    }
+}
 
 #[derive(Default)]
 pub(crate) struct BundledOllama {
@@ -112,8 +118,9 @@ impl App {
     }
 
     /// Called exclusively by desktop IPC after a click on the model download button.
-    pub async fn install_local_model(&self) -> Result<String> {
+    pub async fn install_local_model(&self, model: &str) -> Result<String> {
         self.session()?.db()?;
+        validate_download(model)?;
         let runtime = self
             .bundled_ollama
             .as_ref()
@@ -124,14 +131,14 @@ impl App {
             .map_err(|_| Error::user("Download em andamento."))?;
         let failure = || {
             Error::user(
-                "Falha ao baixar o Qwen. Confira sua conexão e o espaço livre e tente novamente.",
+                "Falha ao baixar o modelo. Confira sua conexão e o espaço livre e tente novamente.",
             )
         };
         let url = runtime.url(&self.ollama, "/api/pull").await?;
         let result = self
             .ollama
             .post(url)
-            .json(&serde_json::json!({ "model": MODEL, "stream": false }))
+            .json(&serde_json::json!({ "model": model, "stream": false }))
             .timeout(Duration::from_secs(3600))
             .send()
             .await
@@ -144,13 +151,28 @@ impl App {
         if result["status"] != "success" {
             return Err(failure());
         }
-        Ok(MODEL.to_owned())
+        Ok(model.to_owned())
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn download_only_accepts_offered_models() {
+        for name in ["qwen2.5:1.5b", "granite3.3:2b"] {
+            assert!(validate_download(name).is_ok());
+        }
+        for name in [
+            "",
+            "granite3.3",
+            "granite3.3:8b",
+            "example.org/qwen2.5:1.5b",
+        ] {
+            assert!(validate_download(name).is_err());
+        }
+    }
 
     #[tokio::test]
     #[ignore = "requires installed Windows bundle"]
@@ -159,7 +181,7 @@ mod tests {
         let app = App::new(folder.path().join("test.sqlite"))
             .unwrap()
             .use_bundled_ollama();
-        assert!(app.install_local_model().await.is_err());
+        assert!(app.install_local_model("granite3.3:2b").await.is_err());
         assert!(app.models().await.unwrap()["models"].is_array());
         app.stop_bundled_ollama().await;
     }

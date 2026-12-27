@@ -46,7 +46,7 @@ export function App() {
   const [sidebar, setSidebar] = useState(() => window.innerWidth > 760 && localStorage.getItem('recall-sidebar') !== 'collapsed')
   const [activeTab, setActiveTab] = useState<Tab>('assistant')
   const guide = id ? conversationGuides[activeTab] : query.trim() ? desktopGuides.search : undefined
-  const tour = useTour(true, () => { if (innerWidth <= 760) setSidebar(false) }, guide)
+  const tour = useTour(true, () => { if (innerWidth <= 760) setSidebar(false) }, guide, status.unlocked && !dialog)
   const showSidebar = sidebar || tour.target==='history' || tour.target==='skills' || tour.target==='models'
   const [theme, setTheme] = useState<Theme>(storedTheme)
   const [error, setError] = useState('')

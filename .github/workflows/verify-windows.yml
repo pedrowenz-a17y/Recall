@@ -5,6 +5,10 @@ on:
       tag:
         description: Versão publicada (vX.Y.Z)
         required: true
+      test_granite:
+        type: boolean
+        description: Baixar o IBM Granite no runner e testar uma pergunta fictícia
+        default: false
       sha256:
         description: SHA-256 verificado antes do upload
         required: true
@@ -43,6 +47,7 @@ jobs:
         shell: pwsh
         run: |
           $env:OLLAMA_HOST = '127.0.0.1:12483'
+          $env:OLLAMA_MODELS = Join-Path $env:RUNNER_TEMP 'recall-test-models'
           $env:OLLAMA_NO_CLOUD = '1'
           $binary = Join-Path $env:RECALL_TEST_ROOT 'ollama/ollama.exe'
           $server = Start-Process -FilePath $binary -ArgumentList 'serve' -PassThru -WindowStyle Hidden
@@ -56,6 +61,16 @@ jobs:
               Start-Sleep -Seconds 1
             }
             if ($attempt -ge 20) { throw 'Ollama sem resposta' }
+            if ('${{ inputs.test_granite }}' -eq 'true') {
+              $model = 'granite3.3:2b'
+              $pull = @{model=$model; stream=$false} | ConvertTo-Json
+              $result = Invoke-RestMethod 'http://127.0.0.1:12483/api/pull' -Method Post -ContentType 'application/json' -Body $pull -TimeoutSec 300
+              if ($result.status -ne 'success') { throw 'Falha ao preparar o Granite' }
+              $body = @{model=$model; stream=$false; messages=@(@{role='user'; content='A reuniao ficticia foi em Lisboa. Em que cidade ocorreu? Responda apenas com o nome da cidade.'}); options=@{temperature=0; num_predict=32}} | ConvertTo-Json -Depth 5
+              $answer = Invoke-RestMethod 'http://127.0.0.1:12483/api/chat' -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 150
+              if (!$answer.done -or $answer.message.content -notmatch 'Lisboa') { throw 'Resposta inesperada do Granite' }
+              Write-Host 'Granite respondeu ao teste local em portugues.'
+            }
           } finally {
             if (-not $server.HasExited) { Stop-Process -Id $server.Id }
           }

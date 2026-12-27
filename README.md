@@ -8,6 +8,8 @@ Veja o [estado da implementação](IMPLEMENTATION_STATUS.md), a [arquitetura](do
 
 **Candidata Premium em avaliação, 13/12/2026** · [Vídeo com a voz da ElevenLabs](entrega/Recall-Premium-ElevenLabs.mp4) · [Telas, builds, testes e limitações](entrega/premium/README.md) · [Andamento](RECALL_PREMIUM_UPDATE_STATUS.md)
 
+O tutorial abre automaticamente na primeira visita a cada área com guia. Se fechar antes de concluir, você pode retomá-lo manualmente. O progresso fica neste navegador ou instalação. A opção **Abrir tutoriais na primeira visita a cada área** fica em **Configurações → Geral**.
+
 O botão **Tutorial** acima do perfil acompanha a página e a aba ativa. Use o botão da própria janela em áreas como captura e configurações. Cada guia destaca os controles sem executar as ações. Avance com **Próximo**, feche para continuar depois ou escolha **Concluir**. O progresso fica no navegador ou na instalação do Windows.
 
 Em **Configurações → Geral**, use **Refazer tutorial** para a página atual ou abra **Tutoriais concluídos** para reativar outra área. O botão volta a aparecer quando você visitar essa área.
@@ -44,7 +46,7 @@ O comando de produção é `npm run build:auth`. O conteúdo publicado vem de `a
 
 ## Download para Windows
 
-O instalador 0.6.5 para Windows x64 inclui o Recall, o Whisper Small, o Ollama para CPU e a extensão Chrome em um único arquivo. [Instalação e primeiro uso](docs/WINDOWS_OLLAMA.md) · [Versões para Windows](https://github.com/pedrowenz-a17y/Recall/releases)
+O instalador 0.6.6 para Windows x64 inclui o Recall, o Whisper Small, o Ollama para CPU e a extensão Chrome em um único arquivo. [Instalação e primeiro uso](docs/WINDOWS_OLLAMA.md) · [Versões para Windows](https://github.com/pedrowenz-a17y/Recall/releases)
 
 Para usar Google, Apple ou e-mail pelo Firebase, configure um projeto e publique a página de entrada do Recall. [Configurar Firebase Authentication](docs/FIREBASE_AUTH.md)
 

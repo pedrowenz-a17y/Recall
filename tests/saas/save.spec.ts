@@ -1,6 +1,10 @@
 import {test, expect} from '@playwright/test'
 import {build} from 'esbuild'
 import {readFile} from 'node:fs/promises'
+test.beforeEach(async ({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('recall:tour:auto:v1','off'))
+})
+
 
 // Reproduce a write acknowledged before the query updates, without a real account.
 test('salvamento, atraso da lista, filtros e recuperação isolada por conta', async ({page})=>{

@@ -280,12 +280,15 @@ fn play_chime() {
 }
 
 #[tauri::command]
-async fn install_local_model(app: State<'_, Arc<App>>) -> Result<String, String> {
+async fn install_local_model(app: State<'_, Arc<App>>, model: String) -> Result<String, String> {
     #[cfg(windows)]
-    return app.install_local_model().await.map_err(|e| e.to_string());
+    return app
+        .install_local_model(&model)
+        .await
+        .map_err(|e| e.to_string());
     #[cfg(not(windows))]
     {
-        let _ = app;
+        let _ = (app, model);
         Err("A instalação integrada requer o Recall para Windows.".into())
     }
 }

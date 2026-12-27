@@ -1,4 +1,8 @@
 import { expect, test } from '@playwright/test'
+test.beforeEach(async ({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('recall:tour:auto:v1','off'))
+})
+
 
 const password = 'senha-ficticia-de-teste'
 const title = 'Reunião fictícia de testes'

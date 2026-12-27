@@ -10,7 +10,7 @@ export const captureTour: TourPage = {
     },
     {
       target: 'capture-model', title: 'Escolha o modelo', place: 'Transcrever áudio → Modelo de transcrição',
-      body: 'Para português, experimente o Whisper Small. Em Configurações de áudio, confira o idioma e teste o microfone se for usá-lo. O primeiro uso pode exigir download.'
+      body: 'Comece com o Whisper Small. Em computadores com mais memória, experimente o Turbo (574 MB). Confira o idioma e teste o microfone em Configurações de áudio.'
     },
     {
       target: 'capture-permission', title: 'Decida como revisar', place: 'Transcrever áudio → Só revisar e copiar',
