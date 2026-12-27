@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python -m pip install --only-binary=:all: imageio-ffmpeg==0.6.0
+      - run: "python -m pip install --only-binary=:all: imageio-ffmpeg==0.6.0"
       - run: python scripts/prepare-whisper.py
       - name: Preparar o modelo de referência fora do instalador
         shell: pwsh
