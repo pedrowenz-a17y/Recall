@@ -14,6 +14,12 @@ ENGINE = Path("apps/desktop/src-tauri/whisper")
 MODELS = {"Small": Path("small.bin"), "Turbo": ENGINE / "ggml-large-v3-turbo-q5_0.bin"}
 
 
+# Whisper consumes 50 encoder positions per second. Keep at least one extra
+# second of context and round up to a multiple of 32 without cutting speech.
+def short_context(pcm):
+    return max(256, min(1500, math.ceil((len(pcm) / 640 + 50) / 32) * 32))
+
+
 def words(text):
     text = unicodedata.normalize("NFD", text.lower())
     text = "".join(c for c in text if not unicodedata.combining(c))
@@ -58,16 +64,22 @@ def compare():
         (first, words("Hoje vamos fazer um teste de áudio. A reunião começa às três horas da tarde.")),
         (second, words("Vamos gravar o primeiro episódio na terça-feira. A Júlia ficou de revisar o roteiro até segunda. O Pedro vai testar os microfones antes da gravação.")),
     ]
+    models = {**MODELS, "Turbo-curto": MODELS["Turbo"], "Turbo-direto": MODELS["Turbo"]}
     for condition in ("limpo", "ruido-10dB"):
-        totals = {name: [0, 0.0] for name in MODELS}
+        totals = {name: [0, 0.0] for name in models}
         for pcm, expected in fixtures:
             data = wav(noisy(pcm) if condition != "limpo" else pcm)
-            for name, path in MODELS.items():
+            for name, path in models.items():
+                options = []
+                if name in ("Turbo-curto", "Turbo-direto"):
+                    options = ["--audio-ctx", str(short_context(pcm))]
+                if name == "Turbo-direto":
+                    options += ["--beam-size", "1", "--best-of", "1"]
                 start = time.monotonic()
                 result = subprocess.run([
                     ENGINE / "whisper-cli.exe", "-m", path, "--temperature", "0",
                     "--no-fallback", "--suppress-nst", "-l", "pt", "-nt", "-np",
-                    "-of", "recall", "-f", "-",
+                    "-of", "recall", *options, "-f", "-",
                 ], input=data, check=True, capture_output=True, timeout=120)
                 totals[name][1] += time.monotonic() - start
                 totals[name][0] += errors(expected, words(result.stdout.decode("utf-8")))
