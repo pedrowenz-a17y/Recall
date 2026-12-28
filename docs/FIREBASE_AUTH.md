@@ -70,7 +70,7 @@ O desenvolvimento e a distribuição também aceitam a variável `RECALL_FIREBAS
 
 ## Conta e cofre
 
-No Windows, o Recall protege a chave do cofre com a conta do sistema. Escolha um método na tela de entrada. Se o cofre já existia, informe sua senha atual na primeira vinculação. Depois, entre com a mesma conta Firebase para abrir o cofre. A opção **Esqueci a senha** envia a recuperação da conta Firebase por e-mail.
+No Windows, o Recall protege a chave do cofre com a conta do sistema. Escolha um método na tela de entrada. O login normal usa a identidade confirmada pelo Firebase. Cada conta recebe uma pasta própria e uma chave aleatória protegida pelo DPAPI do usuário do Windows. O banco anterior permanece no lugar. O Recall continua usando o banco já vinculado se a chave salva estiver disponível e a conta coincidir. Se a chave antiga estiver ausente, o login usa um perfil separado. A tela **Abrir dados antigos** permite recuperar um banco legado ou backup com sua senha original. A opção **Esqueci a senha** envia a recuperação da conta Firebase por e-mail.
 
 A sessão de visitante fica em memória. As alterações dessa sessão são descartadas ao sair. Para guardar uma cópia portátil do cofre, use **Configurações → Baixar backup criptografado** e escolha uma senha para o backup. Para restaurar a cópia em outro Windows, use essa senha e a conta Firebase vinculada.
 

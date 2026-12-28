@@ -5,6 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+sha2 = "0.11"
 axum.workspace = true
 serde.workspace = true
 serde_json.workspace = true

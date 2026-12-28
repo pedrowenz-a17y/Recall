@@ -104,16 +104,35 @@ pub struct App {
     ollama_test_url: Option<String>,
 }
 impl App {
+    pub fn check_restart(&self) -> Result<()> {
+        let session = self.session()?;
+        if let Some(db) = &session.db {
+            let active: bool = db.query_row(
+                "SELECT EXISTS(SELECT 1 FROM captures WHERE state IN ('active','paused'))
+                 OR EXISTS(SELECT 1 FROM audio_drafts WHERE updated_at > unixepoch()-30)",
+                [],
+                |row| row.get(0),
+            )?;
+            let recent_audio = session
+                .pair
+                .as_ref()
+                .and_then(|p| p.last_audio)
+                .is_some_and(|last| last.elapsed().as_secs() < 30);
+            if active || recent_audio || !session.jobs.is_empty() {
+                return Err(Error::user(
+                    "Conclua a captura e as tarefas em andamento. Aguarde 30 segundos após o último trecho.",
+                ));
+            }
+        }
+        Ok(())
+    }
+
     pub fn cloud_session(&self) -> Result<std::sync::Arc<firebase::CloudSession>> {
         self.session()?
             .cloud
             .clone()
             .ok_or_else(|| Error::user("Entre na conta para acessar suas conversas."))?
             .map_err(Error::user)
-    }
-
-    pub fn vault_exists(&self) -> bool {
-        self.path.exists()
     }
 
     pub fn new(path: PathBuf) -> Result<Self> {
@@ -253,16 +272,30 @@ impl App {
             protect(password)?;
         }
         tx.commit()?;
+        Self::activate(
+            &mut session,
+            db,
+            cloud,
+            device_key.map(|_| Zeroizing::new(password.to_owned())),
+        )
+    }
+
+    fn activate(
+        session: &mut Session,
+        db: Connection,
+        cloud: Option<CloudAccess>,
+        key: Option<Zeroizing<String>>,
+    ) -> Result<Value> {
         session.change(Some(db), false);
         session.cloud = cloud;
-        session.managed_key = device_key.map(|_| Zeroizing::new(password.to_owned()));
+        session.managed_key = key;
         value(Status {
             cloud: session.cloud.is_some(),
             exists: true,
             unlocked: true,
             demo: false,
             guest: false,
-            device_key: device_key.is_some(),
+            device_key: session.managed_key.is_some(),
         })
     }
 
@@ -306,9 +339,15 @@ impl App {
                 }
                 let password = Zeroizing::new(password);
                 let key = session.managed_key.clone();
+                // A managed login can be using a different file from the legacy database.
+                let active_path = session
+                    .db()?
+                    .path()
+                    .map(PathBuf::from)
+                    .ok_or_else(|| Error::user("Arquivo de backup indisponível."))?;
                 value(backup::export_with_key(
                     session.db_mut()?,
-                    &self.path,
+                    &active_path,
                     &password,
                     key.as_deref().map(String::as_str),
                 )?)

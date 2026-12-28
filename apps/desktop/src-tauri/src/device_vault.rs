@@ -1,5 +1,5 @@
 use recall_core::{Error, Result};
-use std::{fs, io::Write, path::PathBuf, ptr};
+use std::{fs, io::Write, path::Path, ptr};
 use windows_sys::Win32::{
     Foundation::LocalFree,
     Security::Cryptography::{
@@ -8,12 +8,11 @@ use windows_sys::Win32::{
 };
 use zeroize::{Zeroize, Zeroizing};
 
-#[derive(Clone)]
-pub struct DeviceVault(pub PathBuf);
+pub struct DeviceVault;
 
-impl DeviceVault {
-    pub fn load(&self) -> Result<Option<Zeroizing<String>>> {
-        let encrypted = match fs::read(&self.0) {
+impl recall_core::firebase::DeviceKeys for DeviceVault {
+    fn load(&self, file: &Path) -> Result<Option<Zeroizing<String>>> {
+        let encrypted = match fs::read(file) {
             Ok(bytes) if (1..=4096).contains(&bytes.len()) => bytes,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             _ => {
@@ -30,17 +29,16 @@ impl DeviceVault {
         result.map(Some)
     }
 
-    pub fn save(&self, key: &str) -> Result<()> {
+    fn create(&self, file: &Path, key: &str) -> Result<()> {
         let encrypted = transform(key.as_bytes(), true)?;
-        let folder = self
-            .0
+        let folder = file
             .parent()
             .ok_or_else(|| Error::user("Pasta do cofre inválida."))?;
         fs::create_dir_all(folder)?;
         let mut temp = tempfile::NamedTempFile::new_in(folder)?;
         temp.write_all(&encrypted)?;
         temp.as_file().sync_all()?;
-        temp.persist(&self.0)
+        temp.persist_noclobber(file)
             .map_err(|_| Error::user("Não foi possível salvar a chave protegida."))?;
         Ok(())
     }

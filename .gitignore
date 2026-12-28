@@ -22,3 +22,7 @@ firestore-debug.log
 .firebase/
 
 /apps/desktop/src-tauri/ollama/
+
+# Chaves privadas de assinatura
+*.key
+*.key.pem

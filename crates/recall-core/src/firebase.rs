@@ -1,7 +1,7 @@
 //! Desktop Firebase login using the system browser and a single-use loopback callback.
 mod cloud;
 
-use crate::{App, Error, Result, store};
+use crate::{App, CloudAccess, Error, Result, store};
 use axum::{
     Json, Router,
     extract::{DefaultBodyLimit, State},
@@ -13,6 +13,8 @@ use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 pub use cloud::{CloudConversation, CloudSession, CloudWrite};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use std::path::Path;
 use std::{
     sync::{Arc, Mutex},
     time::{Duration, SystemTime, UNIX_EPOCH},
@@ -94,6 +96,89 @@ struct User {
 
 type Token = Zeroizing<String>;
 pub type ProtectKey = dyn Fn(&str) -> Result<()> + Send + Sync;
+pub trait DeviceKeys: Send + Sync {
+    fn load(&self, file: &Path) -> Result<Option<Zeroizing<String>>>;
+    fn create(&self, file: &Path, key: &str) -> Result<()>;
+}
+
+pub enum LoginStorage {
+    Device(Box<dyn DeviceKeys>),
+    Manual {
+        password: Zeroizing<String>,
+        create: bool,
+    },
+}
+
+impl App {
+    // Called only after Firebase verified the identity. A local password-only
+    // database must never get attached to whoever happens to sign in first.
+    fn open_profile(
+        &self,
+        account: &str,
+        keys: &dyn DeviceKeys,
+        cloud: Option<CloudAccess>,
+    ) -> Result<Value> {
+        let mut session = self.session()?;
+        if session.db.is_some() {
+            return Err(Error::user("Saia da sessão atual antes de entrar."));
+        }
+        let root = self
+            .path
+            .parent()
+            .ok_or_else(|| Error::user("Pasta de dados inválida."))?;
+        use std::fmt::Write;
+        let mut folder = String::with_capacity(64);
+        for byte in Sha256::digest(account.as_bytes()) {
+            write!(&mut folder, "{byte:02x}").expect("writing to String");
+        }
+        let profile = root.join("profiles").join(folder);
+        let db_path = profile.join("cofre.sqlite");
+        let key_path = profile.join("vault-key.dpapi");
+        // Prefer an existing profile. Reuse a pre-update Windows vault only
+        // when its protected key works AND its stored Firebase ID matches.
+        if !db_path.try_exists()?
+            && self.path.try_exists()?
+            && let Ok(Some(key)) = keys.load(&root.join("vault-key.dpapi"))
+            && let Ok(db) = store::connect(&self.path, &key, false)
+            && store::setting(&db, "firebase_account")? == account
+        {
+            db.execute(
+                "UPDATE captures SET state='gap' WHERE state IN ('active','paused')",
+                [],
+            )?;
+            return Self::activate(&mut session, db, cloud, Some(key));
+        }
+
+        let key = match keys.load(&key_path)? {
+            Some(key) => key,
+            None if db_path.try_exists()? => {
+                return Err(Error::user(
+                    "Não foi possível abrir os dados desta conta neste perfil do Windows. O arquivo foi preservado.",
+                ));
+            }
+            None => {
+                let key = Zeroizing::new(format!("{}{}", store::id(), store::id()));
+                keys.create(&key_path, &key)?;
+                key
+            }
+        };
+        let create = !db_path.try_exists()?;
+        let mut db = store::connect(&db_path, &key, create)?;
+        let tx = db.transaction()?;
+        if create {
+            store::set_setting(&tx, "firebase_account", account)?;
+        } else if store::setting(&tx, "firebase_account")? != account {
+            return Err(Error::user("Estes dados pertencem a outra conta."));
+        }
+        tx.execute(
+            "UPDATE captures SET state='gap' WHERE state IN ('active','paused')",
+            [],
+        )?;
+        tx.commit()?;
+        Self::activate(&mut session, db, cloud, Some(key))
+    }
+}
+
 struct CallbackState {
     origin: String,
     token: Mutex<Option<oneshot::Sender<Token>>>,
@@ -192,24 +277,17 @@ impl Firebase {
         &self,
         app: Arc<App>,
         method: Method,
-        password: Zeroizing<String>,
-        create: bool,
-        protect: Option<Box<ProtectKey>>,
+        storage: LoginStorage,
         launch: impl FnOnce(&str) -> Result<()>,
     ) -> Result<Value> {
         let anonymous = matches!(method, Method::Anonymous);
-        if !anonymous {
-            store::validate(
-                &password,
-                if create { 12 } else { 1 },
-                512,
-                "Senha do cofre",
-            )?;
-        }
-        if !anonymous && app.path.exists() == create {
-            return Err(Error::user(
-                "O estado do cofre mudou. Volte à tela inicial e tente novamente.",
-            ));
+        if !anonymous && let LoginStorage::Manual { password, create } = &storage {
+            store::validate(password, if *create { 12 } else { 1 }, 512, "Senha")?;
+            if app.path.exists() == *create {
+                return Err(Error::user(
+                    "Os dados locais mudaram. Volte ao início e tente novamente.",
+                ));
+            }
         }
         if app.session()?.db.is_some() {
             return Err(Error::user(
@@ -236,14 +314,12 @@ impl Firebase {
             if anonymous {
                 app.open_temporary(&mut *app.session()?, true)
             } else {
-                app.open_vault(
-                    &password,
-                    create,
-                    None,
-                    Some(&account),
-                    protect.as_deref(),
-                    cloud,
-                )
+                match storage {
+                    LoginStorage::Device(keys) => app.open_profile(&account, keys.as_ref(), cloud),
+                    LoginStorage::Manual { password, create } => {
+                        app.open_vault(&password, create, None, Some(&account), None, cloud)
+                    }
+                }
             }
         })
         .await
@@ -373,6 +449,101 @@ async fn wait_for_callback(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[derive(Default)]
+    struct TestKeys(Mutex<std::collections::HashMap<std::path::PathBuf, Zeroizing<String>>>);
+
+    impl DeviceKeys for TestKeys {
+        fn load(&self, file: &Path) -> Result<Option<Zeroizing<String>>> {
+            Ok(self.0.lock().unwrap().get(file).cloned())
+        }
+        fn create(&self, file: &Path, key: &str) -> Result<()> {
+            let mut keys = self.0.lock().unwrap();
+            assert!(!keys.contains_key(file));
+            keys.insert(file.to_owned(), Zeroizing::new(key.to_owned()));
+            Ok(())
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn legacy_file_without_key_never_blocks_login_or_gets_overwritten() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("cofre.sqlite");
+        let keys = TestKeys::default();
+        let app = App::new(path.clone()).unwrap();
+        let password = store::id();
+        let lock = json!({"op":"lock"});
+        let list = json!({"op":"list"});
+        let item = |title: &str| json!({"op":"create","title":title,"origin":"manual"});
+        app.open_vault(&password, true, None, None, None, None)
+            .unwrap();
+        app.call(item("Antiga")).await.unwrap();
+        app.call(lock.clone()).await.unwrap();
+        let original = std::fs::read(&path).unwrap();
+        let user = "recall:test-one";
+        let state = app.open_profile(user, &keys, None).unwrap();
+        assert_eq!(state["device_key"], true);
+        assert_eq!(app.call(list.clone()).await.unwrap(), json!([]));
+        app.call(item("Amostra")).await.unwrap();
+        let backup = app
+            .call(json!({"op":"backup","password":password}))
+            .await
+            .unwrap();
+        app.call(lock.clone()).await.unwrap();
+        let restored = App::new(temp.path().join("restored.sqlite")).unwrap();
+        restored
+            .call(json!({"op":"restore","password":password,"backup":backup}))
+            .await
+            .unwrap();
+        restored
+            .open_vault(&password, false, None, Some(user), None, None)
+            .unwrap();
+        assert_eq!(
+            restored.call(list.clone()).await.unwrap()[0]["title"],
+            "Amostra"
+        );
+        app.open_profile("recall:test-two", &keys, None).unwrap();
+        assert_eq!(app.call(list.clone()).await.unwrap(), json!([]));
+        app.call(lock.clone()).await.unwrap();
+        drop(app);
+        let app = App::new(path.clone()).unwrap();
+        app.open_profile(user, &keys, None).unwrap();
+        assert_eq!(app.call(list.clone()).await.unwrap()[0]["title"], "Amostra");
+        app.call(lock.clone()).await.unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), original);
+        app.open_vault(&password, false, None, None, None, None)
+            .unwrap();
+        assert_eq!(app.call(list).await.unwrap()[0]["title"], "Antiga");
+        app.call(lock).await.unwrap();
+        assert!(app.open_profile(user, &TestKeys::default(), None).is_err());
+        app.open_profile(user, &keys, None).unwrap();
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn managed_legacy_profile_is_reused_only_for_its_owner() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("cofre.sqlite");
+        let keys = TestKeys::default();
+        let app = App::new(path).unwrap();
+        let key = store::id();
+        let account = "recall:test-owner";
+        keys.create(&temp.path().join("vault-key.dpapi"), &key)
+            .unwrap();
+        app.open_vault(&key, true, None, Some(account), None, None)
+            .unwrap();
+        app.call(json!({"op":"create","title":"Original","origin":"manual"}))
+            .await
+            .unwrap();
+        app.call(json!({"op":"lock"})).await.unwrap();
+        app.open_profile("recall:other", &keys, None).unwrap();
+        assert_eq!(app.call(json!({"op":"list"})).await.unwrap(), json!([]));
+        app.call(json!({"op":"lock"})).await.unwrap();
+        app.open_profile(account, &keys, None).unwrap();
+        assert_eq!(
+            app.call(json!({"op":"list"})).await.unwrap()[0]["title"],
+            "Original"
+        );
+    }
 
     #[tokio::test]
     async fn callback_accepts_only_the_expected_origin_and_path() {

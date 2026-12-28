@@ -1,6 +1,12 @@
 # Recall para Windows x64
 
-Use o arquivo de instalação `.exe` da versão 0.6.9 ou posterior. O instalador NSIS reúne a interface nativa, o Whisper Large v3 Turbo, a extensão do Chrome e o Ollama para CPU. O aplicativo web instalado pelo navegador continua sendo um PWA. Ele não instala serviços nativos. O WebView2 pode precisar de conexão no primeiro uso em máquinas que não o tenham.
+Use o arquivo de instalação `.exe` da versão 0.6.10 ou posterior. O instalador NSIS reúne a interface nativa, o Whisper Large v3 Turbo, a extensão do Chrome e o Ollama para CPU. O aplicativo web instalado pelo navegador continua sendo um PWA. Ele não instala serviços nativos. O WebView2 pode precisar de conexão no primeiro uso em máquinas que não o tenham.
+
+## Atualizações no Windows
+
+Para migrar de 0.6.9 ou anterior, feche o Recall e execute o novo instalador uma vez sobre a mesma instalação. Mantenha a pasta de dados. A partir de 0.6.10, abra a engrenagem e escolha **Geral → Verificar atualizações**. Se houver uma nova versão, use **Baixar atualização**. Quando concluir a consulta e salvar seu trabalho, escolha **Atualizar e reiniciar**. O Recall atualiza a mesma instalação e volta a abrir. Quando a extensão mudar de versão, recarregue-a em `chrome://extensions`.
+
+O pacote completo inclui modelos de voz e requer espaço para o download temporário e o instalador. A versão e o conteúdo são verificados pela assinatura de atualização do Tauri. O Windows pode alertar sobre o editor porque o executável não tem assinatura Authenticode.
 
 ## Primeira conversa
 
@@ -12,7 +18,7 @@ O Recall inicia seu próprio processo Ollama quando precisa de IA local e o ence
 
 ## Recuperar uma consulta
 
-Na extensão 0.5.4 com Recall 0.6.9, cada trecho reconhecido é salvo automaticamente no cofre local da conta. Confira o horário da última confirmação. Se o computador travar ou a aba fechar, entre na mesma conta neste computador e escolha **Início → Rascunhos de consulta → Recuperar → Salvar como conversa**. Revise o texto recuperado. Se a extensão ainda estiver transcrevendo, termine por lá. O áudio na fila, a fala em andamento e alterações sem confirmação podem se perder.
+Na extensão 0.5.4 com Recall 0.6.9 ou posterior, cada trecho reconhecido é salvo automaticamente no cofre local da conta. Confira o horário da última confirmação. Se o computador travar ou a aba fechar, entre na mesma conta neste computador e escolha **Início → Rascunhos de consulta → Recuperar → Salvar como conversa**. Revise o texto recuperado. Se a extensão ainda estiver transcrevendo, termine por lá. O áudio na fila, a fala em andamento e alterações sem confirmação podem se perder.
 
 ## Compilação e verificação
 

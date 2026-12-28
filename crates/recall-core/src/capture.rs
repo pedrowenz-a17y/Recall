@@ -30,6 +30,7 @@ pub(crate) struct Pairing {
     token: Zeroizing<String>,
     events: u16,
     period: Instant,
+    pub(crate) last_audio: Option<Instant>,
 }
 
 #[derive(Deserialize)]
@@ -43,6 +44,8 @@ struct Envelope {
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 enum Event {
     Hello,
+    #[serde(skip)]
+    AudioActivity,
     AudioDraft(audio_drafts::Snapshot),
     AudioReview {
         scope: Option<String>,
@@ -155,6 +158,7 @@ impl App {
             token,
             events: 0,
             period: Instant::now(),
+            last_audio: None,
         });
         Ok(response)
     }
@@ -187,6 +191,10 @@ impl App {
             return Err(Error::user("Limite temporário de eventos atingido."));
         }
         pair.events += 1;
+        if matches!(request.event, Event::AudioActivity) {
+            pair.last_audio = Some(Instant::now());
+            return Ok(json!({"version":1}));
+        }
         if matches!(request.event, Event::Hello) {
             let scope = if session.demo {
                 None
@@ -501,7 +509,11 @@ async fn audio(
             &headers,
             Envelope {
                 version: 1,
-                event: Event::Hello,
+                event: if pcm.is_empty() {
+                    Event::Hello
+                } else {
+                    Event::AudioActivity
+                },
             },
         )
     };
@@ -761,6 +773,7 @@ mod tests {
         let scope = post_event(&app, &headers, hello.clone()).unwrap()["draft_scope"].clone();
         assert!(scope.is_string());
         let first = snapshot(&id, &scope, 1);
+        app.check_restart().unwrap();
         assert!(post_event(&app, &HeaderMap::new(), first.clone()).is_err());
         assert!(post_event(&app, &headers, snapshot(&id, &json!(store::id()), 1)).is_err());
         for _ in 0..2 {
@@ -769,6 +782,7 @@ mod tests {
                 true
             );
         }
+        assert!(app.check_restart().is_err());
         let mut next = snapshot(&id, &scope, 3);
         next["segments"]
             .as_array_mut()
@@ -806,6 +820,16 @@ mod tests {
         let recover = json!({"op":"recover_audio_draft","id":id,"revision":3});
         assert_eq!(app.call(recover.clone()).await.unwrap(), id);
         assert!(app.call(recover).await.is_err());
+        app.check_restart().unwrap();
+        app.capture(
+            &fresh,
+            Envelope {
+                version: 1,
+                event: Event::AudioActivity,
+            },
+        )
+        .unwrap();
+        assert!(app.check_restart().is_err());
         let detail = app.call(json!({"op":"get","id":id})).await.unwrap();
         assert_eq!(detail["segments"][0]["marked"], true);
         assert_eq!(detail["segments"][1]["speaker"], "Aba");

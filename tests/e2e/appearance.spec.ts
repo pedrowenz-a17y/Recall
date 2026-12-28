@@ -85,7 +85,7 @@ test('a entrada online volta ao app e abre as conversas da conta', async ({ page
             return result
           }
           if (command === 'firebase_enabled') {
-            return { enabled: true, needsPassword: sessionStorage.getItem('needs-link') === 'yes' }
+            return { enabled: true, managed: true }
           }
           if (command === 'firebase_cloud_list') {
             if (sessionStorage.getItem('deny-read')) throw new Error('O Firebase recusou o acesso às suas conversas.')
@@ -118,7 +118,7 @@ test('a entrada online volta ao app e abre as conversas da conta', async ({ page
   ]) {
     await page.getByRole('button', { name: label, exact: true }).click()
     await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('last-command') ?? '{}')))
-      .toEqual({ command: 'firebase_open', args: { method, create: false, password: null } })
+      .toEqual({ command: 'firebase_open', args: { method } })
     await expect(page.getByRole('heading', { name: 'Conversas da conta' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Acesso rápido' })).toBeVisible()
     await expect(page.locator('input[type=password]')).toHaveCount(0)
@@ -151,7 +151,6 @@ test('a entrada online volta ao app e abre as conversas da conta', async ({ page
     await page.getByRole('button', { name: /Sair da conta/ }).click()
     await expect(page.getByRole('heading', { name: 'Entre no Recall' })).toBeVisible()
   }
-  await page.getByRole('button', { name: 'Acessar dados deste dispositivo' }).click()
   const google = page.getByRole('button', { name: 'Continuar com Google' })
   await expect(google).toBeVisible()
   await expect(page.getByRole('button', { name: 'Continuar com Apple' })).toBeVisible()
@@ -166,12 +165,66 @@ test('a entrada online volta ao app e abre as conversas da conta', async ({ page
   await google.click()
   await expect(page.getByRole('alert')).toContainText('Retorno simulado')
   expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('last-command') ?? '{}').args))
-    .toEqual({ method: 'google', password: null, create: false })
-  await page.evaluate(() => sessionStorage.setItem('needs-link', 'yes'))
+    .toEqual({ method: 'google' })
+  await expect(page.locator('input[type=password]')).toHaveCount(0)
+})
+
+test('Windows entra direto em instalação nova ou antiga e separa a recuperação manual', async ({page}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.addInitScript(() => {
+    Object.assign(window, {
+      isTauri: true,
+      __TAURI_INTERNALS__: {
+        async invoke(command: string, args: Record<string, unknown>) {
+          if (command === 'firebase_enabled') return { enabled: true, managed: !sessionStorage.getItem('manual') }
+          if (command === 'firebase_open') {
+            // Record field names only, even for a simulated legacy password.
+            sessionStorage.setItem('attempt', JSON.stringify({method:args.method, keys:Object.keys(args).sort(),create:args.create}))
+            throw new Error('Login de teste cancelado')
+          }
+          return { exists: !!sessionStorage.getItem('installed'), unlocked: false, demo: false }
+        },
+      },
+    })
+  })
+  const attempt = () => page.evaluate(() => JSON.parse(sessionStorage.getItem('attempt') ?? '{}'))
+  const login = page.getByRole('heading', {name:'Entre no Recall'})
+  const password = page.locator('input[type=password]')
+  await page.goto('/')
+  for (const installed of [false,true]) {
+    if (installed) {
+      await page.evaluate(() => sessionStorage.setItem('installed','yes'))
+      await page.reload()
+      await expect(page.getByRole('button', {name:'Abrir dados antigos'})).toBeVisible()
+    } else {
+      await page.getByRole('button',{name:'Restaurar backup existente'}).click()
+      await expect(page.getByRole('dialog',{name:'Restaurar backup'})).toBeVisible()
+      await page.getByRole('button',{name:'Cancelar'}).click()
+    }
+    for (const [label, method] of [
+      ['Continuar com Google','google'], ['Continuar com Apple','apple'],
+      ['Entrar com e-mail e senha','email'], ['Criar conta','register'], ['Continuar como visitante','anonymous'],
+    ]) {
+      await page.getByRole('button',{name:label,exact:true}).click()
+      await expect.poll(attempt).toEqual({method,keys:['method']})
+      await expect(login).toBeVisible()
+      await expect(password).toHaveCount(0)
+    }
+  }
+  await page.getByRole('button', {name:'Abrir dados antigos'}).click()
+  await page.getByLabel('Conta usada na época').selectOption('google')
+  await password.fill('senha-de-teste-ficticia')
+  await page.getByRole('button', {name:'Continuar no navegador'}).click()
+  await expect.poll(attempt).toEqual({method:'google',keys:['create','method','password'],create:false})
+  await page.getByRole('button',{name:'Voltar para entrar'}).click()
+  await page.getByRole('button',{name:'Continuar com Google'}).click()
+  await expect.poll(attempt).toEqual({method:'google',keys:['method']})
+  await expect(password).toHaveCount(0)
+  // A platform without managed local storage retains the manual fallback.
+  await page.evaluate(() => sessionStorage.setItem('manual','yes'))
   await page.reload()
-  await page.getByRole('button', { name: 'Acessar dados deste dispositivo' }).click()
-  await google.click()
-  await expect(page.getByLabel('Senha atual do cofre')).toBeVisible()
+  await page.getByRole('button',{name:'Continuar com Apple'}).click()
+  await expect(password).toHaveCount(1)
 })
 
 test('tutorial do Windows abre no início e orienta sobre extensão e IA local', {tag:'@tutorial'}, async ({page})=>{

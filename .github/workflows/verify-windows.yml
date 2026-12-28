@@ -37,7 +37,19 @@ jobs:
           $installer = Join-Path $env:RUNNER_TEMP $exe
           if ((Get-FileHash $installer).Hash -ne $env:EXPECTED) { throw 'SHA-256 divergente' }
           $folder = Join-Path $env:RUNNER_TEMP 'recall-test'
-          $install = Start-Process -FilePath $installer -ArgumentList @('/S', "/D=$folder") -Wait -PassThru
+          if ($env:TAG -eq 'v0.6.10') {
+            $old = Join-Path $env:RUNNER_TEMP 'previous'
+            gh release download v0.6.9 -p $exe -D $old
+            $base = Join-Path $old $exe
+            if ((Get-FileHash $base).Hash -ne '25361995e54cf96845079605cf4f69442da3f09ad25d0237a5770d8d162de3dd') { throw 'Versão de origem inválida' }
+            $prior = Start-Process -FilePath $base -ArgumentList @('/S', "/D=$folder") -Wait -PassThru
+            if ($prior.ExitCode) { throw 'Instalação anterior falhou' }
+            $install = Start-Process -FilePath $installer -ArgumentList @('/P', '/UPDATE') -Wait -PassThru
+            $binary = Get-Item (Join-Path $folder 'recall-desktop.exe')
+            if ($binary.VersionInfo.ProductVersion -notlike '0.6.10*') { throw 'O executável anterior não foi atualizado na mesma pasta' }
+          } else {
+            $install = Start-Process -FilePath $installer -ArgumentList @('/S', "/D=$folder") -Wait -PassThru
+          }
           if ($install.ExitCode) { throw 'Falha na instalação' }
           foreach ($name in @('recall-desktop.exe','chrome-extension/manifest.json','ollama/ollama.exe','ollama/lib/ollama/llama-server.exe','whisper/whisper-cli.exe','whisper/silero-v6.2.0-ggml.bin')) {
             if (-not (Test-Path (Join-Path $folder $name) -PathType Leaf)) { throw "Falta $name" }

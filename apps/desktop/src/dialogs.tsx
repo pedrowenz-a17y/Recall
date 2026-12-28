@@ -1,3 +1,4 @@
+import { WindowsUpdate } from './windows-update'
 import { GuideSettings } from '../../shared/tour'
 import { desktopGuides } from './desktop-tours'
 import { invoke, isTauri } from '@tauri-apps/api/core'
@@ -29,22 +30,21 @@ const accountProviders = [
   ['google', 'Continuar com Google'],
   ['apple', 'Continuar com Apple'],
   ['email', 'Entrar com e-mail e senha'],
+  ['anonymous', 'Continuar como visitante'],
 ] as const
-const deviceProviders = [...accountProviders, ['anonymous', 'Continuar como visitante']] as const
 
 export function AccountScreen({ status, onOpened, onRestore, onSettings }: {
   status: Status; onOpened: (status: Status) => void; onRestore: () => void
   onSettings: () => void
 }) {
-  const [device, setDevice] = useState(false)
   const [mode, setMode] = useState<'login' | 'register' | 'legacy'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [firebase, setFirebase] = useState<FirebaseMethod>()
-  const [availability, setAvailability] = useState({ enabled: false, needsPassword: true })
+  const [manualMethod, setManualMethod] = useState<FirebaseMethod>()
+  const [availability, setAvailability] = useState<Awaited<ReturnType<typeof firebaseEnabled>>>()
   const [firebaseError, setFirebaseError] = useState('')
   useEffect(() => {
     let active = true
@@ -52,27 +52,29 @@ export function AccountScreen({ status, onOpened, onRestore, onSettings }: {
       .catch(reason => { if (active) setFirebaseError(errorText(reason)) })
     return () => { active = false }
   }, [])
-  const webEntry = availability.enabled && !device && !firebase && mode === 'login'
-  const providerPicker = availability.enabled && device && mode === 'login' && !firebase
-  const create = firebase ? !status.exists : mode === 'register'
+  const picker = availability?.enabled && mode === 'login' && !manualMethod
+  const legacy = mode === 'legacy'
+  const create = manualMethod ? !status.exists : mode === 'register'
   function changeMode(next: typeof mode) {
     setMode(next)
-    setFirebase(undefined)
+    setManualMethod(undefined)
+    setEmail('')
     setPassword('')
     setConfirmation('')
     setError('')
   }
-  async function runFirebase(method: FirebaseMethod, vaultPassword: string | null) {
+  async function runFirebase(method: FirebaseMethod, manual?: { password: string; create: boolean }) {
     setBusy(true)
     setError('')
-    try { onOpened(await openWithFirebase(method, vaultPassword, !status.exists)) }
+    try { onOpened(await openWithFirebase(method, manual)) }
     catch (reason) { setError(errorText(reason)) }
     finally { setBusy(false) }
   }
   function choose(method: FirebaseMethod) {
     setError('')
-    if (method !== 'anonymous' && availability.needsPassword) setFirebase(method)
-    else void runFirebase(method, null)
+    // Only platforms without OS-managed storage need a manual key at login.
+    if (method !== 'anonymous' && availability?.managed === false) setManualMethod(method)
+    else void runFirebase(method)
   }
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -80,10 +82,10 @@ export function AccountScreen({ status, onOpened, onRestore, onSettings }: {
       setError('As senhas precisam coincidir.')
       return
     }
-    if (firebase) { await runFirebase(firebase, password); return }
+    if (manualMethod) { await runFirebase(manualMethod, { password, create }); return }
     setBusy(true)
     setError('')
-    try { onOpened(await call<Status>('open', { password, create, email: mode === 'legacy' ? null : email.trim() })) }
+    try { onOpened(await call<Status>('open', { password, create, email: email.trim() || null })) }
     catch (reason) { setError(errorText(reason)) }
     finally { setBusy(false) }
   }
@@ -100,14 +102,14 @@ export function AccountScreen({ status, onOpened, onRestore, onSettings }: {
       </button></header>
     <section className="account-card" aria-labelledby="account-title">
       <div className="account-heading">
-        <h1 id="account-title">{firebase ? (create ? 'Proteja seu cofre' : 'Vincule seu cofre') : create ? 'Crie sua conta' : mode === 'legacy' ? 'Abra seu cofre antigo' : 'Entre no Recall'}</h1>
-        {webEntry && <p>Confirme sua conta no navegador. Volte ao app para acessar seu cofre e as conversas da conta.</p>}
-        {!providerPicker && !webEntry && <p>{firebase ? (create ? 'Escolha uma senha para proteger o cofre deste dispositivo.' : 'Informe a senha atual do cofre para concluir a primeira entrada neste dispositivo.')
+        <h1 id="account-title">{legacy ? 'Dados antigos' : manualMethod ? 'Dados locais' : create ? 'Crie sua conta' : 'Entre no Recall'}</h1>
+        {availability && <p>{picker ? 'Escolha como entrar. A confirmação será feita no navegador.'
+          : legacy ? 'Use a senha dos dados antigos ou do arquivo restaurado.'
+          : manualMethod ? (create ? 'Escolha uma senha para proteger os dados deste dispositivo.' : 'Informe a senha dos dados deste dispositivo.')
           : create ? 'Crie uma conta local para este dispositivo.'
-          : mode === 'legacy' ? 'Use a senha que você já usava no Recall.'
           : 'Entre com seu e-mail e a senha da conta local.'}</p>}
       </div>
-      {webEntry ? <div className="account-providers" aria-label="Métodos de entrada online">
+      {!availability ? !firebaseError && <p role="status">Carregando…</p> : picker ? <div className="account-providers" aria-label="Métodos de entrada">
         {accountProviders.map(([method, label]) =>
           <button key={method} className="button secondary account-provider" type="button" disabled={busy} onClick={() => choose(method)}>
             <ProviderIcon provider={method}/>{label}
@@ -116,33 +118,38 @@ export function AccountScreen({ status, onOpened, onRestore, onSettings }: {
           <button type="button" className="text-button" disabled={busy} onClick={() => choose('register')}>Criar conta</button>
           <button type="button" className="text-button" disabled={busy} onClick={() => void recover()}>Esqueci a senha</button>
         </div>
-        <button className="text-button" type="button" disabled={busy} onClick={() => { setError(''); setDevice(true) }}>Acessar dados deste dispositivo</button>
-        {busy && <p role="status">Conclua a entrada no navegador.</p>}
-      </div> : providerPicker ? <div className="account-providers" aria-label="Métodos de entrada">
-        {deviceProviders.map(([method, label]) => <button key={method} className="button secondary account-provider" type="button" disabled={busy}
-          onClick={() => choose(method)}><ProviderIcon provider={method}/>{label}</button>)}
-        <div className="account-links">
-          <button type="button" className="text-button" disabled={busy} onClick={() => choose('register')}>Criar conta</button>
-          <button type="button" className="text-button" disabled={busy} onClick={() => void recover()}>Esqueci a senha</button>
-        </div>
         {busy && <p role="status">Conclua a entrada no navegador e volte ao Recall.</p>}
       </div> : <form className="stack" onSubmit={submit}>
-        {!firebase && mode !== 'legacy' && <label>E-mail<input type="email" autoComplete="username" required maxLength={254}
-          placeholder="voce@exemplo.com" value={email} disabled={busy} onChange={event => setEmail(event.target.value)} /></label>}
-        <label>{firebase ? (create ? 'Senha do cofre' : 'Senha atual do cofre') : 'Senha'}<input type="password" required autoComplete={create ? 'new-password' : 'current-password'}
+        {legacy && availability.enabled && <label>Conta usada na época
+          <select disabled={busy} value={manualMethod ?? ''} onChange={event => {
+            setManualMethod((event.target.value || undefined) as FirebaseMethod | undefined)
+            setError('')
+          }}>
+            <option value="">Conta local</option>
+            <option value="google">Google</option>
+            <option value="apple">Apple</option>
+            <option value="email">E-mail do Recall</option>
+          </select>
+        </label>}
+        {!manualMethod && (!legacy || availability.enabled) && <label>{legacy ? 'E-mail local (se houver)' : 'E-mail'}
+          <input type="email" autoComplete="username" required={!legacy} maxLength={254}
+            placeholder="voce@exemplo.com" value={email} disabled={busy} onChange={event => setEmail(event.target.value)} /></label>}
+        <label>Senha<input type="password" required autoComplete={create ? 'new-password' : 'current-password'}
           value={password} disabled={busy} onChange={event => setPassword(event.target.value)} minLength={create ? 12 : 1} maxLength={128} /></label>
         {create && <label>Confirme a senha<input type="password" required autoComplete="new-password" value={confirmation}
           disabled={busy} maxLength={128} onChange={event => setConfirmation(event.target.value)} /></label>}
-        <button className="button primary" disabled={busy}>{firebase ? <ExternalLink size={16}/> : <KeyRound size={16}/>}
-          {busy ? 'Aguarde…' : firebase ? 'Continuar no navegador' : create ? 'Criar conta' : 'Entrar'}</button>
+        <button className="button primary" disabled={busy}>{manualMethod ? <ExternalLink size={16}/> : <KeyRound size={16}/>}
+          {busy ? 'Aguarde…' : manualMethod ? 'Continuar no navegador' : create ? 'Criar conta' : 'Entrar'}</button>
       </form>}
       {(error || firebaseError) && <p className="form-error" role="alert">{error || firebaseError}</p>}
-      {!webEntry && <div className="account-actions">
-        {providerPicker && <button type="button" className="text-button" disabled={busy} onClick={() => { setError(''); setDevice(false) }}>Voltar para a conta online</button>}
-        {(mode !== 'login' || firebase) && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('login')}>Voltar para entrar</button>}
-        {mode === 'login' && !firebase && !status.exists && !availability.enabled && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('register')}>Criar conta</button>}
-        {mode === 'login' && !firebase && status.exists && (!availability.enabled || availability.needsPassword) && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('legacy')}>Usar senha de um cofre antigo</button>}
-        {!status.exists && <button type="button" className="text-button" disabled={busy} onClick={onRestore}>Restaurar backup existente</button>}
+      {availability && <div className="account-actions">
+        {(mode !== 'login' || manualMethod) && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('login')}>Voltar para entrar</button>}
+        {mode === 'login' && !manualMethod && <>
+          {!status.exists && !availability.enabled && <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('register')}>Criar conta</button>}
+          {status.exists ? <button type="button" className="text-button" disabled={busy} onClick={() => changeMode('legacy')}>
+            {availability.enabled ? 'Abrir dados antigos' : 'Usar senha de um cofre antigo'}
+          </button> : <button type="button" className="text-button" disabled={busy} onClick={onRestore}>Restaurar backup existente</button>}
+        </>}
       </div>}
     </section>
   </main>
@@ -321,6 +328,7 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
           <button key={key} type="button" aria-pressed={view === key} onClick={() => { setView(key); setError(''); setNotice('') }}><Icon size={15} />{label}</button>)}
       </div>
       {view === 'general' && <>
+        {integrated && <WindowsUpdate/>}
         {status.unlocked && onReplay && <button type="button" className="button secondary" onClick={()=>{onClose();onReplay()}}>Refazer tutorial</button>}
         {status.unlocked && <GuideSettings desktop/>}
         <div className="settings-row"><div><strong>Aparência</strong><p>Escolha como o Recall é exibido neste dispositivo.</p></div></div>
@@ -328,7 +336,7 @@ export function SettingsDialog({ tab, theme, setTheme, status, onClose, onChange
           <button key={key} type="button" aria-pressed={theme === key} onClick={() => setTheme(key)}><Icon size={16} />{label}</button>)}</div>
         <MotionControls />
         {status.unlocked && !status.demo && <button className="button secondary" onClick={onBackup}><Download size={16} /> Baixar backup criptografado</button>}
-        <div className="callout"><Mark size={24} /><p>{status.guest ? 'Sessão de visitante em memória. As alterações são descartadas ao sair.' : status.demo ? 'Demonstração em memória com dados fictícios.' : status.unlocked ? 'Seu cofre SQLCipher está desbloqueado.' : 'Seu cofre local está fechado.'}</p></div>
+        <div className="callout"><Mark size={24} /><p>{status.guest ? 'Sessão de visitante em memória. As alterações são descartadas ao sair.' : status.demo ? 'Demonstração em memória com dados fictícios.' : status.unlocked ? 'Seus dados locais estão protegidos neste dispositivo.' : 'Entre para acessar seus dados.'}</p></div>
       </>}
       {view === 'models' && <>
         {integrated && <div className="settings-row"><div>

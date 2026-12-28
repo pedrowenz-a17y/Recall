@@ -515,3 +515,7 @@ input::placeholder,textarea::placeholder { color:var(--muted); opacity:1; }
   .draft-row { gap:6px; padding-inline:10px; }
   .draft-row .recent-icon { display:none; }
 }
+
+.windows-update { display:flex; align-items:center; flex-wrap:wrap; gap:12px; padding-bottom:14px; border-bottom:1px solid var(--border); }
+.windows-update > div { flex:1 1 155px; }
+.windows-update .form-error { flex:1 0 100%; }

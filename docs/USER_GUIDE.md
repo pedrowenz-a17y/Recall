@@ -15,11 +15,17 @@ Use **Nova transcrição** para começar. Em **Mais opções**, importe texto ou
 5. Em **Relatórios**, escolha o modelo, as fontes, as seções e o estilo. Clique em **Gerar prévia**, edite e marque uma versão antes de testar outra redação. Exporte PDF, DOCX, Markdown ou texto. O relatório preserva a transcrição.
 6. Na barra lateral, abra **Lixeira** para restaurar conversas ocultas neste navegador ou iniciar uma exclusão definitiva. Salve a conversa antes de fechar. Faça backup da conta antes de trocar de computador. A mídia fica fora do arquivo.
 
-## Conta local
+## Atualizações no Windows
+
+Para migrar de 0.6.9 ou anterior, feche o Recall e execute o novo instalador uma vez sobre a mesma instalação. Mantenha a pasta de dados. A partir de 0.6.10, abra a engrenagem e escolha **Geral → Verificar atualizações**. Se houver uma nova versão, use **Baixar atualização**. Quando concluir a consulta e salvar seu trabalho, escolha **Atualizar e reiniciar**. O Recall atualiza a mesma instalação e volta a abrir. Quando a extensão mudar de versão, recarregue-a em `chrome://extensions`.
+
+O pacote completo inclui modelos de voz e requer espaço para o download temporário e o instalador. A versão e o conteúdo são verificados pela assinatura de atualização do Tauri. O Windows pode alertar sobre o editor porque o executável não tem assinatura Authenticode.
+
+## Entrada no Windows
 
 No Windows, o Recall oferece entrada com **Google**, **Apple** e **e-mail e senha**. Use **Criar conta** para cadastrar seu e-mail e **Esqueci a senha** para receber o link de recuperação pelo Firebase.
 
-Na primeira entrada com um cofre existente, use a senha atual para vincular sua conta. Depois, a chave fica protegida pelo Windows e o Recall abre o cofre após autenticar sua conta. **Sair da conta** fica no rodapé da barra lateral.
+A partir de 0.6.10, escolha seu método de entrada e confirme no navegador. O Windows protege a chave automaticamente. O Recall reutiliza os dados locais já vinculados quando a identidade e a chave correspondem. Se houver um banco antigo com senha manual, ele fica separado. Use **Abrir dados antigos** apenas para consultar esses dados com a senha original. **Sair da conta** fica no rodapé da barra lateral.
 
 **Continuar como visitante** abre uma sessão temporária em memória. Ao sair, as alterações dessa sessão são descartadas. [Configurar métodos de entrada](FIREBASE_AUTH.md)
 
@@ -50,7 +56,7 @@ Em **Conversas recentes**, selecione **Comparar conversas**. Escolha de duas a c
 
 Antes de iniciar uma reunião de teste, faça o pareamento no aplicativo, abra a extensão e confira se todos foram informados. Marque a autorização, clique em **Iniciar** e ative as legendas do Meet. Use **Pausar**, **Retomar** e **Finalizar** no painel da extensão. Recarregar a página interrompe a captura. A aba de trabalho atualiza periodicamente. Uma captura interrompida pode aparecer como **Captura com lacunas**.
 
-Em **Configurações → Geral**, baixe uma cópia criptografada de até 12 MB. Para restaurar, abra **Configurar cofre local → Restaurar backup existente** em uma instalação sem cofre e informe a senha do arquivo de origem. Consulte os dados restaurados após desbloquear o cofre.
+Em **Configurações → Geral**, baixe uma cópia criptografada de até 12 MB. Para restaurar, abra **Restaurar backup existente** na tela de entrada em uma instalação sem cofre e informe a senha do arquivo de origem. Consulte os dados restaurados após desbloquear o cofre.
 
 ### Transcrição de áudio com Whisper no Windows
 
@@ -62,7 +68,7 @@ Instale a versão do Recall para Windows x64 disponível na página de downloads
 4. O Recall processa cada fonte separadamente e exibe os trechos com a origem e o horário. Pessoas que falam pela mesma aba compartilham a identificação **Áudio da aba**. O detector de voz local pula blocos identificados como ruído ou silêncio. O Whisper procura uma pausa na fala entre 8 e 12 segundos para fechar cada trecho em português. O tempo até o texto aparecer depende da velocidade do computador. **Pausar e revisar** libera o microfone e a aba e processa o último bloco. Para retomar, selecione novamente a aba.
 5. Revise o rascunho, dê um título e clique em **Salvar texto no cofre**. Se o texto atrasar, a gravação continua. O contador mostra o tempo de captura, a quantidade de trechos e a duração de áudio na fila, somando as duas fontes. Mantenha a aba de gravação e o Recall abertos até a fila esvaziar. Em caso de falha, use **Tentar novamente**. Perto do limite de memória de 448 MiB, a captura pausa por segurança.
 
-Na extensão 0.5.4 com Recall 0.6.9, cada trecho reconhecido é salvo automaticamente no cofre local da conta. Confira o horário da última confirmação. Se o computador travar ou a aba fechar, entre na mesma conta neste computador e escolha **Início → Rascunhos de consulta → Recuperar → Salvar como conversa**. Revise o texto recuperado. Se a extensão ainda estiver transcrevendo, termine por lá. O áudio na fila, a fala em andamento e alterações sem confirmação podem se perder.
+Na extensão 0.5.4 com Recall 0.6.9 ou posterior, cada trecho reconhecido é salvo automaticamente no cofre local da conta. Confira o horário da última confirmação. Se o computador travar ou a aba fechar, entre na mesma conta neste computador e escolha **Início → Rascunhos de consulta → Recuperar → Salvar como conversa**. Revise o texto recuperado. Se a extensão ainda estiver transcrevendo, termine por lá. O áudio na fila, a fala em andamento e alterações sem confirmação podem se perder.
 
 A captura exige uma chamada em aba com áudio compartilhável. O texto combina as duas fontes e pode conter omissões ou trocas de palavras. Revise nomes, negações e termos clínicos antes de usar qualquer trecho.
 

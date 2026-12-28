@@ -2,12 +2,14 @@
 
 use recall_core::{
     App, Error,
-    firebase::{CloudConversation, CloudWrite, Firebase, Method},
+    firebase::{CloudConversation, CloudWrite, Firebase, LoginStorage, Method},
 };
 use serde_json::Value;
 use zeroize::Zeroizing;
 #[cfg(windows)]
 mod device_vault;
+#[cfg(windows)]
+mod updates;
 use std::sync::Arc;
 use tauri::{AppHandle, Manager, State, path::BaseDirectory};
 
@@ -19,30 +21,16 @@ async fn call(app: State<'_, Arc<App>>, request: Value) -> Result<Value, String>
     app.call(request).await.map_err(|error| error.to_string())
 }
 
-struct FirebaseConfiguration(Result<Option<Firebase>, String>, std::path::PathBuf);
+struct FirebaseConfiguration(Result<Option<Firebase>, String>);
 
 #[tauri::command]
-fn firebase_enabled(
-    config: State<'_, FirebaseConfiguration>,
-    app: State<'_, Arc<App>>,
-) -> Result<Value, String> {
+fn firebase_enabled(config: State<'_, FirebaseConfiguration>) -> Result<Value, String> {
     let enabled = config
         .0
         .as_ref()
         .map(Option::is_some)
         .map_err(Clone::clone)?;
-    let mut needs_password = app.vault_exists();
-    #[cfg(windows)]
-    if enabled && needs_password {
-        needs_password = device_vault::DeviceVault(config.1.clone())
-            .load()
-            .map_or(true, |key| key.is_none());
-    }
-    #[cfg(not(windows))]
-    {
-        needs_password = true;
-    }
-    Ok(serde_json::json!({ "enabled": enabled, "needsPassword": needs_password }))
+    Ok(serde_json::json!({ "enabled": enabled, "managed": cfg!(windows) }))
 }
 
 #[tauri::command]
@@ -52,7 +40,7 @@ async fn firebase_open(
     window: tauri::WebviewWindow,
     method: Method,
     password: Option<String>,
-    create: bool,
+    create: Option<bool>,
 ) -> Result<Value, String> {
     let firebase = config
         .0
@@ -60,43 +48,21 @@ async fn firebase_open(
         .map_err(Clone::clone)?
         .as_ref()
         .ok_or("O Firebase ainda não foi configurado neste Recall.")?;
-    let mut password = Zeroizing::new(password.unwrap_or_default());
-    let anonymous = matches!(method, Method::Anonymous);
-    #[cfg(windows)]
-    let protect: Option<Box<recall_core::firebase::ProtectKey>> = if anonymous {
-        None
-    } else {
-        let vault = device_vault::DeviceVault(config.1.clone());
-        let using_saved_key = !create && password.is_empty();
-        if create {
-            password = Zeroizing::new(format!("{}{}", uuid::Uuid::new_v4(), uuid::Uuid::new_v4()));
-        } else if using_saved_key {
-            password = vault
-                .load()
-                .map_err(|e| e.to_string())?
-                .ok_or("Use a senha atual do cofre para vinculá-lo a este Windows.")?;
-        }
-        Some(Box::new(move |key| {
-            if using_saved_key {
-                Ok(())
-            } else {
-                vault.save(key)
-            }
-        }))
+    let storage = match password {
+        Some(password) => LoginStorage::Manual {
+            password: Zeroizing::new(password),
+            create: create.unwrap_or(false),
+        },
+        #[cfg(windows)]
+        None => LoginStorage::Device(Box::new(device_vault::DeviceVault)),
+        #[cfg(not(windows))]
+        None => LoginStorage::Manual {
+            password: Zeroizing::new(String::new()),
+            create: false,
+        },
     };
-    #[cfg(not(windows))]
-    let protect = None;
-    #[cfg(not(windows))]
-    let _ = anonymous;
     let result = firebase
-        .open(
-            app.inner().clone(),
-            method,
-            password,
-            create,
-            protect,
-            open_system_browser,
-        )
+        .open(app.inner().clone(), method, storage, open_system_browser)
         .await;
     let _ = window.unminimize();
     let _ = window.set_focus();
@@ -294,17 +260,19 @@ async fn install_local_model(app: State<'_, Arc<App>>, model: String) -> Result<
 }
 
 fn main() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(windows)]
+    let builder = builder
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updates::Updates::default());
+    builder
         .setup(|handle| {
             let folder = handle.path().app_local_data_dir()?;
             let app = App::new(folder.join("cofre.sqlite"))?;
             #[cfg(windows)]
             let app = app.use_bundled_ollama();
             let app = Arc::new(app);
-            handle.manage(FirebaseConfiguration(
-                firebase_configuration(&folder),
-                folder.join("vault-key.dpapi"),
-            ));
+            handle.manage(FirebaseConfiguration(firebase_configuration(&folder)));
             handle.manage(app.clone());
             tauri::async_runtime::spawn(recall_core::capture::serve(app));
             Ok(())
@@ -312,6 +280,12 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             call,
             install_local_model,
+            #[cfg(windows)]
+            updates::check_update,
+            #[cfg(windows)]
+            updates::download_update,
+            #[cfg(windows)]
+            updates::install_update,
             firebase_enabled,
             firebase_cloud_list,
             firebase_cloud_write,

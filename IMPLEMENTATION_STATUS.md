@@ -1,5 +1,13 @@
 # Estado da implementação
 
+## Entrada no Windows e atualizações · 0.6.10
+
+Os botões de entrada enviam apenas o método ao núcleo do Windows. A autenticação Firebase ocorre antes de escolher o banco. O Recall reutiliza o banco antigo se a chave protegida pelo Windows e a conta corresponderem. Um arquivo antigo sem chave fica separado, preservado. Novos perfis são isolados por projeto e usuário. O acesso manual aos dados antigos e a restauração de backups continuam disponíveis como ações separadas. Os backups da conta aberta usam o caminho do banco ativo.
+
+Em **Configurações → Geral** é possível verificar atualizações, baixar o pacote assinado e escolher quando reiniciar. O atualizador Tauri confere a versão assinada e o conteúdo antes de instalar sobre a mesma instalação. O reinício é bloqueado durante capturas de legenda, processamento de IA registrado ou trechos recentes. A checagem não detecta toda a atividade de uma aba externa. Encerre as consultas antes de reiniciar. Quem usa uma versão anterior precisa executar o novo instalador uma vez.
+
+O TypeScript, a compilação desktop, 40 testes JavaScript, 25 testes Rust, Clippy e a verificação cruzada para Windows x64 passaram. Dois testes de binários empacotados ficaram de fora no Linux. O Chromium testou a interface com respostas simuladas para instalação nova e antiga, autenticação por provedor, recusa de assinatura e consentimento para reiniciar. O núcleo testou o isolamento de contas, o arquivo antigo com e sem chave e o backup do perfil ativo. Nenhuma conta de cliente foi utilizada.
+
 ## Salvamento durante a consulta · 0.6.9
 
 O [instalador para Windows x64](https://github.com/pedrowenz-a17y/Recall/releases/download/v0.6.9/Recall-AI-Setup-Windows-x64.exe) é uma [prévia sem assinatura digital](https://github.com/pedrowenz-a17y/Recall/actions/runs/52225738607) de 557.032.879 bytes. A [segunda instalação no Windows](https://github.com/pedrowenz-a17y/Recall/actions/runs/52228471591) confirmou o download público e o SHA-256 `25361995e54cf96845079605cf4f69442da3f09ad25d0237a5770d8d162de3dd`. O [Firebase Hosting recebeu a recuperação de rascunhos](https://github.com/pedrowenz-a17y/Recall/actions/runs/52226110781), sem alterações nas regras do Firestore. Os 18 testes da PWA passaram novamente com o link do instalador atualizado.

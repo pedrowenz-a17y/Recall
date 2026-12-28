@@ -45,12 +45,12 @@ export async function openExtensionsPage() {
 
 export type FirebaseMethod = 'google' | 'apple' | 'email' | 'register' | 'anonymous'
 
-export async function firebaseEnabled(): Promise<{ enabled: boolean; needsPassword: boolean }> {
-  return isTauri() ? invoke('firebase_enabled') : { enabled: false, needsPassword: true }
+export async function firebaseEnabled(): Promise<{ enabled: boolean; managed: boolean }> {
+  return isTauri() ? invoke('firebase_enabled') : { enabled: false, managed: false }
 }
 
-export async function openWithFirebase(method: FirebaseMethod, password: string | null, create: boolean): Promise<Status> {
-  return invoke<Status>('firebase_open', { method, password, create })
+export async function openWithFirebase(method: FirebaseMethod, manual?: { password: string; create: boolean }): Promise<Status> {
+  return invoke<Status>('firebase_open', { method, ...manual })
 }
 
 export async function openFirebaseWeb(method?: 'google' | 'apple' | 'email' | 'register' | 'reset'): Promise<void> {
