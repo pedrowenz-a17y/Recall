@@ -64,18 +64,22 @@ def compare():
         (first, words("Hoje vamos fazer um teste de áudio. A reunião começa às três horas da tarde.")),
         (second, words("Vamos gravar o primeiro episódio na terça-feira. A Júlia ficou de revisar o roteiro até segunda. O Pedro vai testar os microfones antes da gravação.")),
     ]
-    models = {**MODELS, "Turbo-curto": MODELS["Turbo"], "Turbo-direto": MODELS["Turbo"]}
+    models = {**MODELS, **{f"Filtro-{width}": MODELS["Turbo"] for width in (384, 704, 960)}}
     for condition in ("limpo", "ruido-10dB"):
         totals = {name: [0, 0.0] for name in models}
         for pcm, expected in fixtures:
-            data = wav(noisy(pcm) if condition != "limpo" else pcm)
+            raw = noisy(pcm) if condition != "limpo" else pcm
             for name, path in models.items():
                 options = []
-                if name in ("Turbo-curto", "Turbo-direto"):
-                    options = ["--audio-ctx", str(short_context(pcm))]
-                if name == "Turbo-direto":
-                    options += ["--beam-size", "1", "--best-of", "1"]
                 start = time.monotonic()
+                data = raw
+                if name.startswith("Filtro-"):
+                    width = int(name.split("-")[1])
+                    options = ["--audio-ctx", str(max(short_context(raw), width))]
+                    data = subprocess.check_output([str(Path("filter.exe").resolve())], input=raw)
+                    if len(data) != len(raw):
+                        raise ValueError("Comprimento de áudio alterado")
+                data = wav(data)
                 result = subprocess.run([
                     ENGINE / "whisper-cli.exe", "-m", path, "--temperature", "0",
                     "--no-fallback", "--suppress-nst", "-l", "pt", "-nt", "-np",

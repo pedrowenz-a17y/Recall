@@ -1,5 +1,9 @@
 # Estado da implementação
 
+## Avaliação do áudio de consultas
+
+O fluxo de comparação do Windows mede o tempo e os erros com o mesmo áudio sintético do teste anterior, variando o contexto do Turbo após estimar o ruído de fundo. O teste calcula as métricas sem imprimir a transcrição. A seleção para o instalador depende dos resultados.
+
 ## Whisper Large v3 Turbo no Windows · 0.6.7
 
 O instalador passa a incluir o modelo multilíngue Q5_0 de 574.041.195 bytes. A preparação valida o SHA-256 e remove pesos antigos da pasta de empacotamento. O núcleo usa o Turbo em português para as duas fontes, verifica o tamanho e informa o modelo à extensão na conexão. O modelo do navegador continua selecionável. Não há download adicional nem cobrança por minuto. O consumo de memória e a latência podem aumentar. A precisão em atendimentos reais permanece sem medição.

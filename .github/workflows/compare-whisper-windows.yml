@@ -12,6 +12,7 @@ jobs:
           persist-credentials: false
       - run: "python -m pip install --only-binary=:all: imageio-ffmpeg==0.6.0"
       - run: python scripts/prepare-whisper.py
+      - run: rustc --edition 2024 -O scripts/whisper-filter-test.rs -o filter.exe
       - name: Preparar o modelo de referência fora do instalador
         shell: pwsh
         run: |
