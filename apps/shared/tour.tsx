@@ -24,7 +24,7 @@ const windows: Stop[] = [
   {target:'connect', title:'Conecte a extensão', place:'Início → Conectar extensão',
     body:'No Chrome, abra chrome://extensions, ative o modo do desenvolvedor e carregue a pasta indicada pelo Recall. Faça o pareamento e confira se aparece Extensão conectada.'},
   {target:'record', title:'Transcreva uma chamada', place:'Início → Transcrever áudio',
-    body:'Peça autorização. Selecione a aba da chamada no Chrome e compartilhe o áudio. Inclua o microfone para registrar a sua voz. Revise o texto antes de salvar.'},
+    body:'Peça autorização. Selecione a aba da chamada no Chrome e compartilhe o áudio. Inclua o microfone. Ao terminar, mantenha a aba aberta até a fila acabar. Revise e salve o texto.'},
   {target:'file', title:'Aproveite uma transcrição', place:'Início → Importar transcrição',
     body:'Abra um arquivo de texto ou escolha Inserir texto para colar a conversa. Confira o título e os trechos antes de guardar.'},
   {target:'history', title:'Retome uma conversa', place:'Barra lateral → Buscar conversas',

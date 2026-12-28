@@ -119,3 +119,108 @@ test('requer autorização, capta as duas fontes e salva apenas o texto revisado
   expect(times[0]).toBeGreaterThanOrEqual(interval[0])
   expect(times[0]).toBeLessThan(interval[1])
 })
+
+test('a captura atravessa uma fila lenta e uma falha do motor sem perder as duas fontes', async ({ page }) => {
+  const origin = 'http://127.0.0.1:4174'
+  const headers = { 'Access-Control-Allow-Origin': origin }
+  let release!: () => void, resume!: () => void
+  const blocked = new Promise<void>(resolve => { release = resolve })
+  const resumed = new Promise<void>(resolve => { resume = resolve })
+  let calls = 0
+  let firstFailed: Buffer | undefined
+  let saved: {text:string; speaker:string; start_ms:number; end_ms:number}[] = []
+  await page.route('http://127.0.0.1:47642/v1/audio**', async route => {
+    const request = route.request()
+    if (request.url().endsWith('/review')) {
+      saved = request.postDataJSON().segments
+      return route.fulfill({ json: {}, headers })
+    }
+    const pcm = request.postDataBuffer()
+    if (!pcm?.length) return route.fulfill({ json: { text: '' }, headers })
+    const attempt = ++calls
+    if (attempt === 1) await blocked
+    if (attempt === 2) firstFailed = pcm
+    if (attempt === 2 || attempt === 3) return route.fulfill({ status: 503, json: { error: 'Motor ocupado.' }, headers })
+    if (attempt === 4) {
+      expect(pcm.equals(firstFailed!)).toBeTruthy()
+      await resumed
+    }
+    return route.fulfill({ json: { text: 'Trecho ' + (attempt > 1 ? attempt - 2 : attempt) }, headers })
+  })
+  // Advance a minute of the capture clock without a wall-clock minute or real devices.
+  const signal = `
+    class Source extends AudioWorkletProcessor {
+      constructor() {
+        super()
+        this.send(48)
+        this.port.onmessage = ({data}) => {
+          if (data === 'mark') { this.send(13); this.port.postMessage('marked') }
+          if (data === 'stop') this.port.postMessage('stopped')
+        }
+      }
+      send(seconds) {
+        for(let n=seconds*16000; n>0; n-=2048) {
+          const size = Math.min(n,2048)
+          this.port.postMessage([new Float32Array(size).fill(0.2),new Float32Array(size).fill(-0.3)])
+        }
+      }
+      process(){return true}
+    }
+    registerProcessor('recall-capture', Source)
+  `
+  await page.addInitScript((source) => {
+    if (!window.chrome) Object.defineProperty(window, 'chrome', { value: {} })
+    Object.assign(window.chrome, { storage: { session: { get: async () => ({ token: 'teste' }) } } })
+    const context = new AudioContext()
+    const proto = Object.getPrototypeOf(context.audioWorklet)
+    const load = proto.addModule
+    const url = URL.createObjectURL(new Blob([source], { type:'text/javascript' }))
+    proto.addModule = function () { return load.call(this, url) }
+    const audio = () => context.createMediaStreamDestination().stream
+    Object.defineProperty(navigator.mediaDevices, 'getDisplayMedia', { value: async () => {
+      const stream = audio()
+      const video = document.createElement('canvas').captureStream().getVideoTracks()[0]
+      Object.defineProperty(video, 'getSettings', { value: () => ({ displaySurface: 'browser' }) })
+      stream.addTrack(video)
+      return stream
+    } })
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async () => audio() })
+  }, signal)
+  await page.goto(origin + '/audio.html')
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Iniciar transcrição' }).click()
+  const progress = page.locator('#progress')
+  const stop = page.getByRole('button', { name: 'Pausar e revisar' })
+  const save = page.getByRole('button', { name: 'Salvar texto no cofre' })
+  await expect(progress).toContainText('00:48 de captura · 8 trechos pendentes · 01:36 de áudio')
+  await expect(stop).toBeEnabled()
+  await expect.poll(() => calls).toBe(1)
+  release()
+  const retry = page.getByRole('button', { name:'Tentar novamente' })
+  await expect(retry).toBeVisible()
+  await expect(page.locator('#waiting')).toContainText('A captura continua')
+  await page.getByRole('button', { name:'Marcar momento' }).click()
+  await expect(progress).toContainText('01:01 de captura · 9 trechos pendentes')
+  expect(calls).toBe(3)
+  await retry.click()
+  await expect.poll(() => calls).toBe(4)
+  await stop.click()
+  await expect(progress).toContainText('11 trechos pendentes · 01:50 de áudio')
+  await expect(save).toBeDisabled()
+  await expect(page.locator('#draft textarea')).not.toBeEditable()
+  const wouldWarn = () => page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true })))
+  expect(await wouldWarn()).toBeTruthy()
+  resume()
+  await expect(save).toBeEnabled()
+  await expect(progress).toBeHidden()
+  await expect(page.locator('#draft textarea')).toHaveCount(12)
+  await save.click()
+  await expect(page.getByRole('status')).toContainText('Conversa salva')
+  expect(await wouldWarn()).toBeFalsy()
+  expect(saved).toEqual(Array.from({ length:12 }, (_, i) => ({
+    speaker: i % 2 ? 'Microfone' : 'Áudio da aba',
+    start_ms: Math.floor(i / 2) * 12000,
+    end_ms: Math.min(61000, Math.floor(i / 2) * 12000 + 12000),
+    text: 'Trecho ' + (i + 1),
+  })))
+})

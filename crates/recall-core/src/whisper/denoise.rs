@@ -34,13 +34,18 @@ fn power((re, im): (f32, f32)) -> f32 {
     re * re + im * im
 }
 
-pub(super) fn filter(pcm: &[u8]) -> Cow<'_, [u8]> {
-    suppress(pcm, 0)
+// Whisper uses 50 encoder positions per second of 16 kHz signed mono PCM.
+// Round up, leaving at least one extra second. Never trim the input audio.
+fn context(bytes: usize, minimum: usize) -> usize {
+    (bytes.div_ceil(640) + 50)
+        .next_multiple_of(32)
+        .clamp(minimum, 1500)
 }
 
-pub(super) fn suppress(pcm: &[u8], method: usize) -> Cow<'_, [u8]> {
+pub(super) fn prepare(pcm: &[u8]) -> (Cow<'_, [u8]>, usize) {
+    let fast = context(pcm.len(), 384);
     if pcm.len() < 16000 || !pcm.len().is_multiple_of(2) {
-        return Cow::Borrowed(pcm);
+        return (Cow::Borrowed(pcm), fast);
     }
     // A half-frame of padding on both ends preserves the first and last samples.
     let mut samples = vec![0.0; HOP];
@@ -60,8 +65,12 @@ pub(super) fn suppress(pcm: &[u8], method: usize) -> Cow<'_, [u8]> {
     let floor = levels[quiet].1;
     let speech = levels[levels.len() * 9 / 10].1;
     // Preserve clean signals and sustained voices without a reliable noise floor.
-    if floor < N as f32 * 64.0 || floor < speech * 0.016 || floor > speech * 0.40 {
-        return Cow::Borrowed(pcm);
+    if floor < N as f32 * 64.0 || floor < speech * 0.016 {
+        return (Cow::Borrowed(pcm), fast);
+    }
+    if floor > speech * 0.40 {
+        // A sustained sound is not necessarily noise.
+        return (Cow::Borrowed(pcm), 1500);
     }
     samples.resize(count.next_multiple_of(HOP) + N, 0.0);
     let window: [f32; N] = std::array::from_fn(|i| ((i as f32 + 0.5) * PI / N as f32).sin());
@@ -80,28 +89,15 @@ pub(super) fn suppress(pcm: &[u8], method: usize) -> Cow<'_, [u8]> {
     }
     let mut output = vec![0.0; samples.len()];
     let mut gain = [0.0; HOP + 1];
-    let mut previous = [0.0; HOP + 1];
     for offset in (0..=samples.len() - N).step_by(HOP) {
         let mut band = spectrum(offset);
         for (k, value) in gain.iter_mut().enumerate() {
             let bins = k.saturating_sub(1)..=(k + 1).min(HOP);
             let signal: f32 = bins.clone().map(|j| power(band[j])).sum();
             let background: f32 = bins.map(|j| noise[j]).sum();
-            // A soft gain floor protects low-energy consonants. Release gradually.
+            // Smooth attenuation between frames and retain quiet consonants.
             let ratio = signal / background.max(1.0);
-            *value = match method {
-                1 => {
-                    // Decision-directed Wiener gain, per frequency band.
-                    let snr = 0.92 * previous[k] + 0.08 * (ratio - 1.0).max(0.0);
-                    let w = (snr / (1.0 + snr)).max(0.08);
-                    previous[k] = w * w * ratio;
-                    w
-                }
-                2 => (ratio / (ratio + 2.5)).powi(2).max(0.10).max(*value * 0.60),
-                _ => (1.0 - 1.55 * background / signal.max(1.0))
-                    .max(0.12)
-                    .max(*value * 0.65),
-            };
+            *value = (ratio / (ratio + 2.5)).powi(2).max(0.10).max(*value * 0.60);
         }
         for (k, (re, im)) in band.iter_mut().enumerate() {
             let factor = gain[k.min(N - k)];
@@ -113,11 +109,14 @@ pub(super) fn suppress(pcm: &[u8], method: usize) -> Cow<'_, [u8]> {
             output[offset + i] += band[i].0 * window[i] / N as f32;
         }
     }
-    Cow::Owned(
-        output[HOP..HOP + count]
-            .iter()
-            .flat_map(|x| (x.round() as i16).to_le_bytes())
-            .collect(),
+    (
+        Cow::Owned(
+            output[HOP..HOP + count]
+                .iter()
+                .flat_map(|x| (x.round() as i16).to_le_bytes())
+                .collect(),
+        ),
+        context(pcm.len(), 1024),
     )
 }
 
@@ -129,7 +128,7 @@ mod tests {
     fn leaves_clean_short_and_steady_blocks_alone() {
         let clean = include_bytes!("../../../../tests/fixtures/whisper-pt.pcm");
         for block in [&clean[..], &clean[..6000], &[0; 32000], &[48; 32000]] {
-            assert!(matches!(filter(block), Cow::Borrowed(_)));
+            assert!(matches!(prepare(block).0, Cow::Borrowed(_)));
         }
     }
 
@@ -149,7 +148,8 @@ mod tests {
                     .to_le_bytes()
             })
             .collect();
-        let result = filter(&noisy);
+        let (result, width) = prepare(&noisy);
+        assert!(width > prepare(clean).1);
         assert_eq!(result.len(), clean.len());
         let squared_error = |signal: &[u8]| {
             let decode = |x: &[u8; 2]| i16::from_le_bytes(*x) as i64;
@@ -162,6 +162,15 @@ mod tests {
                 .sum::<i64>()
         };
         assert!(squared_error(&result) * 2 < squared_error(&noisy));
+    }
+
+    #[test]
+    fn context_covers_every_supported_block_including_the_tail() {
+        for bytes in (2..=640_000).step_by(2) {
+            let width = context(bytes, 384);
+            assert!(width * 640 >= bytes + 32000);
+            assert!((384..=1500).contains(&width));
+        }
     }
 
     #[test]

@@ -8,7 +8,10 @@
 <div class="levels"><label>Microfone <meter id="mic-level" min="-60" max="0" value="-60"></meter></label><label>Áudio da aba <meter id="tab-level" min="-60" max="0" value="-60"></meter></label></div>
 <label class="consent"><input id="consent" type="checkbox"> Informei os participantes e obtive autorização para transcrever.</label>
 <div class="actions"><button id="start" disabled>Iniciar transcrição</button><button id="mark" class="mark" hidden>Marcar momento</button><button id="stop" hidden>Pausar e revisar</button></div>
-<p id="state" role="status">Verificando o Whisper local…</p><p id="error" role="alert"></p></section>
+<p id="state" role="status">Verificando o Whisper local…</p>
+<p id="progress" hidden></p>
+<p id="error" role="alert"></p>
+<p id="waiting" aria-live="polite"></p><button id="retry" class="mark" hidden>Tentar novamente</button></section>
 <section><label for="title">Título da conversa</label><input id="title" maxlength="120" value="Conversa transcrita">
 <label for="patient">Código ou apelido do paciente (opcional)</label><input id="patient" maxlength="80" autocomplete="off" placeholder="Ex. P-014">
 <h2>Revisão da sessão</h2><p id="empty">Os trechos de fala aparecerão aqui durante a captura.</p>

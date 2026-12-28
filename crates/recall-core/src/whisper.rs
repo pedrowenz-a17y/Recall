@@ -8,6 +8,8 @@ use tokio::{io::AsyncWriteExt, process::Command, sync::Semaphore};
 pub(crate) const MODEL_ID: &str = "large-v3-turbo-q5_0";
 const MODEL_BYTES: u64 = 574_041_195;
 
+mod denoise;
+
 static WORKER: Semaphore = Semaphore::const_new(1);
 
 pub(crate) async fn transcribe(pcm: &[u8]) -> Result<String, &'static str> {
@@ -58,8 +60,17 @@ pub(crate) async fn transcribe(pcm: &[u8]) -> Result<String, &'static str> {
         return Ok(String::new());
     }
 
+    // Run the detector on the original audio, before any noise suppression.
+    let (filtered, context) = denoise::prepare(pcm);
+    let wav = match filtered {
+        std::borrow::Cow::Borrowed(_) => wav,
+        std::borrow::Cow::Owned(samples) => pcm_wav(&samples),
+    };
+
     cmd.arg("-m")
         .arg(model)
+        .arg("--audio-ctx")
+        .arg(context.to_string())
         // Match the local web decoder. Never raise the sampling temperature
         // on uncertain audio and suppress special non-speech tokens.
         .args(["--temperature", "0", "--no-fallback", "--suppress-nst"])

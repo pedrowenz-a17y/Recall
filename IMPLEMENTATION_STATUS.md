@@ -1,8 +1,12 @@
 # Estado da implementação
 
-## Avaliação do áudio de consultas
+## Captura contínua e Turbo adaptativo · 0.6.8
 
-O fluxo de comparação do Windows mede o tempo e os erros com o mesmo áudio sintético do teste anterior, variando o contexto do Turbo após estimar o ruído de fundo. O teste calcula as métricas sem imprimir a transcrição. A seleção para o instalador depende dos resultados.
+A extensão 0.5.3 guarda os trechos pendentes em RAM até a resposta do motor. A fila é limitada a 448 MiB com 2 MiB de reserva para finalizar as duas fontes. O Chrome pode pausar a captura perto do limite, ao perder um dispositivo ou ao encerrar o compartilhamento. Fechar a aba pode descartar trechos e texto não salvo. A recuperação mantém a ordem e exige confirmação se o pareamento mudar.
+
+Passaram 40 testes JavaScript, 15 testes no Chromium, 21 testes de núcleo em Linux e o Clippy. O Chromium simulou o atraso, duas falhas, a recuperação e o salvamento de 12 trechos de duas fontes. Um ensaio separado de 90 minutos simulados colocou 900 blocos de 12 segundos na fila e retirou todos em ordem, sem inferência. O teste opcional de carregamento da extensão no Chrome foi omitido.
+
+O motor roda o detector de voz no sinal original. A [primeira comparação](https://github.com/pedrowenz-a17y/Recall/actions/runs/52217227434) mostrou que encurtar muito o contexto prejudicava o áudio ruidoso. A [avaliação dos filtros](https://github.com/pedrowenz-a17y/Recall/actions/runs/52218326663) orientou a escolha de uma atenuação suave por frequência e contexto mínimo de 1024 posições em blocos com ruído estacionário. Para blocos limpos, o contexto cobre toda a fala mais pelo menos um segundo de margem, com mínimo de 384 posições. Os testes usam áudio sintético e não estimam o desempenho em consultas reais.
 
 ## Whisper Large v3 Turbo no Windows · 0.6.7
 

@@ -42,6 +42,10 @@ jobs:
           foreach ($name in @('recall-desktop.exe','chrome-extension/manifest.json','ollama/ollama.exe','ollama/lib/ollama/llama-server.exe','whisper/whisper-cli.exe','whisper/silero-v6.2.0-ggml.bin')) {
             if (-not (Test-Path (Join-Path $folder $name) -PathType Leaf)) { throw "Falta $name" }
           }
+          if ([version]$env:TAG.Substring(1) -ge [version]'0.6.8') {
+            $manifest = Get-Content (Join-Path $folder 'chrome-extension/manifest.json') -Raw | ConvertFrom-Json
+            if ([version]$manifest.version -lt [version]'0.5.3') { throw 'Extensão sem fila de captura contínua' }
+          }
           "RECALL_TEST_ROOT=$folder" >> $env:GITHUB_ENV
       - name: Iniciar o Ollama local e consultar os modelos
         shell: pwsh
@@ -93,7 +97,8 @@ jobs:
           with wave.open('sample.wav','wb') as wav:
               wav.setparams((1,2,16000,0,'NONE',''))
               wav.writeframes(pathlib.Path('tests/fixtures/whisper-pt.pcm').read_bytes())
-          result = subprocess.run([str(base/'whisper-cli.exe'), '-m', str(model),
+          context = ['--audio-ctx','384'] if tuple(map(int, os.environ['TAG'][1:].split('.'))) >= (0,6,8) else []
+          result = subprocess.run([str(base/'whisper-cli.exe'), '-m', str(model), *context,
               '-l', 'pt', '--temperature','0','--no-fallback','--suppress-nst','-f','sample.wav'],
               capture_output=True,check=True,timeout=150)
           if 'teste de áudio' not in result.stdout.decode('utf-8').lower():

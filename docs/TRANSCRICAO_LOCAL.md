@@ -1,6 +1,6 @@
 # Como escolher o modelo de transcrição
 
-No Windows, o instalador 0.6.7 já usa **Whisper Large v3 Turbo** em português. Para começar no navegador com menos memória, escolha **Whisper Small**. Abra **Configurações de áudio**, marque Português e teste o microfone. Em chamadas, use fones, inclua o microfone e compartilhe o áudio da aba. Faça um teste curto com uma frase fictícia e alguns segundos de silêncio.
+No Windows, o instalador 0.6.8 usa **Whisper Large v3 Turbo** em português. Para começar no navegador com menos memória, escolha **Whisper Small**. Abra **Configurações de áudio**, marque Português e teste o microfone. Em chamadas, use fones, inclua o microfone e compartilhe o áudio da aba. Faça um teste curto com uma frase fictícia e alguns segundos de silêncio.
 
 | Modelo | Onde usar | Quando experimentar |
 | --- | --- | --- |
@@ -20,7 +20,13 @@ Com uma conta verificada, use **Salvar conversa** e confira o registro em **Conv
 
 ## Desempenho do Turbo no Windows
 
-Antes de uma reunião, faça um teste de alguns minutos com uma conversa fictícia. Se a fila atingir seis trechos, a extensão pausa a captura. Aguarde o processamento e clique em **Retomar captura**. Durante a pausa, a conversa não é captada. Para computadores lentos, considere o Whisper Small na versão web.
+Faça um teste curto antes da reunião. Instale o Recall 0.6.8 e recarregue a extensão do Chrome em `chrome://extensions`. Confira a versão 0.5.3 da extensão. Seis trechos pendentes já não interrompem a captura.
+
+Se o texto atrasar, mantenha a aba de gravação e o Recall abertos. O áudio pendente fica na memória da aba e é liberado após a resposta. A extensão faz uma nova tentativa automática em caso de erro. Se necessário, restabeleça a conexão com a mesma conta e clique em **Tentar novamente**. Quando terminar, clique em **Pausar e revisar**, aguarde a fila esvaziar, revise e salve. Fechar ou recarregar a aba pode perder áudio pendente e texto não salvo.
+
+A fila reserva até 448 MiB para áudio a processar, cerca de duas horas de atraso com duas fontes contínuas a 16 kHz. Perto desse limite a captura pausa para proteger a memória. Uma falha de dispositivo, o fim do compartilhamento ou a suspensão do computador também podem interrompê-la. A velocidade depende do computador.
+
+### Resultados da versão 0.6.7
 
 A [comparação no Windows](https://github.com/pedrowenz-a17y/Recall/actions/runs/52142683902) usou duas gravações sintéticas em português que totalizam 13,24 segundos e 41 palavras de referência. O teste mediu o tempo do executável com carregamento dos pesos para cada trecho. Não inclui o detector de voz, a extensão ou a interface. A contagem considera trocas, omissões e inserções, ignorando acentos, caixa e pontuação. O numeral 3 equivale a “três”.
 

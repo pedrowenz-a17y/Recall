@@ -12,13 +12,7 @@ import unicodedata
 import wave
 
 ENGINE = Path("apps/desktop/src-tauri/whisper")
-MODELS = {"Small": Path("small.bin"), "Turbo": ENGINE / "ggml-large-v3-turbo-q5_0.bin"}
-
-
-# Whisper consumes 50 encoder positions per second. Keep at least one extra
-# second of context and round up to a multiple of 32 without cutting speech.
-def short_context(pcm):
-    return max(256, min(1500, math.ceil((len(pcm) / 640 + 50) / 32) * 32))
+MODEL = ENGINE / "ggml-large-v3-turbo-q5_0.bin"
 
 
 def words(text):
@@ -37,12 +31,12 @@ def errors(reference, output):
     return row[-1]
 
 
-def noisy(pcm):
+def noisy(pcm, seed=67, db=10):
     samples = array("h", pcm)
     rms = math.sqrt(sum(v * v for v in samples) / len(samples))
-    rng = random.Random(67)
-    # Add reproducible white noise with a target signal-to-noise ratio of 10 dB.
-    return array("h", (max(-32768, min(32767, round(v + rng.gauss(0, rms / math.sqrt(10)))))
+    rng = random.Random(seed)
+    # Add reproducible white noise with a target signal-to-noise ratio in dB.
+    return array("h", (max(-32768, min(32767, round(v + rng.gauss(0, rms / math.sqrt(10 ** (db/10))))))
                        for v in samples)).tobytes()
 
 
@@ -65,30 +59,29 @@ def compare():
         (first, words("Hoje vamos fazer um teste de áudio. A reunião começa às três horas da tarde.")),
         (second, words("Vamos gravar o primeiro episódio na terça-feira. A Júlia ficou de revisar o roteiro até segunda. O Pedro vai testar os microfones antes da gravação.")),
     ]
-    models = {**MODELS, **{f"Filtro-{width}": MODELS["Turbo"] for width in (384, 704, 960)}}
-    trial = int(os.getenv("TRIAL_WIDTH", 0))
-    if trial:
-        models = {f"Teste-{trial}-{i}": MODELS["Turbo"] for i in range(3)}
-    for condition in (["ruido-10dB"] if trial else ["limpo", "ruido-10dB"]):
-        totals = {name: [0, 0.0] for name in models}
+    conditions = {"limpo": lambda x: x, "branco-10dB": noisy}
+    if os.getenv("EXTRA_CASES") == "1":
+        conditions = {"branco-15dB": lambda x: noisy(x, 1529, 15),
+                      "branco-7dB": lambda x: noisy(x, 1573, 7)}
+    for condition, perturb in conditions.items():
+        totals = {"Turbo-0.6.7": [0, 0.0], "Turbo-adaptativo": [0, 0.0]}
         for pcm, expected in fixtures:
-            raw = noisy(pcm) if condition != "limpo" else pcm
-            for name, path in models.items():
+            raw = perturb(pcm)
+            for name in totals:
                 options = []
                 start = time.monotonic()
                 data = raw
-                if trial:
-                    options = ["--audio-ctx", str(trial)]
-                    data = subprocess.check_output([str(Path("filter.exe").resolve()), name.split("-")[-1]], input=raw)
-                elif name.startswith("Filtro-"):
-                    width = int(name.split("-")[1])
-                    options = ["--audio-ctx", str(max(short_context(raw), width))]
-                    data = subprocess.check_output([str(Path("filter.exe").resolve())], input=raw)
-                    if len(data) != len(raw):
-                        raise ValueError("Comprimento de áudio alterado")
+                if name == "Turbo-adaptativo":
+                    processed = subprocess.run([str(Path("filter.exe").resolve())], input=raw,
+                                               capture_output=True, check=True, timeout=10)
+                    data = processed.stdout
+                    width = int(processed.stderr)
+                    if len(data) != len(raw) or not len(raw) <= width * 640 <= 1500 * 640:
+                        raise ValueError("Comprimento de áudio ou contexto inválido")
+                    options = ["--audio-ctx", str(width)]
                 data = wav(data)
                 result = subprocess.run([
-                    ENGINE / "whisper-cli.exe", "-m", path, "--temperature", "0",
+                    ENGINE / "whisper-cli.exe", "-m", MODEL, "--temperature", "0",
                     "--no-fallback", "--suppress-nst", "-l", "pt", "-nt", "-np",
                     "-of", "recall", *options, "-f", "-",
                 ], input=data, check=True, capture_output=True, timeout=120)
