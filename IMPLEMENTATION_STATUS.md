@@ -2,6 +2,10 @@
 
 ## Captura contínua e Turbo adaptativo · 0.6.8
 
+O [instalador x64 de 557.008.387 bytes](https://github.com/pedrowenz-a17y/Recall/releases/download/v0.6.8/Recall-AI-Setup-Windows-x64.exe) foi [publicado como prévia sem assinatura digital](https://github.com/pedrowenz-a17y/Recall/actions/runs/52218852341). A [verificação do download no Windows](https://github.com/pedrowenz-a17y/Recall/actions/runs/52222032012) confirmou o SHA-256 `9b0efe19f603f1176a925c8098b6698d90eebfd6700ce0ad73ec359f0e003d94`, a versão da extensão, o funcionamento do modelo local e a abertura do aplicativo. Os 18 testes da PWA passaram com o link atualizado. Após atualizar, recarregue a extensão em `chrome://extensions` e confira se a versão é 0.5.3.
+
+Na [comparação direta com a versão anterior](https://github.com/pedrowenz-a17y/Recall/actions/runs/52218845759), os 13,24 segundos de áudio limpo foram reconhecidos em 12,41 s em vez de 38,08 s, sem erros em ambas as versões. Com ruído branco a 10 dB foram 25,72 s em vez de 37,83 s e nenhum erro em vez de três. A 7 dB restaram sete erros em 41 palavras, antes nove. Com 15 dB ambas acertaram todas as palavras. Os resultados não garantem transcrição em tempo real. [Metodologia e limitações](docs/TRANSCRICAO_LOCAL.md).
+
 A extensão 0.5.3 guarda os trechos pendentes em RAM até a resposta do motor. A fila é limitada a 448 MiB com 2 MiB de reserva para finalizar as duas fontes. O Chrome pode pausar a captura perto do limite, ao perder um dispositivo ou ao encerrar o compartilhamento. Fechar a aba pode descartar trechos e texto não salvo. A recuperação mantém a ordem e exige confirmação se o pareamento mudar.
 
 Passaram 40 testes JavaScript, 15 testes no Chromium, 21 testes de núcleo em Linux e o Clippy. O Chromium simulou o atraso, duas falhas, a recuperação e o salvamento de 12 trechos de duas fontes. Um ensaio separado de 90 minutos simulados colocou 900 blocos de 12 segundos na fila e retirou todos em ordem, sem inferência. O teste opcional de carregamento da extensão no Chrome foi omitido.

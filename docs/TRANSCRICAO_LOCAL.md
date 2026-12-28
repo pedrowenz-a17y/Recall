@@ -26,6 +26,19 @@ Se o texto atrasar, mantenha a aba de gravação e o Recall abertos. O áudio pe
 
 A fila reserva até 448 MiB para áudio a processar, cerca de duas horas de atraso com duas fontes contínuas a 16 kHz. Perto desse limite a captura pausa para proteger a memória. Uma falha de dispositivo, o fim do compartilhamento ou a suspensão do computador também podem interrompê-la. A velocidade depende do computador.
 
+### Comparação do Turbo no Windows 0.6.8
+
+O [ensaio no Windows](https://github.com/pedrowenz-a17y/Recall/actions/runs/52218845759) compara duas configurações do mesmo modelo. Cada linha usa os mesmos dois áudios sintéticos em português, com 41 palavras e duração total de 13,24 segundos. O teste mede o processamento do áudio, incluindo a carga do modelo. A captura do Chrome e a detecção de fala ficam fora da medição.
+
+| Áudio | Erros em 0.6.7 | Erros em 0.6.8 | Tempo em 0.6.7 | Tempo em 0.6.8 |
+| --- | ---: | ---: | ---: | ---: |
+| Limpo | 0 | 0 | 38,08 s | 12,41 s |
+| Ruído branco, relação sinal/ruído de 10 dB | 3 | 0 | 37,83 s | 25,72 s |
+| Ruído branco, 15 dB | 0 | 0 | 62,89 s | 40,83 s |
+| Ruído branco, 7 dB | 9 | 7 | 60,14 s | 40,69 s |
+
+Compare as duas versões dentro da mesma linha. Os testes de 15 e 7 dB usaram outra máquina e outras sementes de ruído. Uma relação sinal/ruído menor significa mais ruído. Usamos os casos limpo e de 10 dB para escolher o ajuste, depois verificamos 15 e 7 dB. Não testamos fala clínica, muitas vozes simultâneas ou sons de uma sala real. Em computadores lentos, o texto pode terminar depois da conversa.
+
 ### Resultados da versão 0.6.7
 
 A [comparação no Windows](https://github.com/pedrowenz-a17y/Recall/actions/runs/52142683902) usou duas gravações sintéticas em português que totalizam 13,24 segundos e 41 palavras de referência. O teste mediu o tempo do executável com carregamento dos pesos para cada trecho. Não inclui o detector de voz, a extensão ou a interface. A contagem considera trocas, omissões e inserções, ignorando acentos, caixa e pontuação. O numeral 3 equivale a “três”.
