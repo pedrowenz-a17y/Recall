@@ -10,7 +10,11 @@ fn main() {
         .read_to_end(&mut block)
         .unwrap();
     assert!(block.len() <= 640000);
+    let method = std::env::args()
+        .nth(1)
+        .map(|v| v.parse().unwrap())
+        .unwrap_or(0);
     std::io::stdout()
-        .write_all(&denoise::filter(&block))
+        .write_all(&denoise::suppress(&block, method))
         .unwrap();
 }

@@ -35,14 +35,20 @@ fn power((re, im): (f32, f32)) -> f32 {
 }
 
 pub(super) fn filter(pcm: &[u8]) -> Cow<'_, [u8]> {
+    suppress(pcm, 0)
+}
+
+pub(super) fn suppress(pcm: &[u8], method: usize) -> Cow<'_, [u8]> {
     if pcm.len() < 16000 || !pcm.len().is_multiple_of(2) {
         return Cow::Borrowed(pcm);
     }
     // A half-frame of padding on both ends preserves the first and last samples.
     let mut samples = vec![0.0; HOP];
     samples.extend(
-        pcm.chunks_exact(2)
-            .map(|b| i16::from_le_bytes([b[0], b[1]]) as f32),
+        pcm.as_chunks::<2>()
+            .0
+            .iter()
+            .map(|b| i16::from_le_bytes(*b) as f32),
     );
     let count = pcm.len() / 2;
     let mut levels: Vec<_> = (HOP..=samples.len() - N)
@@ -74,15 +80,28 @@ pub(super) fn filter(pcm: &[u8]) -> Cow<'_, [u8]> {
     }
     let mut output = vec![0.0; samples.len()];
     let mut gain = [0.0; HOP + 1];
+    let mut previous = [0.0; HOP + 1];
     for offset in (0..=samples.len() - N).step_by(HOP) {
         let mut band = spectrum(offset);
-        for k in 0..=HOP {
+        for (k, value) in gain.iter_mut().enumerate() {
             let bins = k.saturating_sub(1)..=(k + 1).min(HOP);
             let signal: f32 = bins.clone().map(|j| power(band[j])).sum();
             let background: f32 = bins.map(|j| noise[j]).sum();
             // A soft gain floor protects low-energy consonants. Release gradually.
-            let weight = (1.0 - 1.55 * background / signal.max(1.0)).max(0.12);
-            gain[k] = weight.max(gain[k] * 0.65);
+            let ratio = signal / background.max(1.0);
+            *value = match method {
+                1 => {
+                    // Decision-directed Wiener gain, per frequency band.
+                    let snr = 0.92 * previous[k] + 0.08 * (ratio - 1.0).max(0.0);
+                    let w = (snr / (1.0 + snr)).max(0.08);
+                    previous[k] = w * w * ratio;
+                    w
+                }
+                2 => (ratio / (ratio + 2.5)).powi(2).max(0.10).max(*value * 0.60),
+                _ => (1.0 - 1.55 * background / signal.max(1.0))
+                    .max(0.12)
+                    .max(*value * 0.65),
+            };
         }
         for (k, (re, im)) in band.iter_mut().enumerate() {
             let factor = gain[k.min(N - k)];
@@ -100,4 +119,60 @@ pub(super) fn filter(pcm: &[u8]) -> Cow<'_, [u8]> {
             .flat_map(|x| (x.round() as i16).to_le_bytes())
             .collect(),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn leaves_clean_short_and_steady_blocks_alone() {
+        let clean = include_bytes!("../../../../tests/fixtures/whisper-pt.pcm");
+        for block in [&clean[..], &clean[..6000], &[0; 32000], &[48; 32000]] {
+            assert!(matches!(filter(block), Cow::Borrowed(_)));
+        }
+    }
+
+    #[test]
+    fn reduces_stationary_noise_without_moving_speech_or_cutting_edges() {
+        let clean = include_bytes!("../../../../tests/fixtures/whisper-pt.pcm");
+        let mut state = 321_u32;
+        let noisy: Vec<_> = clean
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .flat_map(|pair| {
+                state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+                let noise = ((state >> 16) as i16) / 18;
+                i16::from_le_bytes(*pair)
+                    .saturating_add(noise)
+                    .to_le_bytes()
+            })
+            .collect();
+        let result = filter(&noisy);
+        assert_eq!(result.len(), clean.len());
+        let squared_error = |signal: &[u8]| {
+            let decode = |x: &[u8; 2]| i16::from_le_bytes(*x) as i64;
+            clean
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .zip(signal.as_chunks::<2>().0.iter())
+                .map(|(a, b)| (decode(a) - decode(b)).pow(2))
+                .sum::<i64>()
+        };
+        assert!(squared_error(&result) * 2 < squared_error(&noisy));
+    }
+
+    #[test]
+    fn fft_round_trip() {
+        let mut x: Spectrum = std::array::from_fn(|k| ((k as f32 * 0.123).sin(), 0.0));
+        let original = x;
+        transform(&mut x, false);
+        transform(&mut x, true);
+        for (a, b) in x.iter().zip(original) {
+            assert!((a.0 / N as f32 - b.0).abs() < 1e-5);
+            assert!((a.1 / N as f32).abs() < 1e-5);
+        }
+    }
 }

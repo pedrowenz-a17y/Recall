@@ -2,6 +2,7 @@
 from array import array
 import io
 import math
+import os
 from pathlib import Path
 import random
 import re
@@ -65,7 +66,10 @@ def compare():
         (second, words("Vamos gravar o primeiro episódio na terça-feira. A Júlia ficou de revisar o roteiro até segunda. O Pedro vai testar os microfones antes da gravação.")),
     ]
     models = {**MODELS, **{f"Filtro-{width}": MODELS["Turbo"] for width in (384, 704, 960)}}
-    for condition in ("limpo", "ruido-10dB"):
+    trial = int(os.getenv("TRIAL_WIDTH", 0))
+    if trial:
+        models = {f"Teste-{trial}-{i}": MODELS["Turbo"] for i in range(3)}
+    for condition in (["ruido-10dB"] if trial else ["limpo", "ruido-10dB"]):
         totals = {name: [0, 0.0] for name in models}
         for pcm, expected in fixtures:
             raw = noisy(pcm) if condition != "limpo" else pcm
@@ -73,7 +77,10 @@ def compare():
                 options = []
                 start = time.monotonic()
                 data = raw
-                if name.startswith("Filtro-"):
+                if trial:
+                    options = ["--audio-ctx", str(trial)]
+                    data = subprocess.check_output([str(Path("filter.exe").resolve()), name.split("-")[-1]], input=raw)
+                elif name.startswith("Filtro-"):
                     width = int(name.split("-")[1])
                     options = ["--audio-ctx", str(max(short_context(raw), width))]
                     data = subprocess.check_output([str(Path("filter.exe").resolve())], input=raw)
