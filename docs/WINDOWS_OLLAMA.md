@@ -29,3 +29,13 @@ A preparação requer Python 3.11 ou posterior. [Ollama v0.40.25](https://github
 O fluxo **Validação** instala o pacote em uma pasta temporária, verifica a extensão, roda uma transcrição sintética, inicia o Ollama instalado e consulta a lista de modelos. Esse fluxo não baixa modelos de texto.
 
 Em **Actions → Testar instalador publicado do Recall**, a opção `test_granite` baixa o IBM Granite no ambiente temporário do GitHub e verifica uma resposta com dados fictícios em português. Essa verificação não mede a qualidade dos resumos.
+
+## Publicar uma atualização assinada
+
+O canal público fica em `releases/windows.json` na branch `main`. A versão do manifesto deve coincidir com a versão assinada. O Recall só aceita um pacote mais recente do repositório oficial. O app verifica a assinatura ao baixar e antes de iniciar o instalador. O download usa um arquivo temporário da sessão. Se sair antes de instalar, baixe novamente.
+
+1. Atualize a versão em `apps/desktop/src-tauri/tauri.conf.json`. Publique a tag correspondente e confirme a validação do instalador em Windows.
+2. Baixe `Recall-AI-Setup-Windows-x64.exe` da release pública. Confira o SHA-256 com o resultado do teste de instalação.
+3. No ambiente de assinatura, use Python 3.11 ou posterior e as dependências do projeto. A chave de atualização e sua parte pública ficam fora do repositório em `~/.local/share/recall-release/windows.key` e `windows.key.pub`. O caminho também pode ser fornecido em `TAURI_SIGNING_PRIVATE_KEY_PATH`. Para uma chave com senha, use `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Guarde uma cópia protegida em local seguro. Nunca envie a chave privada para a release, o Git ou mensagens.
+4. Na raiz do projeto, execute `python3 scripts/sign-windows-update.py CAMINHO_DO_EXE SHA256`. Verifique a assinatura e publique somente o manifesto em `main`. A publicação de uma tag sozinha não ativa o canal.
+5. Confira se o endereço configurado no aplicativo retorna o manifesto publicado. Sem a chave privada correspondente à chave pública já instalada, uma troca de chave exige outra instalação manual.
