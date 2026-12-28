@@ -26,6 +26,7 @@ const Playback=lazy(()=>import('./playback').then(m=>({default:m.Playback})))
 const Insights=lazy(()=>import('./insights').then(m=>({default:m.Insights})))
 const maxTitle = 140
 const maxText = 100_000
+const noTasks:Task[]=[]
 export type Transcript = { title: string; text: string }
 export type Conversation<Version> = Transcript & { id: string; version: Version; updated?: number }
 export type ConversationSource<Version> = {
@@ -75,7 +76,10 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
   const initial = draft?.conversation ?? draft?.example
   const edited = !!draft && (draft.live || draft.title !== (initial?.title ?? '') || withPlan(draft.text,draft.tasks ?? []) !== (initial?.text ?? ''))
   const scope = !navigation ? '' : navigation.user.isAnonymous ? 'guest' : 'user:'+navigation.user.uid
-  const recovery = useRecovery(scope,edited && draft && !(guest && draft.live) ? {title:draft.title,text:draft.text,original:holder.current?.original??draft.original??draft.text,tasks:draft.tasks??[]} : undefined,draft?.live)
+  const recoverable = edited && draft && !(guest && draft.live)
+  const recovery = useRecovery(scope,recoverable ? {
+    title:draft.title,text:draft.text,original:holder.current?.original??draft.original??draft.text,tasks:draft.tasks??noTasks,
+  } : undefined,draft?.live)
   const marks = useMarks(scope)
   const shelf=useShelf(scope)
   const active=useMemo(()=>conversations.filter(i=>!['trash','archive'].includes(shelf.state[i.id])),[conversations,shelf.state])
@@ -413,7 +417,7 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
         {navigation && <div className="editor-tools">
           <button type="button" className="text-button" onClick={() => select('text','/conversas')}>‹ Conversas</button>
           <button type="button" data-tour="edit-assistant" className="secondary ask-recall" aria-expanded={assistant} onClick={()=>{instruct('');showAssistant(!assistant)}}>Recall Assistant</button>
-          <span>{draft.example ? 'Exemplo' : guest ? 'Sessão temporária' : editTitle}{edited && !(guest && draft.live) ? recovery.failed?' · Falha ao guardar rascunho':draft.live?' · Rascunho neste navegador':' · Rascunho nesta aba' : ''}</span>
+          <span>{draft.example ? 'Exemplo' : guest ? 'Sessão temporária' : editTitle}{recoverable ? recovery.failed?' · Falha ao guardar rascunho':draft.live?' · Rascunho neste navegador':' · Rascunho nesta aba' : ''}</span>
         </div>}
 
         {navigation && <ReviewWarnings area={editor} text={draft.text} reveal={reveal}/>}

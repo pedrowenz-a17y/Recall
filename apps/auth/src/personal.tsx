@@ -80,7 +80,11 @@ export function useRecovery(scope:string,draft?:Copy,live=false) {
     const previous=previousLive.current
     previousLive.current=active
     if(previous && previous!==active){
-      try{localStorage.removeItem(previous)}catch{setBackups(load())}
+      try{localStorage.removeItem(previous)}
+      catch{
+        setBackups(load())
+        alert('Não foi possível apagar o rascunho deste navegador. Verifique os dados do site.')
+      }
       if(!draft)setId(crypto.randomUUID())
     }
     if(active && draft){

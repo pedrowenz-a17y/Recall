@@ -109,9 +109,12 @@ export function AudioDialog({ recording,onBatch,onClose, onTranscript, quick=fal
   const recovery = !privateReview && !isFile ? recording : undefined
   const [title]=useState(()=>'Conversa de ' + new Date().toLocaleDateString('pt-BR'))
   const [checkpoint,setCheckpoint]=useState('')
+  const savedOnce=useRef(false)
   function saveDraft(){
     if(!result || !recovery)return
-    setCheckpoint(recovery.save(title,result) ? new Date().toLocaleTimeString('pt-BR') : 'failed')
+    if(!recovery.save(title,result)){setCheckpoint('failed');return}
+    savedOnce.current=true
+    setCheckpoint(new Date().toLocaleTimeString('pt-BR'))
   }
   // Commit before painting new text. Do not rely on an unload event to run.
   useLayoutEffect(saveDraft,[recovery,title,result])
@@ -148,11 +151,11 @@ export function AudioDialog({ recording,onBatch,onClose, onTranscript, quick=fal
   }, [segments])
 
   function close() {
-    const warning=result && recovery
+    const warning=savedOnce.current && recovery
       ? 'Descartar a gravação e apagar o rascunho salvo neste navegador? Cancele para continuar ou revisar a transcrição.'
       : 'Descartar a gravação e os trechos desta transcrição?'
     if ((busy || segments.length || meter.elapsed) && !window.confirm(warning)) return
-    if(result && recovery && !recovery.discard()){
+    if(savedOnce.current && recovery && !recovery.discard()){
       setError('Não foi possível descartar o rascunho neste navegador. Confira o armazenamento.')
       return
     }
@@ -452,7 +455,7 @@ export function AudioDialog({ recording,onBatch,onClose, onTranscript, quick=fal
           <input type="checkbox" disabled={files.length>1} checked={privateReview} onChange={event=>setPrivateReview(event.target.checked)}/>
           <span>Só revisar e copiar<small>Sem rascunho automático. Salve antes de fechar.</small></span>
         </label>
-        {recovery && <small>Use um perfil de navegador exclusivo seu. O texto fica salvo aqui sem criptografia própria, mesmo após sair da conta, até salvar a conversa ou descartar o rascunho.</small>}
+        {recovery && <small>Use um perfil do navegador que só você acessa. O texto fica salvo aqui sem criptografia própria, mesmo após sair da conta, até salvar a conversa ou descartar o rascunho.</small>}
         {!isFile && <label className="check"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)}/> Tenho autorização dos participantes para transcrever.</label>}
       </div>
       <button className="prepare" data-tour="capture-prepare" disabled={gpu === undefined || (voxtral && !gpu) || (isFile ? !files.some(v=>v.status!=='Concluído') || files.some(v=>!v.title.trim()) || !!error : !consent)} onClick={() => void prepare()}>
