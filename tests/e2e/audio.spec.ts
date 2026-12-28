@@ -69,6 +69,7 @@ test('requer autorização, capta as duas fontes e salva apenas o texto revisado
   await page.goto(origin + '/audio.html')
   const start = page.getByRole('button', { name: 'Iniciar transcrição' })
   await expect(start).toBeDisabled()
+  await expect(page.locator('#storage')).toContainText('Atualize o Recall')
   await page.getByRole('checkbox').check()
   await page.getByLabel('Código ou apelido').fill('P-014')
   await expect.poll(async () => ({
@@ -120,7 +121,7 @@ test('requer autorização, capta as duas fontes e salva apenas o texto revisado
   expect(times[0]).toBeLessThan(interval[1])
 })
 
-test('a captura atravessa uma fila lenta e uma falha do motor sem perder as duas fontes', async ({ page }) => {
+test('a captura preserva os rascunhos e as duas fontes mesmo com falhas no motor e no salvamento', async ({ page }) => {
   const origin = 'http://127.0.0.1:4174'
   const headers = { 'Access-Control-Allow-Origin': origin }
   let release!: () => void, resume!: () => void
@@ -129,14 +130,30 @@ test('a captura atravessa uma fila lenta e uma falha do motor sem perder as duas
   let calls = 0
   let firstFailed: Buffer | undefined
   let saved: {text:string; speaker:string; start_ms:number; end_ms:number}[] = []
+  const scope = '00000000-0000-4000-8000-000000000001'
+  const drafts: {revision:number; draft_id:string; segments:typeof saved; moments:number[]; title:string; patient:string}[] = []
+  let failDraft = true
   await page.route('http://127.0.0.1:47642/v1/audio**', async route => {
     const request = route.request()
+    if (request.url().endsWith('/draft')) {
+      const data = request.postDataJSON()
+      expect(data).toMatchObject({kind:'audio_draft', scope, version:1})
+      expect(data.segments.length).toBeGreaterThan(0)
+      if (failDraft) return route.fulfill({status:503, json:{error:'Cofre bloqueado.'}, headers})
+      expect(data.revision).toBeGreaterThan(drafts.at(-1)?.revision ?? 0)
+      drafts.push(data)
+      return route.fulfill({json:{committed:true, revision:data.revision}, headers})
+    }
     if (request.url().endsWith('/review')) {
+      expect(request.postDataJSON()).toMatchObject({scope, draft_id:drafts[0].draft_id})
       saved = request.postDataJSON().segments
       return route.fulfill({ json: {}, headers })
     }
     const pcm = request.postDataBuffer()
-    if (!pcm?.length) return route.fulfill({ json: { text: '' }, headers })
+    if (!pcm?.length) {
+      const anotherAccount = request.headers().authorization === 'Bearer outro'
+      return route.fulfill({ json: { text: '', draft_scope: anotherAccount ? scope.slice(0,-1) + '2' : scope }, headers })
+    }
     const attempt = ++calls
     if (attempt === 1) await blocked
     if (attempt === 2) firstFailed = pcm
@@ -187,6 +204,7 @@ test('a captura atravessa uma fila lenta e uma falha do motor sem perder as duas
     Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async () => audio() })
   }, signal)
   await page.goto(origin + '/audio.html')
+  await expect(page.locator('#storage')).toContainText('salvo automaticamente')
   await page.getByRole('checkbox').check()
   await page.getByRole('button', { name: 'Iniciar transcrição' }).click()
   const progress = page.locator('#progress')
@@ -199,7 +217,23 @@ test('a captura atravessa uma fila lenta e uma falha do motor sem perder as duas
   const retry = page.getByRole('button', { name:'Tentar novamente' })
   await expect(retry).toBeVisible()
   await expect(page.locator('#waiting')).toContainText('A captura continua')
+  const status = page.locator('#autosave')
+  const retryDraft = page.getByRole('button', { name: 'Tentar salvar rascunho' })
+  await expect(status).toContainText('Texto recente sem confirmação')
+  await expect(retryDraft).toBeEnabled()
+  await page.evaluate(() => { Object.assign(window.chrome.storage.session, { get: async () => ({ token: 'outro' }) }) })
+  page.once('dialog', dialog => dialog.accept())
+  await retryDraft.click()
+  await expect(status).toContainText('conta original')
+  expect(drafts).toHaveLength(0)
+  await page.evaluate(() => { Object.assign(window.chrome.storage.session, { get: async () => ({ token: 'teste' }) }) })
+  failDraft = false
+  await retryDraft.click()
+  await expect(status).toContainText('Rascunho salvo no Recall')
+  expect(drafts[0].segments).toHaveLength(1)
+  await expect(stop).toBeEnabled()
   await page.getByRole('button', { name:'Marcar momento' }).click()
+  await expect.poll(() => drafts.at(-1)?.moments).toEqual([61000])
   await expect(progress).toContainText('01:01 de captura · 9 trechos pendentes')
   expect(calls).toBe(3)
   await retry.click()
@@ -214,13 +248,22 @@ test('a captura atravessa uma fila lenta e uma falha do motor sem perder as duas
   await expect(save).toBeEnabled()
   await expect(progress).toBeHidden()
   await expect(page.locator('#draft textarea')).toHaveCount(12)
+  await expect.poll(() => drafts.at(-1)?.segments.length).toBe(12)
+  await page.getByLabel('Título da conversa').fill('Exemplo')
+  await page.getByLabel('Código ou apelido').fill('P-003')
+  await page.locator('#draft textarea').first().fill('Revisado')
+  await expect.poll(() => drafts.at(-1)?.segments[0].text).toBe('Revisado')
+  expect(drafts.at(-1)).toMatchObject({title:'Exemplo', patient:'P-003', draft_id:drafts[0].draft_id})
+  await expect(status).toContainText('Rascunho salvo no Recall')
   await save.click()
   await expect(page.getByRole('status')).toContainText('Conversa salva')
   expect(await wouldWarn()).toBeFalsy()
+  await expect(status).toBeEmpty()
+  expect(saved).toEqual(drafts.at(-1)?.segments)
   expect(saved).toEqual(Array.from({ length:12 }, (_, i) => ({
     speaker: i % 2 ? 'Microfone' : 'Áudio da aba',
     start_ms: Math.floor(i / 2) * 12000,
     end_ms: Math.min(61000, Math.floor(i / 2) * 12000 + 12000),
-    text: 'Trecho ' + (i + 1),
+    text: i ? 'Trecho ' + (i + 1) : 'Revisado',
   })))
 })

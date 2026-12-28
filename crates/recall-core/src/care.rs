@@ -28,13 +28,18 @@ pub fn moments(db: &Connection, id: &str) -> Result<Vec<i64>> {
         .collect::<rusqlite::Result<_>>()?)
 }
 
-pub fn save_moments(db: &Connection, id: &str, times: &[i64]) -> Result<()> {
+pub fn validate_moments(times: &[i64]) -> Result<()> {
     if times.len() > 1000
         || times.iter().any(|t| !(0..=604_800_000).contains(t))
         || times.windows(2).any(|w| w[0] >= w[1])
     {
         return Err(Error::user("Lista de momentos inválida."));
     }
+    Ok(())
+}
+
+pub fn save_moments(db: &Connection, id: &str, times: &[i64]) -> Result<()> {
+    validate_moments(times)?;
     let mut insert =
         db.prepare("INSERT INTO session_moments(conversation_id, elapsed_ms) VALUES(?,?)")?;
     let mut mark = db.prepare(

@@ -1,14 +1,18 @@
 # Recall para Windows x64
 
-Use o arquivo de instalação `.exe` da versão 0.6.8 ou posterior. O instalador NSIS reúne a interface nativa, o Whisper Large v3 Turbo, a extensão do Chrome e o Ollama para CPU. O aplicativo web instalado pelo navegador continua sendo um PWA. Ele não instala serviços nativos. O WebView2 pode precisar de conexão no primeiro uso em máquinas que não o tenham.
+Use o arquivo de instalação `.exe` da versão 0.6.9 ou posterior. O instalador NSIS reúne a interface nativa, o Whisper Large v3 Turbo, a extensão do Chrome e o Ollama para CPU. O aplicativo web instalado pelo navegador continua sendo um PWA. Ele não instala serviços nativos. O WebView2 pode precisar de conexão no primeiro uso em máquinas que não o tenham.
 
 ## Primeira conversa
 
-1. Instale o Recall, abra o aplicativo e entre na sua conta. Para transcrever, abra **Tutorial** e siga as instruções da extensão. Obtenha autorização antes de gravar. O Whisper Large v3 Turbo já vem no instalador e é usado automaticamente. Se já tiver a extensão, clique em **Recarregar** em `chrome://extensions` e confira se a versão da extensão é 0.5.3. Salve suas revisões antes de atualizar.
+1. Instale o Recall, abra o aplicativo e entre na sua conta. Para transcrever, abra **Tutorial** e siga as instruções da extensão. Obtenha autorização antes de gravar. O Whisper Large v3 Turbo já vem no instalador e é usado automaticamente. Se já tiver a extensão, clique em **Recarregar** em `chrome://extensions` e confira se a versão da extensão é 0.5.4. Salve suas revisões antes de atualizar.
 2. Para gerar resumos ou fazer perguntas sobre o texto, entre em **Modelos de IA**. Escolha um modelo já instalado ou clique em **Baixar Qwen 2.5 1.5B** (cerca de 1 GB) ou **Baixar IBM Granite 3.3 2B** (cerca de 1,55 GB). Basta um modelo. O download é opcional, requer internet e só começa quando você clica no botão correspondente.
 3. Confira o nome no campo **Modelo de linguagem**, clique em **Salvar modelos** e abra a conversa. Confira as respostas na transcrição antes de usá-las.
 
 O Recall inicia seu próprio processo Ollama quando precisa de IA local e o encerra na saída normal. Ele usa uma porta temporária de loopback, desativa a inferência na nuvem e não altera o serviço Ollama que eventualmente já exista no computador. Os modelos ficam na pasta de modelos do usuário utilizada pelo Ollama. Desinstalar o Recall preserva essa pasta. A sincronização de texto pelo Firebase é uma função separada.
+
+## Recuperar uma consulta
+
+Na extensão 0.5.4 com Recall 0.6.9, cada trecho reconhecido é salvo automaticamente no cofre local da conta. Confira o horário da última confirmação. Se o computador travar ou a aba fechar, entre na mesma conta neste computador e escolha **Início → Rascunhos de consulta → Recuperar → Salvar como conversa**. Revise o texto recuperado. Se a extensão ainda estiver transcrevendo, termine por lá. O áudio na fila, a fala em andamento e alterações sem confirmação podem se perder.
 
 ## Compilação e verificação
 

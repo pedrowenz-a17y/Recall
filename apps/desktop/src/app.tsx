@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { call, errorText, openAudioPanel } from './api'
+import { AudioDrafts } from './audio-drafts'
 import { AccountConversations } from './cloud-desktop'
 import { Clients } from './clients'
 import { PatientHistory } from './session'
@@ -232,6 +233,11 @@ export function App() {
               </div>
               <SoundPrint />
             </section>
+            {!status.demo && !status.guest && <AudioDrafts refresh={refresh} onChanged={reload} onRecovered={conversation => {
+              openConversation(conversation)
+              setSkillLink({ tab: 'transcript', skill: '' })
+              setNotice('Transcrição recuperada e salva nas conversas deste computador.')
+            }} />}
             <section className="home-section" aria-labelledby="quick-label">
               <h2 id="quick-label">Acesso rápido</h2>
               <div className="quick-grid">

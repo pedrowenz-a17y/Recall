@@ -1,5 +1,13 @@
 # Estado da implementação
 
+## Salvamento durante a consulta · 0.6.9
+
+Com a extensão 0.5.4, o Windows guarda o texto reconhecido, as edições, os horários, a origem, o título, o código do paciente e os marcadores no cofre SQLCipher da conta. Em **Início → Rascunhos de consulta**, recuperar cria uma conversa local e remove o rascunho na mesma transação. O descarte pede confirmação. Uma versão antiga não pode apagar ou substituir uma versão mais recente. Atualize o aplicativo e recarregue a extensão antes do atendimento. Após a migração, versões anteriores não abrem o cofre atualizado.
+
+Na PWA, capturas de microfone e som do computador em contas persistentes mantêm o texto no mesmo navegador até salvar ou descartar. A recuperação usa **Transcrição interrompida → Recuperar cópia**. Essa cópia não tem criptografia própria, persiste após sair da conta e depende do espaço disponível no perfil. Veja [Privacidade](PRIVACY.md). Visitantes e a revisão temporária não recebem essa persistência. Nenhuma das versões inclui o áudio pendente no rascunho ou envia o rascunho à nuvem. Trechos sem confirmação podem se perder.
+
+Em Linux passaram 23 testes Rust, 40 testes JavaScript, a compilação desktop, a formatação e o Clippy. Dois testes Rust de binários empacotados são exclusivos do ambiente de instalação. Em um ensaio com o servidor de desenvolvimento, um cofre temporário e mensagens sintéticas enviadas à ponte de captura, encerramos o processo com SIGKILL após a confirmação de 100 trechos. Ao reabrir o cofre, os 100 foram recuperados em ordem, com marcador e sem duplicação. O ensaio não simula falha física do disco ou corte de energia e não usou uma consulta real.
+
 ## Captura contínua e Turbo adaptativo · 0.6.8
 
 O [instalador x64 de 557.008.387 bytes](https://github.com/pedrowenz-a17y/Recall/releases/download/v0.6.8/Recall-AI-Setup-Windows-x64.exe) foi [publicado como prévia sem assinatura digital](https://github.com/pedrowenz-a17y/Recall/actions/runs/52218852341). A [verificação do download no Windows](https://github.com/pedrowenz-a17y/Recall/actions/runs/52222032012) confirmou o SHA-256 `9b0efe19f603f1176a925c8098b6698d90eebfd6700ce0ad73ec359f0e003d94`, a versão da extensão, o funcionamento do modelo local e a abertura do aplicativo. Os 18 testes da PWA passaram com o link atualizado. Após atualizar, recarregue a extensão em `chrome://extensions` e confira se a versão é 0.5.3.

@@ -1,4 +1,5 @@
 mod ai;
+mod audio_drafts;
 mod backup;
 #[cfg(windows)]
 mod bundled_ollama;
@@ -346,6 +347,13 @@ impl App {
                     guest: false,
                     device_key: false,
                 })
+            }
+            Command::AudioDrafts => audio_drafts::list(session.db()?),
+            Command::RecoverAudioDraft { id, revision } => {
+                value(audio_drafts::recover(session.db_mut()?, &id, revision)?)
+            }
+            Command::DiscardAudioDraft { id, revision } => {
+                value(audio_drafts::discard(session.db_mut()?, &id, revision)?)
             }
             Command::List { query } => value(store::list(session.db()?, &query)?),
             Command::Get { id } => value(store::workspace(session.db()?, &id)?),

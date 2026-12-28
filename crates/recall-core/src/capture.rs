@@ -1,4 +1,4 @@
-use crate::{App, Error, Result, Session, model::SegmentInput, store, value};
+use crate::{App, Error, Result, Session, audio_drafts, model::SegmentInput, store, value};
 use axum::{
     Json, Router,
     extract::{DefaultBodyLimit, State},
@@ -43,7 +43,9 @@ struct Envelope {
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 enum Event {
     Hello,
+    AudioDraft(audio_drafts::Snapshot),
     AudioReview {
+        scope: Option<String>,
         draft_id: String,
         title: String,
         segments: Vec<SegmentInput>,
@@ -186,11 +188,23 @@ impl App {
         }
         pair.events += 1;
         if matches!(request.event, Event::Hello) {
-            return Ok(json!({"version":1}));
+            let scope = if session.demo {
+                None
+            } else {
+                Some(audio_drafts::scope(session.db()?)?)
+            };
+            return Ok(json!({"version":1,"draft_scope":scope}));
+        }
+        if let Event::AudioDraft(snapshot) = &request.event {
+            if session.demo {
+                return Err(Error::user("A sessão temporária não salva rascunhos."));
+            }
+            return audio_drafts::checkpoint(session.db_mut()?, snapshot);
         }
         let demo = session.demo;
         let tx = session.db_mut()?.transaction()?;
         if let Event::AudioReview {
+            scope,
             draft_id,
             patient,
             moments,
@@ -198,6 +212,9 @@ impl App {
             segments,
         } = &request.event
         {
+            if let Some(expected) = scope {
+                audio_drafts::check_scope(&tx, expected)?;
+            }
             if segments.is_empty() {
                 return Err(Error::user("Revise a transcrição antes de salvar."));
             }
@@ -230,6 +247,7 @@ impl App {
                 crate::care::set_patient(&tx, &id, patient)?;
                 crate::care::save_moments(&tx, &id, moments)?;
             }
+            audio_drafts::close(&tx, &id)?;
             tx.commit()?;
             return Ok(json!({"conversation_id":id}));
         }
@@ -496,17 +514,17 @@ async fn audio(
     }
     let origin = headers.get("origin").cloned().unwrap();
     let result = super::whisper::transcribe(&pcm).await;
-    if hello().is_err() {
+    let Ok(info) = hello() else {
         return (
             StatusCode::FORBIDDEN,
             Json(json!({"error":"O pareamento foi encerrado."})),
         )
             .into_response();
-    }
+    };
     let (status, body) = match result {
         Ok(text) if pcm.is_empty() => (
             StatusCode::OK,
-            json!({"text":text,"model":super::whisper::MODEL_ID}),
+            json!({"text":text,"model":super::whisper::MODEL_ID,"draft_scope":info["draft_scope"]}),
         ),
         Ok(text) => (StatusCode::OK, json!({"text":text})),
         Err(error) => (StatusCode::BAD_REQUEST, json!({"error":error})),
@@ -553,10 +571,16 @@ pub async fn serve(app: Arc<App>) {
                     .layer(DefaultBodyLimit::max(640_000)),
             )
             .route(
+                "/v1/audio/draft",
+                post(receive)
+                    .options(preflight)
+                    .layer(DefaultBodyLimit::max(2_000_000)),
+            )
+            .route(
                 "/v1/audio/review",
                 post(receive)
                     .options(preflight)
-                    .layer(DefaultBodyLimit::max(512_000)),
+                    .layer(DefaultBodyLimit::max(2_000_000)),
             )
             .with_state(app.clone());
         let _ = axum::serve(listener, router).await;
@@ -692,5 +716,139 @@ mod tests {
         assert_eq!(care["moments"], json!([42, 2050, 2500]));
         app.call(json!({"op":"revoke_pairing"})).await.unwrap();
         assert!(capture(&headers, json!({"version":1,"kind":"hello"})).is_err());
+    }
+
+    fn test_pair(app: &App) -> HeaderMap {
+        app.capture_ready.store(true, Ordering::Relaxed);
+        let id = "b".repeat(32);
+        let token = app.pair(&mut app.session().unwrap(), &id).unwrap();
+        let mut headers = HeaderMap::new();
+        headers.insert("host", HOST.parse().unwrap());
+        headers.insert(
+            "origin",
+            format!("chrome-extension://{id}").parse().unwrap(),
+        );
+        headers.insert(
+            "authorization",
+            format!("Bearer {}", token["token"].as_str().unwrap())
+                .parse()
+                .unwrap(),
+        );
+        headers
+    }
+
+    fn post_event(app: &App, headers: &HeaderMap, body: Value) -> Result<Value> {
+        app.capture(headers, serde_json::from_value(body)?)
+    }
+
+    fn snapshot(id: &str, scope: &Value, revision: i64) -> Value {
+        json!({"version":1, "kind":"audio_draft","draft_id":id,"revision":revision,"scope":scope,
+               "title":"Teste","patient":"P-001","moments":[50],
+               "segments":[{"speaker":"Microfone","text":"Fala fictícia","start_ms":0,"end_ms":100}]})
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn encrypted_audio_draft_survives_restart_and_recovers_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("vault.sqlite");
+        let id = store::id();
+        let key = store::id();
+        let hello = json!({"version":1,"kind":"hello"});
+        let list = json!({"op":"audio_drafts"});
+        let app = App::new(path.clone()).unwrap();
+        app.open_vault(&key, true, None, None, None, None).unwrap();
+        let headers = test_pair(&app);
+        let scope = post_event(&app, &headers, hello.clone()).unwrap()["draft_scope"].clone();
+        assert!(scope.is_string());
+        let first = snapshot(&id, &scope, 1);
+        assert!(post_event(&app, &HeaderMap::new(), first.clone()).is_err());
+        assert!(post_event(&app, &headers, snapshot(&id, &json!(store::id()), 1)).is_err());
+        for _ in 0..2 {
+            assert_eq!(
+                post_event(&app, &headers, first.clone()).unwrap()["committed"],
+                true
+            );
+        }
+        let mut next = snapshot(&id, &scope, 3);
+        next["segments"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({"speaker":"Aba","text":"Segundo trecho","start_ms":100,"end_ms":200}));
+        post_event(&app, &headers, next).unwrap();
+        assert!(post_event(&app, &headers, first).is_err());
+        assert!(post_event(&app, &headers, snapshot(&id, &scope, 3)).is_err());
+        let mut invalid = snapshot(&id, &scope, 4);
+        invalid["moments"] = json!([100, 50]);
+        assert!(post_event(&app, &headers, invalid).is_err());
+        assert!(app.call(json!({"op":"get","id":id})).await.is_err());
+        drop(app);
+        let disk = std::fs::read(&path).unwrap();
+        assert!(!disk.windows(14).any(|w| w == b"Segundo trecho"));
+        let app = App::new(path).unwrap();
+        assert!(app.call(list.clone()).await.is_err());
+        app.open_vault(&key, false, None, None, None, None).unwrap();
+        let fresh = test_pair(&app);
+        assert!(post_event(&app, &headers, hello.clone()).is_err());
+        assert_eq!(
+            post_event(&app, &fresh, hello).unwrap()["draft_scope"],
+            scope
+        );
+        let rows = app.call(list.clone()).await.unwrap();
+        assert_eq!(rows[0]["segment_count"], 2);
+        assert!(rows[0].get("patient").is_none() && rows[0].get("segments").is_none());
+        for op in ["recover_audio_draft", "discard_audio_draft"] {
+            assert!(
+                app.call(json!({"op":op,"id":id,"revision":1}))
+                    .await
+                    .is_err()
+            );
+        }
+        let recover = json!({"op":"recover_audio_draft","id":id,"revision":3});
+        assert_eq!(app.call(recover.clone()).await.unwrap(), id);
+        assert!(app.call(recover).await.is_err());
+        let detail = app.call(json!({"op":"get","id":id})).await.unwrap();
+        assert_eq!(detail["segments"][0]["marked"], true);
+        assert_eq!(detail["segments"][1]["speaker"], "Aba");
+        assert_eq!(detail["segments"][1]["end_ms"], 200);
+        assert_eq!(detail["conversation"]["patient"], "P-001");
+        assert!(post_event(&app, &fresh, snapshot(&id, &scope, 5)).is_err());
+        assert_eq!(app.call(list).await.unwrap(), json!([]));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn audio_draft_guest_discard_and_review_are_safe() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = App::new(dir.path().join("vault.sqlite")).unwrap();
+        let hello = json!({"version":1,"kind":"hello"});
+        let list = json!({"op":"audio_drafts"});
+        let id = store::id();
+        app.call(json!({"op":"demo"})).await.unwrap();
+        let headers = test_pair(&app);
+        assert!(post_event(&app, &headers, hello.clone()).unwrap()["draft_scope"].is_null());
+        assert!(post_event(&app, &headers, snapshot(&id, &json!(store::id()), 1)).is_err());
+        app.call(json!({"op":"lock"})).await.unwrap();
+        app.open_vault(&store::id(), true, None, None, None, None)
+            .unwrap();
+        let headers = test_pair(&app);
+        let scope = post_event(&app, &headers, hello).unwrap()["draft_scope"].clone();
+        post_event(&app, &headers, snapshot(&id, &scope, 1)).unwrap();
+        app.call(json!({"op":"discard_audio_draft","id":id,"revision":1}))
+            .await
+            .unwrap();
+        assert!(post_event(&app, &headers, snapshot(&id, &scope, 2)).is_err());
+        let id = store::id();
+        post_event(&app, &headers, snapshot(&id, &scope, 1)).unwrap();
+        let mut review = snapshot(&id, &scope, 2);
+        review.as_object_mut().unwrap().remove("revision");
+        review["kind"] = "audio_review".into();
+        review["moments"] = json!([-10]);
+        assert!(post_event(&app, &headers, review.clone()).is_err());
+        assert_eq!(app.call(list.clone()).await.unwrap()[0]["revision"], 1);
+        review["moments"] = json!([42]);
+        for _ in 0..2 {
+            post_event(&app, &headers, review.clone()).unwrap();
+        }
+        assert!(post_event(&app, &headers, snapshot(&id, &scope, 3)).is_err());
+        assert_eq!(app.call(list).await.unwrap(), json!([]));
     }
 }

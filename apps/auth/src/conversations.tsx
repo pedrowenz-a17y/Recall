@@ -32,7 +32,7 @@ export type ConversationSource<Version> = {
   subscribe: (onData: (items: Conversation<Version>[]) => void, onError: (message: string) => void) => () => void
   write: (previous: Conversation<Version | null> | undefined, value: Transcript | null) => Promise<void|string>
 }
-type Draft<Version> = Transcript & { original?:string; media?:import('./media').Media;retain?:boolean;conversation?: Conversation<Version>; tasks?:Task[]; example?:Transcript }
+type Draft<Version> = Transcript & { live?:boolean;original?:string; media?:import('./media').Media;retain?:boolean;conversation?: Conversation<Version>; tasks?:Task[]; example?:Transcript }
 
 function exportText({title,text}:Transcript) {
   downloadFile(title,text,'txt')
@@ -73,9 +73,9 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
 
   useEffect(()=>{if(!draft){showAssistant(false);instruct('')}},[!!draft])
   const initial = draft?.conversation ?? draft?.example
-  const edited = !!draft && (draft.title !== (initial?.title ?? '') || withPlan(draft.text,draft.tasks ?? []) !== (initial?.text ?? ''))
+  const edited = !!draft && (draft.live || draft.title !== (initial?.title ?? '') || withPlan(draft.text,draft.tasks ?? []) !== (initial?.text ?? ''))
   const scope = !navigation ? '' : navigation.user.isAnonymous ? 'guest' : 'user:'+navigation.user.uid
-  const recovery = useRecovery(scope,edited && draft ? {title:draft.title,text:draft.text,original:holder.current?.original??draft.original??draft.text,tasks:draft.tasks??[]} : undefined)
+  const recovery = useRecovery(scope,edited && draft && !(guest && draft.live) ? {title:draft.title,text:draft.text,original:holder.current?.original??draft.original??draft.text,tasks:draft.tasks??[]} : undefined,draft?.live)
   const marks = useMarks(scope)
   const shelf=useShelf(scope)
   const active=useMemo(()=>conversations.filter(i=>!['trash','archive'].includes(shelf.state[i.id])),[conversations,shelf.state])
@@ -355,10 +355,15 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
       <button className="text-button" onClick={()=>exportText(receipt)}>Baixar TXT</button>
       <button className="text-button" aria-label="Fechar confirmação" onClick={()=>setReceipt(undefined)}>×</button>
     </div>}
-    {!draft && recovery.backups.map(({id,copy})=><div key={id} className="organize restore">
-      <strong>Rascunho · {copy.title || 'Sem título'}</strong>
-      <button disabled={busy} onClick={()=>{recovery.dismiss(id,true);setDraft(copy);setConsent(false);setConfirmDelete(false);setView('text');setError('')}}>Recuperar cópia</button>
-      <button className="secondary" onClick={()=>{if(confirm('Descartar este rascunho?')) recovery.dismiss(id)}}>Descartar</button>
+    {!draft && recovery.backups.map(item=><div key={item.id} className="organize restore">
+      <strong>{item.live?'Transcrição interrompida':'Rascunho'} · {item.copy.title || 'Sem título'}
+        {item.live && <small> · {dateLabel.format(item.updated)} · Só texto neste navegador</small>}
+      </strong>
+      {item.copy.text.length>maxText ? <button onClick={()=>exportText(item.copy)}>Baixar TXT completo</button> :
+        <button disabled={busy} onClick={()=>void recovery.dismiss(item,copy=>{
+          setDraft({...copy,live:item.live});setConsent(false);setConfirmDelete(false);setView('text');setError('')
+        })}>Recuperar cópia</button>}
+      <button className="secondary" onClick={()=>{if(confirm('Descartar este rascunho?')) void recovery.dismiss(item)}}>Descartar</button>
     </div>)}
     {!draft&&queue.length>0&&<section className="batch" aria-label="Transcrições do lote">
       <h2>Prontas para revisar</h2><small>Abra e salve cada texto antes de sair. A fila fica só nesta janela.</small>
@@ -367,11 +372,11 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
         enqueue(q=>q.filter(v=>v.key!==item.key))
       }}>{item.title}</button><button className="text-button" onClick={()=>exportText(item)}>TXT</button></div>)}
     </section>}
-    {classicHome && !draft && <WebCapture guest={guest} onSaveReview={saveReview} onBatch={result=>enqueue(q=>[...q,result])} reviewNow={()=>setQuick(true)} quick={quick} finishQuick={()=>setQuick(false)} busy={busy} onCreate={() => open()} onImport={() => importInput.current?.click()} onTranscript={(title, text, media) => {
+    {classicHome && !draft && <WebCapture guest={guest} recording={guest?undefined:recovery.recording} onSaveReview={saveReview} onBatch={result=>enqueue(q=>[...q,result])} reviewNow={()=>setQuick(true)} quick={quick} finishQuick={()=>setQuick(false)} busy={busy} onCreate={() => open()} onImport={() => importInput.current?.click()} onTranscript={(title, text, media, live) => {
       setConsent(false)
       setConfirmDelete(false)
       setError('')
-      setDraft({ title, text,media })
+      setDraft({ title, text,media,live })
     }}/>}
 
     <header className="workspace-heading" hidden={(!!draft && !!navigation)||(home&&!active.length)}>
@@ -408,7 +413,7 @@ export function Conversations<Version>({ source, aiApp, onLocalCopy, requireCons
         {navigation && <div className="editor-tools">
           <button type="button" className="text-button" onClick={() => select('text','/conversas')}>‹ Conversas</button>
           <button type="button" data-tour="edit-assistant" className="secondary ask-recall" aria-expanded={assistant} onClick={()=>{instruct('');showAssistant(!assistant)}}>Recall Assistant</button>
-          <span>{draft.example ? 'Exemplo' : guest ? 'Sessão temporária' : editTitle}{edited ? recovery.failed?' · Falha ao guardar rascunho':' · Rascunho nesta aba' : ''}</span>
+          <span>{draft.example ? 'Exemplo' : guest ? 'Sessão temporária' : editTitle}{edited && !(guest && draft.live) ? recovery.failed?' · Falha ao guardar rascunho':draft.live?' · Rascunho neste navegador':' · Rascunho nesta aba' : ''}</span>
         </div>}
 
         {navigation && <ReviewWarnings area={editor} text={draft.text} reveal={reveal}/>}

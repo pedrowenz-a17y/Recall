@@ -2,12 +2,14 @@ import { FileAudio,FileText, Copy, Video, X, Ellipsis, ShieldCheck, NotebookPen 
 import { useRef, useState } from 'react'
 import { Signal,useSignalMotion } from './signal'
 import { lazy, Suspense } from 'react'
+import type { LiveRecovery } from './personal'
 import type { Transcript } from './conversations'
 import { QuickReview } from './quick-review'
 const AudioDialog=lazy(()=>import('./audio-dialog').then(m=>({default:m.AudioDialog})))
 
-export function WebCapture({ guest,onBatch,onTranscript,onSaveReview, onImport, onCreate, busy, quick, reviewNow, finishQuick }: {
+export function WebCapture({ guest,recording,onBatch,onTranscript,onSaveReview, onImport, onCreate, busy, quick, reviewNow, finishQuick }: {
   guest:boolean
+  recording?:LiveRecovery
   onSaveReview?:(value:Transcript)=>Promise<void>
   onBatch:(result:import("./audio-dialog").BatchResult)=>void
   reviewNow:()=>void
@@ -15,7 +17,7 @@ export function WebCapture({ guest,onBatch,onTranscript,onSaveReview, onImport, 
   finishQuick:()=>void
   onCreate: () => void
   busy: boolean
-  onTranscript: (title: string, text: string,media?:import('./media').Media) => void
+  onTranscript: (title: string, text: string,media?:import('./media').Media,live?:boolean) => void
   onImport: () => void
 }) {
   const [entry,setEntry]=useState('mic')
@@ -45,10 +47,10 @@ export function WebCapture({ guest,onBatch,onTranscript,onSaveReview, onImport, 
     </div>
     {guest&&<small className="session-note">Visitante · Exporte antes de sair ou recarregar.</small>}
     {(audioOpen || quick) && <Suspense fallback={<small role="status">Preparando áudio…</small>}>
-      <AudioDialog onBatch={onBatch} startFile={entry==='file'&&!quick} startMic={entry==='mic'&&!quick} quick={quick} onTranscript={(title,text,privateReview,media)=>{
+      <AudioDialog recording={recording} onBatch={onBatch} startFile={entry==='file'&&!quick} startMic={entry==='mic'&&!quick} quick={quick} onTranscript={(title,text,privateReview,media,live)=>{
         setAudioOpen(false);finishQuick()
         if (privateReview) setReview({title,text})
-        else onTranscript(title,text,media)
+        else onTranscript(title,text,media,live)
       }} onClose={()=>{setAudioOpen(false);finishQuick()}}/>
     </Suspense>}
     {review!==undefined && <QuickReview initial={review} save={onSaveReview} close={()=>setReview(undefined)}/>}

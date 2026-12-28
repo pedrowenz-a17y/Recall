@@ -168,7 +168,7 @@ jobs:
 
           O instalador inclui Ollama para CPU, seis Skills nativas, a extensão do Chrome e o **Whisper Large v3 Turbo** multilíngue (Q5_0) como padrão. Os pesos de 574 MB já estão no instalador. O Recall transcreve o microfone e o áudio de uma aba do Chrome em português e permite revisar o texto antes de salvar no cofre local.
 
-          Depois de instalar, recarregue a extensão em `chrome://extensions` e confira a versão 0.5.3. A captura continua mesmo quando o texto atrasa. Os trechos pendentes ficam na memória da aba (até 448 MiB). Mantenha o Recall e a aba abertos até a fila esvaziar e salve a revisão.
+          Depois de instalar, recarregue a extensão em `chrome://extensions` e confira a versão 0.5.4. Com uma conta persistente, cada trecho reconhecido ganha uma cópia automática no cofre local. Se a aba fechar, abra **Início → Rascunhos de consulta → Recuperar**. A captura continua mesmo quando o texto atrasa. Os trechos pendentes ficam na memória da aba (até 448 MiB). Mantenha o Recall e a aba abertos até a fila esvaziar e salve a revisão.
 
           Para instalar o aplicativo no Windows 64 bits, baixe e execute **Recall-AI-Setup-Windows-x64.exe**. O pacote **Recall-SaaS-PWA.zip** contém o código e o build web para hospedagem HTTPS.
 

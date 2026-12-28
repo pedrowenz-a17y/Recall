@@ -44,6 +44,7 @@ jobs:
           }
           if ([version]$env:TAG.Substring(1) -ge [version]'0.6.8') {
             $manifest = Get-Content (Join-Path $folder 'chrome-extension/manifest.json') -Raw | ConvertFrom-Json
+            if ([version]$env:TAG.Substring(1) -ge [version]'0.6.9' -and [version]$manifest.version -lt [version]'0.5.4') { throw 'Extensão sem recuperação de texto' }
             if ([version]$manifest.version -lt [version]'0.5.3') { throw 'Extensão sem fila de captura contínua' }
           }
           "RECALL_TEST_ROOT=$folder" >> $env:GITHUB_ENV

@@ -508,3 +508,10 @@ input::placeholder,textarea::placeholder { color:var(--muted); opacity:1; }
 .cloud-desktop .conversation-editor label { display:grid; gap:6px; }
 .cloud-desktop .conversation-editor textarea { resize:vertical; }
 .cloud-desktop .workspace [role=alert] { margin-bottom:12px; }
+
+.draft-title { overflow-wrap:anywhere; }
+.draft-row .recent-name small { white-space:normal; }
+@media (max-width:520px) {
+  .draft-row { gap:6px; padding-inline:10px; }
+  .draft-row .recent-icon { display:none; }
+}

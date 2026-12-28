@@ -29,7 +29,7 @@ pub struct Segment {
     pub marked: bool,
 }
 
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SegmentInput {
     #[serde(default)]
@@ -106,6 +106,15 @@ pub enum Command {
         backup: String,
     },
     Lock,
+    AudioDrafts,
+    RecoverAudioDraft {
+        id: String,
+        revision: i64,
+    },
+    DiscardAudioDraft {
+        id: String,
+        revision: i64,
+    },
     List {
         #[serde(default)]
         query: String,

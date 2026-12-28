@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Star, Tags } from 'lucide-react'
 import { maxTasks, type Task } from './plan'
 
@@ -11,37 +11,112 @@ export function read(scope:string,key:string,tab=false) {
 }
 
 type Copy = {original?:string;title:string;text:string;tasks:Task[]}
+type Backup = {id:string;copy:Copy;live:boolean;updated:number}
+const sessionKey = (scope:string,id:string) => 'recall:'+scope+':draft:'+id
+const liveKey = (scope:string,id:string) => sessionKey(scope,'live-'+id)
+
 export function clearDraft(scope:string) {
-  try { for (const key of Object.keys(sessionStorage)) if(key.startsWith('recall:'+scope+':draft:')) sessionStorage.removeItem(key) } catch { /* Storage disabled */ }
+  try { for (const key of Object.keys(sessionStorage)) if(key.startsWith(sessionKey(scope,''))) sessionStorage.removeItem(key) } catch { /* Storage disabled */ }
 }
-export function useRecovery(scope:string,draft?:Copy) {
-  const [id,setId] = useState(()=>crypto.randomUUID() as string)
-  const [backups,setBackups] = useState(()=>{
-    try { return Object.keys(sessionStorage).filter(k=>k.startsWith('recall:'+scope+':draft:')).flatMap(key=>{
-    const id=key.split(':').pop()!
-    if (!scope) return []
-    const d = read(scope,'draft:'+id,true)
-    if ((d?.original===undefined||typeof d.original==='string'&&d.original.length<=100000)&&typeof d?.title === 'string' && d.title.length<=140 && typeof d.text === 'string' && d.text.length<=100000 &&
-      Array.isArray(d.tasks) && d.tasks.length<=maxTasks && d.tasks.every((t:Task)=>typeof t?.label==='string' &&
-      typeof t.owner==='string' && typeof t.due==='string' && typeof t.done==='boolean')) return [{id,copy:d as Copy}]
-    return []
-    }) } catch {return []}
-  })
+
+function backupsFor(scope:string,live:boolean):Backup[] {
+  if(!scope || (live && !scope.startsWith('user:'))) return []
+  try {
+    const store=live ? localStorage : sessionStorage
+    const prefix=(live ? liveKey : sessionKey)(scope,'')
+    return Object.keys(store).filter(k=>k.startsWith(prefix)).flatMap(key=>{
+      const id=key.slice(prefix.length)
+      if(!/^[a-f0-9-]{36}$/.test(id)) return []
+      const d=read(scope,'draft:'+(live?'live-':'')+id,!live)
+      if ((d?.original===undefined||typeof d.original==='string'&&d.original.length<=100000)&&typeof d?.title === 'string' && d.title.length<=140 && typeof d.text === 'string' && d.text.length<=(live?1000000:100000) &&
+        Array.isArray(d.tasks) && d.tasks.length<=maxTasks && d.tasks.every((t:Task)=>typeof t?.label==='string' &&
+        typeof t.owner==='string' && typeof t.due==='string' && typeof t.done==='boolean')) {
+        const {title,text,tasks,original}=d
+        return [{id,live,updated:Number.isSafeInteger(d.updated) && d.updated>0 && d.updated<=8640000000000000?d.updated:0,copy:{title,text,tasks,original}}]
+      }
+      return []
+    })
+  } catch {return []}
+}
+
+export type LiveRecovery = {
+  save:(title:string,text:string)=>boolean
+  discard:()=>boolean
+}
+
+function saveLive(key:string,copy:Copy) {
+  try {
+    if(copy.text.length>1000000)return false
+    localStorage.setItem(key,JSON.stringify({...copy,updated:Date.now()}))
+    return true
+  } catch {return false}
+}
+
+export function useRecovery(scope:string,draft?:Copy,live=false) {
+  const [id,setId] = useState<string>(()=>crypto.randomUUID())
+  const load=()=>[...backupsFor(scope,true),...backupsFor(scope,false)].sort((a,b)=>b.updated-a.updated)
+  const [backups,setBackups] = useState(load)
   const [failed,setFailed] = useState(false)
+  const key=liveKey(scope,id)
+  const account=scope.startsWith('user:')
+  // Keep one key from the first recognized block through the editor. Another
+  // tab can recover it as soon as the owner exits, even after a crash.
+  const recording=useMemo<LiveRecovery | undefined>(()=>account ? {
+    save:(title,text)=>saveLive(key,{title,text,tasks:[]}),
+    discard:()=>{try{localStorage.removeItem(key);return true}catch{return false}},
+  }:undefined,[key,account])
   useEffect(()=>{
-    if (!scope) return
-    if (!draft) { try { sessionStorage.removeItem('recall:'+scope+':draft:'+id) } catch {} return }
+    if(!account||!navigator.locks)return
+    let release:()=>void
+    const held=new Promise<void>(resolve=>{release=resolve})
+    void navigator.locks.request(key,()=>held).catch(()=>{})
+    return ()=>release()
+  },[account,key])
+
+  const previousLive=useRef<string | undefined>(undefined)
+  useLayoutEffect(()=>{
+    if(!scope)return
+    const active=live && account ? key : undefined
+    const previous=previousLive.current
+    previousLive.current=active
+    if(previous && previous!==active){
+      try{localStorage.removeItem(previous)}catch{setBackups(load())}
+      if(!draft)setId(crypto.randomUUID())
+    }
+    if(active && draft){
+      setFailed(!saveLive(active,draft))
+      return
+    }
     try {
-      sessionStorage.setItem('recall:'+scope+':draft:'+id,JSON.stringify(draft))
+      if(draft)sessionStorage.setItem(sessionKey(scope,id),JSON.stringify(draft))
+      else sessionStorage.removeItem(sessionKey(scope,id))
       setFailed(false)
     } catch { setFailed(true) }
-  },[scope,draft?.title,draft?.text,draft?.tasks,id])
-  function dismiss(key:string,restore=false) {
-    if (restore) setId(key)
-    else try { sessionStorage.removeItem('recall:'+scope+':draft:'+key) } catch {}
-    setBackups(items=>items.filter(d=>d.id!==key))
+  },[scope,draft?.title,draft?.text,draft?.tasks,id,live])
+
+  async function dismiss(item:Backup,restore?:(copy:Copy)=>void) {
+    const {id,live,copy}=item
+    const name=(live?liveKey:sessionKey)(scope,id)
+    function apply(){
+      if(live && !backupsFor(scope,true).some(b=>b.id===id && b.updated===item.updated)){
+        setBackups(load())
+        alert('O rascunho mudou em outra aba. Confira a lista atualizada.')
+        return
+      }
+      if(restore){setId(id);restore(copy)}
+      else (live?localStorage:sessionStorage).removeItem(name)
+      setBackups(items=>items.filter(d=>d!==item))
+    }
+    try{
+      if(live && navigator.locks){
+        await navigator.locks.request(name,{ifAvailable:true},lock=>{
+          if(lock)apply()
+          else alert('Esta transcrição está aberta em outra aba. Termine a captura ou a revisão lá primeiro.')
+        })
+      }else apply()
+    }catch{alert('Não foi possível acessar o rascunho. Confira o armazenamento deste navegador.')}
   }
-  return {backups,dismiss,failed}
+  return {backups,dismiss,failed,recording}
 }
 
 type Mark = {star:boolean;tags:string[]}

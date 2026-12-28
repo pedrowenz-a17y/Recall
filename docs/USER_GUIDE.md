@@ -2,6 +2,8 @@
 
 ## Site e aplicativo instalado pelo navegador
 
+Durante a captura do microfone ou do som do computador, entre com sua conta e confira a hora do último rascunho salvo. Para retomar depois de fechar a aba, abra o Recall na mesma conta e no mesmo perfil de navegador. Em **Transcrição interrompida**, clique em **Recuperar cópia**. Revise e use **Salvar conversa**. O rascunho de texto fica neste navegador, sem criptografia própria, até salvar ou descartar. Use um perfil de acesso exclusivo. Limpar os dados do site ou encerrar uma sessão anônima do navegador pode apagar a cópia. Visitantes e o modo **Só revisar e copiar** ficam sem essa recuperação.
+
 No navegador, abra `/` para ver a apresentação ou `/app` para entrar direto no aplicativo. O PWA instalado usa `/app`. Para conhecer o Recall, escolha **Ver exemplo**. Use **Criar conta** para se cadastrar. Use **Entrar** para acessar sua conta. No aplicativo instalado, o login abre diretamente quando a sessão está encerrada. A página pública oferece exemplos de transcrição e resumo e um relatório fictício em PDF.
 
 Use **Nova transcrição** para começar. Em **Mais opções**, importe texto ou crie uma conversa em branco. Ctrl K abre a busca. Os dados antigos do menu Organizar continuam disponíveis para exportação nessa busca quando presentes.
@@ -58,7 +60,9 @@ Instale a versão do Recall para Windows x64 disponível na página de downloads
 2. Abra o Meet ou o Click Life em uma aba do Chrome. Na extensão, escolha **Transcrever áudio de uma aba**. Selecione o microfone desejado e confira os indicadores **Microfone** e **Áudio da aba** durante a captura.
 3. Confirme a autorização dos participantes. Clique em **Iniciar transcrição**, selecione a aba da chamada com o áudio habilitado e permita o microfone. Use fones para reduzir eco.
 4. O Recall processa cada fonte separadamente e exibe os trechos com a origem e o horário. Pessoas que falam pela mesma aba compartilham a identificação **Áudio da aba**. O detector de voz local pula blocos identificados como ruído ou silêncio. O Whisper procura uma pausa na fala entre 8 e 12 segundos para fechar cada trecho em português. O tempo até o texto aparecer depende da velocidade do computador. **Pausar e revisar** libera o microfone e a aba e processa o último bloco. Para retomar, selecione novamente a aba.
-5. Revise o rascunho, dê um título e clique em **Salvar texto no cofre**. Fechar a página descarta o rascunho. Se o texto atrasar, a gravação continua. O contador mostra o tempo de captura, a quantidade de trechos e a duração de áudio na fila, somando as duas fontes. Mantenha a aba de gravação e o Recall abertos até a fila esvaziar. Em caso de falha, use **Tentar novamente**. Perto do limite de memória de 448 MiB, a captura pausa por segurança.
+5. Revise o rascunho, dê um título e clique em **Salvar texto no cofre**. Se o texto atrasar, a gravação continua. O contador mostra o tempo de captura, a quantidade de trechos e a duração de áudio na fila, somando as duas fontes. Mantenha a aba de gravação e o Recall abertos até a fila esvaziar. Em caso de falha, use **Tentar novamente**. Perto do limite de memória de 448 MiB, a captura pausa por segurança.
+
+Na extensão 0.5.4 com Recall 0.6.9, cada trecho reconhecido é salvo automaticamente no cofre local da conta. Confira o horário da última confirmação. Se o computador travar ou a aba fechar, entre na mesma conta neste computador e escolha **Início → Rascunhos de consulta → Recuperar → Salvar como conversa**. Revise o texto recuperado. Se a extensão ainda estiver transcrevendo, termine por lá. O áudio na fila, a fala em andamento e alterações sem confirmação podem se perder.
 
 A captura exige uma chamada em aba com áudio compartilhável. O texto combina as duas fontes e pode conter omissões ou trocas de palavras. Revise nomes, negações e termos clínicos antes de usar qualquer trecho.
 

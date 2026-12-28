@@ -1,6 +1,6 @@
 # Como escolher o modelo de transcrição
 
-No Windows, o instalador 0.6.8 usa **Whisper Large v3 Turbo** em português. Para começar no navegador com menos memória, escolha **Whisper Small**. Abra **Configurações de áudio**, marque Português e teste o microfone. Em chamadas, use fones, inclua o microfone e compartilhe o áudio da aba. Faça um teste curto com uma frase fictícia e alguns segundos de silêncio.
+No Windows, o instalador 0.6.9 usa **Whisper Large v3 Turbo** em português. Para começar no navegador com menos memória, escolha **Whisper Small**. Abra **Configurações de áudio**, marque Português e teste o microfone. Em chamadas, use fones, inclua o microfone e compartilhe o áudio da aba. Faça um teste curto com uma frase fictícia e alguns segundos de silêncio.
 
 | Modelo | Onde usar | Quando experimentar |
 | --- | --- | --- |
@@ -16,11 +16,15 @@ Essas opções processam o áudio no aparelho, sem uma API de transcrição paga
 
 Peça autorização para gravar. Depois de parar a captura, aguarde a fila terminar. Confira nomes, datas, valores e trechos marcados para revisão. O reconhecimento automático pode errar mesmo sem uma marcação.
 
+Na extensão 0.5.4 com Recall 0.6.9, cada trecho reconhecido é salvo automaticamente no cofre local da conta. Confira o horário da última confirmação. Se o computador travar ou a aba fechar, entre na mesma conta neste computador e escolha **Início → Rascunhos de consulta → Recuperar → Salvar como conversa**. Revise o texto recuperado. Se a extensão ainda estiver transcrevendo, termine por lá. O áudio na fila, a fala em andamento e alterações sem confirmação podem se perder.
+
+Durante a captura do microfone ou do som do computador, entre com sua conta e confira a hora do último rascunho salvo. Para retomar depois de fechar a aba, abra o Recall na mesma conta e no mesmo perfil de navegador. Em **Transcrição interrompida**, clique em **Recuperar cópia**. Revise e use **Salvar conversa**. O rascunho de texto fica neste navegador, sem criptografia própria, até salvar ou descartar. Use um perfil de acesso exclusivo. Limpar os dados do site ou encerrar uma sessão anônima do navegador pode apagar a cópia. Visitantes e o modo **Só revisar e copiar** ficam sem essa recuperação.
+
 Com uma conta verificada, use **Salvar conversa** e confira o registro em **Conversas**. O texto salvo na conta vai para a nuvem. No modo **Só revisar e copiar**, não há rascunho automático. Use a opção de salvar quando disponível ou baixe o TXT antes de fechar. Proteja os arquivos exportados.
 
 ## Desempenho do Turbo no Windows
 
-Faça um teste curto antes da reunião. Instale o Recall 0.6.8 e recarregue a extensão do Chrome em `chrome://extensions`. Confira a versão 0.5.3 da extensão. Seis trechos pendentes já não interrompem a captura.
+Faça um teste curto antes da reunião. Instale o Recall 0.6.9 e recarregue a extensão do Chrome em `chrome://extensions`. Confira a versão 0.5.4 da extensão. Seis trechos pendentes já não interrompem a captura.
 
 Se o texto atrasar, mantenha a aba de gravação e o Recall abertos. O áudio pendente fica na memória da aba e é liberado após a resposta. A extensão faz uma nova tentativa automática em caso de erro. Se necessário, restabeleça a conexão com a mesma conta e clique em **Tentar novamente**. Quando terminar, clique em **Pausar e revisar**, aguarde a fila esvaziar, revise e salve. Fechar ou recarregar a aba pode perder áudio pendente e texto não salvo.
 

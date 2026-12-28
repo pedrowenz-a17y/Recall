@@ -1,7 +1,8 @@
 import { PageGuide } from '../../shared/tour'
 import { captureTour } from './capture-tours'
 import {speechDefault,speechOptions} from './device-preferences'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import type { LiveRecovery } from './personal'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AudioLines, ChevronDown, CircleStop, FileAudio, Mic, MonitorSpeaker, Play, SlidersHorizontal, X } from 'lucide-react'
 import { supportsVoxtral } from './voxtral'
 import { Signal } from './signal'
@@ -31,13 +32,14 @@ type Job = {source:string;start:number} & ({samples:Float32Array}|{pcm:Blob})
 
 export type BatchResult={key:string;title:string;text:string;media?:Media}
 type Selection={file:File;title:string;key:string;status:string}
-export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFile=false,startMic=false }: {
+export function AudioDialog({ recording,onBatch,onClose, onTranscript, quick=false,startFile=false,startMic=false }: {
+  recording?:LiveRecovery
   onBatch:(result:BatchResult)=>void
   startFile?:boolean
   startMic?:boolean
   quick?: boolean
   onClose: () => void
-  onTranscript: (title: string, text: string, privateReview:boolean,media?:Media) => void
+  onTranscript: (title: string, text: string, privateReview:boolean,media?:Media,live?:boolean) => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const worker = useRef<Worker | null>(null)
@@ -104,6 +106,16 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
   const busy = listening || phase === 'requesting' || phase === 'loading' || pending > 0
   const result = useMemo(()=>segments.map(part => '[' + (part.end===undefined?clock(part.start):stamp(part.start)+'–'+stamp(part.end)) + '] ' + part.source + ': ' + part.text).join('\n\n'),[segments])
 
+  const recovery = !privateReview && !isFile ? recording : undefined
+  const [title]=useState(()=>'Conversa de ' + new Date().toLocaleDateString('pt-BR'))
+  const [checkpoint,setCheckpoint]=useState('')
+  function saveDraft(){
+    if(!result || !recovery)return
+    setCheckpoint(recovery.save(title,result) ? new Date().toLocaleTimeString('pt-BR') : 'failed')
+  }
+  // Commit before painting new text. Do not rely on an unload event to run.
+  useLayoutEffect(saveDraft,[recovery,title,result])
+
   function release() {
     micTest.current?.close();micTest.current=null
     capture.current?.close()
@@ -136,7 +148,14 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
   }, [segments])
 
   function close() {
-    if ((busy || segments.length || meter.elapsed) && !window.confirm('Descartar a gravação e os trechos desta transcrição?')) return
+    const warning=result && recovery
+      ? 'Descartar a gravação e apagar o rascunho salvo neste navegador? Cancele para continuar ou revisar a transcrição.'
+      : 'Descartar a gravação e os trechos desta transcrição?'
+    if ((busy || segments.length || meter.elapsed) && !window.confirm(warning)) return
+    if(result && recovery && !recovery.discard()){
+      setError('Não foi possível descartar o rascunho neste navegador. Confira o armazenamento.')
+      return
+    }
     release()
     onClose()
   }
@@ -433,6 +452,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
           <input type="checkbox" disabled={files.length>1} checked={privateReview} onChange={event=>setPrivateReview(event.target.checked)}/>
           <span>Só revisar e copiar<small>Sem rascunho automático. Salve antes de fechar.</small></span>
         </label>
+        {recovery && <small>Use um perfil de navegador exclusivo seu. O texto fica salvo aqui sem criptografia própria, mesmo após sair da conta, até salvar a conversa ou descartar o rascunho.</small>}
         {!isFile && <label className="check"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)}/> Tenho autorização dos participantes para transcrever.</label>}
       </div>
       <button className="prepare" data-tour="capture-prepare" disabled={gpu === undefined || (voxtral && !gpu) || (isFile ? !files.some(v=>v.status!=='Concluído') || files.some(v=>!v.title.trim()) || !!error : !consent)} onClick={() => void prepare()}>
@@ -451,6 +471,9 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
         {(mode === 'mic' || microphone) && <label>Microfone<meter min="0" max="100" value={meter.levels[mode === 'mic' ? 0 : 1] ?? 0}/></label>}
         {segments.length > 0 && <div className="live-text" ref={preview}>{segments.slice(-20).map(({start,source,text},i) =>
           <p key={i}><strong>{clock(start)} · {source}</strong>{text}</p>)}</div>}
+        {recovery && checkpoint && (checkpoint==='failed'
+          ? <p role="alert">Falha ao salvar o rascunho. Mantenha a aba aberta. <button className="text-button" onClick={saveDraft}>Tentar salvar de novo</button></p>
+          : <small>Texto salvo neste navegador às {checkpoint} · Áudio pendente só nesta aba</small>)}
         {pending > 0 && !stalled && <p role="status">{status || 'Transcrevendo…'} · {pending} na fila</p>}
         {listening && pending >= 6 && !stalled && <p>A gravação continua. O texto está atrasado e pode terminar depois da sessão.</p>}
         {phase==='paused' && pending>0 && !stalled && <p>Áudio capturado. Mantenha esta janela aberta até terminar a transcrição.</p>}
@@ -467,7 +490,7 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
           <Play size={16}/>{phase === 'ready' ? 'Iniciar captura' : 'Retomar captura'}
         </button>}
         {!busy && !segments.length && <button className="secondary" onClick={reset}>Alterar fonte ou modelo</button>}
-        {!busy && segments.length > 0 && <button disabled={result.length > 100000} onClick={() => onTranscript('Conversa de ' + new Date().toLocaleDateString('pt-BR'), result, privateReview,privateReview?undefined:copy.current.finish())}>Revisar transcrição</button>}
+        {!busy && segments.length > 0 && <button disabled={result.length > 100000} onClick={() => onTranscript(title,result,privateReview,privateReview?undefined:copy.current.finish(),true)}>Revisar transcrição</button>}
       </div>
     </>}
     {!privateReview && phase==='paused' && meter.elapsed>0 && <p className="privacy">O WAV contém o áudio da sessão. Baixe apenas com autorização e guarde em local protegido.</p>}
@@ -476,6 +499,6 @@ export function AudioDialog({ onBatch,onClose, onTranscript, quick=false,startFi
     {error && <p role="alert">{error}</p>}
     {whisper && phase==='setup' && language!=='pt' && <button className="text-button" onClick={()=>setLanguage('pt')}>Conversando em português? Usar Português</button>}
     {phase==='setup'&&isFile&&files.some(v=>v.status==='Concluído')&&<button className="secondary" onClick={close}>Ver arquivos prontos</button>}
-    <p className="privacy">O áudio fica neste dispositivo.{!privateReview && ' Ao salvar na conta, o texto vai para a nuvem.'}</p>
+    <p className="privacy">{recovery ? 'O áudio fica só nesta aba.' : 'O áudio fica neste dispositivo.'}{!privateReview && recording && ' Ao salvar na conta, o texto vai para a nuvem.'}</p>
   </dialog>
 }

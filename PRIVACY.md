@@ -1,5 +1,13 @@
 # Privacidade
 
+## Rascunhos durante a transcrição
+
+No Windows, com uma conta persistente e a extensão 0.5.4, o Recall guarda no cofre SQLCipher o texto, horários, fonte, título, código do paciente e marcações. A cópia entra nos backups criptografados do cofre. O salvamento final, a recuperação ou o descarte removem o rascunho ativo. O banco conserva um identificador aleatório para impedir que uma requisição atrasada recrie o rascunho.
+
+No site e na PWA, o texto da captura normal com conta fica no armazenamento local do perfil do navegador até salvar ou descartar, inclusive após sair da conta. O Recall separa as contas na interface e não cifra esse armazenamento. Use um perfil exclusivo e protegido. Em equipamento compartilhado, prefira a revisão temporária. Limpar os dados do site apaga as cópias locais.
+
+Os rascunhos automáticos não incluem áudio e não são enviados ao Firebase. A fala ainda em processamento pode se perder após uma interrupção. A opção de guardar mídia ao salvar uma conversa é separada.
+
 ## Atualização de 13/12/2026
 
 O histórico do estúdio inclui a versão inicial da transcrição, notas, conversas com o assistente, trechos citados de outras fontes, versões de relatórios e mapa. Esses dados podem continuar no navegador após sair de uma conta. As chaves por usuário separam perfis na interface, sem criptografar o armazenamento local. O backup JSON também contém esses dados. Ao excluir uma fonte, verifique as citações, relatórios, links compartilhados e exportações que contenham cópias. Mascarar uma cópia não apaga o original.
